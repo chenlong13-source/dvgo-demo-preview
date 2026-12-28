@@ -13,11 +13,9 @@
 <div class="chat-body" id="chat" aria-live="polite">
 <p class="msg-user">3 days in Wuyuan in January, just me. I like old villages and want it slow.</p>
 <div class="msg-ai" id="first"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body">
-<p class="lead">Your 3-day route is ready. I kept the walking light and put the tea tasting last.</p>
-<ul class="facts"><li><svg class="ic ic-18"><use href="#i-pin"/></svg><span>Wuyuan old town, Huangling and the terraces</span></li><li><svg class="ic ic-18"><use href="#i-walk"/></svg><span id="factstops">2–4 stops a day, nothing before 9 AM</span></li><li><svg class="ic ic-18"><use href="#i-ticket"/></svg><span class="num" id="factcost">About US$310–390 for one</span></li></ul>
-<button class="tripcard" data-go="top"><span class="ph"><img src="img/hero.jpg" alt=""></span><span><strong data-name>3 days in Wuyuan</strong><span class="num" id="tcmeta">Dec 9–11 · 1 traveller</span></span><span class="go"><svg class="ic ic-18"><use href="#i-chev"/></svg></span></button>
-<p id="askcity">Where are you starting from? I’ll add how to get there and back.</p>
-<div class="chips" id="citychips"><button class="chip" data-city="Shanghai">Shanghai</button><button class="chip" data-city="Hangzhou">Hangzhou</button><button class="chip" data-city="Nanchang">Nanchang</button><button class="chip" data-city="">Somewhere else</button><button type="button" class="chip" id="look-first">Look around first</button></div>
+<p class="lead">Your 3-day Wuyuan route is ready — one old-town stay for both nights, light walking, and tea tasting on the last morning.</p>
+<p id="askcity">Where are you starting from? I’ll add trains there and back.</p>
+<div class="chips" id="citychips"><button class="chip" data-city="Shanghai">Shanghai</button><button class="chip" data-city="Hangzhou">Hangzhou</button><button class="chip" data-city="Nanchang">Nanchang</button><button class="chip" data-city="">Somewhere else</button></div>
 <div class="fb"><button type="button" class="msg-act" data-b03-copy><svg class="ic ic-16" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
 </div></div></div>
 <footer class="chat-foot">
@@ -73,15 +71,10 @@
     </div>
   </div>
   <div class="day-strip-right">
-    <div class="it-seg" role="tablist" aria-label="Itinerary view">
-      <button type="button" class="is-active" role="tab" aria-selected="true" id="it-mode-cards" data-itmode="cards">Day cards</button>
-      <button type="button" role="tab" aria-selected="false" id="it-mode-cal" data-itmode="calendar">Calendar</button>
-    </div>
     <button type="button" class="iconbtn iconbtn--sm day-more" id="day-more" aria-label="Day options" aria-haspopup="menu"><svg class="ic ic-16" aria-hidden="true"><use href="#i-more"/></svg></button>
   </div>
 </div>
 <div class="map-view" id="map-view" hidden></div>
-<div class="cal-view" id="cal-view" hidden></div>
 <div class="city-block" id="it-city-block">
   <div class="city-block-grid">
     <div class="city-rail" aria-hidden="true">
@@ -90,16 +83,6 @@
     <div class="city-main-col">
       <div class="city-head">
         <div class="city-head-top"><h3>Wuyuan</h3><span class="dates num" id="it-city-dates">Dec 9–11 · 2 nights</span></div>
-        <button type="button" class="city-weather-btn" id="it-weather-btn" aria-expanded="false" aria-controls="it-forecast">
-          <svg class="ic ic-16" aria-hidden="true"><use href="#i-info"/></svg>
-          <span>Typically 8–15°C · Light mist &amp; cloud</span>
-          <svg class="ic ic-16" aria-hidden="true"><use href="#i-down"/></svg>
-        </button>
-      </div>
-      <div class="weather-forecast" id="it-forecast" hidden>
-        <div class="weather-chip num"><strong>Wed 9</strong> · 14°/8°C · Cloudy</div>
-        <div class="weather-chip num"><strong>Thu 10</strong> · 15°/9°C · Morning mist</div>
-        <div class="weather-chip num"><strong>Fri 11</strong> · 13°/7°C · Sunny</div>
       </div>
       <div class="daypanels-stack" id="daypanels-stack">
         <article class="daypanel" id="day-1" data-panel="1">

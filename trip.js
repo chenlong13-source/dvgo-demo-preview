@@ -679,7 +679,7 @@ chat.addEventListener('click',e=>{
 function openDates(){
   const rec=window.DVB03_ACTIVE_TRIP;
   const origStart=isCustomTrip()&&rec?toDate(rec.start):new Date(S.start);
-  const origDays=Math.max(1,Math.min(30,isCustomTrip()&&rec?+(rec.days||3):tripDays()));
+  const origDays=Math.max(1,Math.min(14,isCustomTrip()&&rec?+(rec.days||3):tripDays()));
   const origEnd=addDays(origStart,origDays-1);
   const today0=new Date();today0.setHours(0,0,0,0);
   pickDate({
@@ -689,15 +689,15 @@ function openDates(){
     start:origStart,
     end:origEnd,
     minDays:1,
-    maxDays:30,
+    maxDays:14,
     minDate:today0,
     sum:(s,e,dCnt,picking)=>picking?`<b>${DV.md(s)}</b> · <span>Pick end date</span>`:`<b>${DV.range(s,dCnt-1)}</b> · <span>${pl(dCnt,'day')}</span>`,
     note:(s,e,dCnt,picking)=>{
-      if(picking)return 'Up to 30 days. Or click Update for 1 day.';
+      if(picking)return 'Up to 14 days (for longer trips, request a tailored quote).';
       const unchanged=+s===+origStart&&dCnt===origDays;
-      if(unchanged)return 'Pick start and end dates (up to 30 days).';
+      if(unchanged)return 'Pick start and end dates (up to 14 days).';
       if(dCnt===origDays)return `Dates shift; your ${dCnt}-day plan stays intact.`;
-      if(dCnt>origDays)return `Adds ${pl(dCnt-origDays,'day')} to your plan.`;
+      if(dCnt>origDays)return `Adds ${pl(dCnt-origDays,'day')} via AI rebuild.`;
       return `Shortens your plan by ${pl(origDays-dCnt,'day')}.`;
     },
     onOk:(s,ch,e,newDays)=>{

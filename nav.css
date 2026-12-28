@@ -9,10 +9,10 @@
    切换的顺序（nav.js 控制）：字和底块先淡出（is-quiet，100ms）→ 换排法、宽度过渡 250ms，图标从旧位置滑到新位置 → 再淡入 150ms。 */
 .rail{position:relative;z-index:var(--z-nav,40);width:72px}
 .app.nav-open:not(.nav-float)>.rail{width:264px}
-.rail-in{position:absolute;inset:0 auto 0 0;display:flex;flex-direction:column;width:72px;padding:14px;background:var(--bg);overflow:hidden;
- transition:width var(--dur-3,250ms) var(--ease-std),box-shadow var(--dur-3,250ms) var(--ease-std),border-radius var(--dur-3,250ms) var(--ease-std)}
+.rail-in{position:absolute;inset:0 auto 0 0;display:flex;flex-direction:column;width:72px;padding:14px;background:var(--bg);border-right:1px solid var(--line);overflow:hidden;
+ transition:width var(--dur-3,250ms) var(--ease-std),box-shadow var(--dur-3,250ms) var(--ease-std),border-radius var(--dur-3,250ms) var(--ease-std),border-right-color var(--dur-3,250ms) var(--ease-std)}
 .app.nav-open>.rail .rail-in{width:264px}
-.app.nav-float>.rail .rail-in{box-shadow:var(--sh-float);border-radius:0 var(--r-l,28px) var(--r-l,28px) 0}
+.app.nav-float>.rail .rail-in{box-shadow:var(--sh-float);border-radius:0 var(--r-l,28px) var(--r-l,28px) 0;border-right-color:transparent}
 .app>.rail{transition:width var(--dur-3,250ms) var(--ease-std)}
 .app.nav-still>.rail,.app.nav-still>.rail .rail-in{transition:none!important}
 .rail-top{position:relative;display:flex;align-items:center;justify-content:space-between;height:44px;flex:none}
@@ -99,7 +99,7 @@
 .rail.is-quiet .rail-new,.rail.is-quiet .rail-item,.rail.is-quiet .rail-lang,.rail.is-quiet .rail-me,.rail.is-quiet .rail-toggle{background:transparent!important;border-color:transparent!important;transition-duration:var(--dur-1,100ms)}
 .rail.is-quiet .rail-toggle-cat{opacity:1!important}
 /* 收起后的排法：图标在上、字在下，每块 60×56 */
-.rail.is-collapsed .rail-in{padding:14px 6px}
+.rail.is-collapsed .rail-in{padding:14px 5px 14px 6px}
 .rail.is-collapsed .rail-top{justify-content:center}
 .rail.is-collapsed .rail-brand{display:none}
 .rail.is-collapsed .rail-toggle{width:44px;height:44px}

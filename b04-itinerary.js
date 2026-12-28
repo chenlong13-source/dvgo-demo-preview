@@ -186,7 +186,7 @@ function openB04Drawer({title,sub,tabsHtml='',bodyHtml,ctxLabel='',isDirty}){
   _drawerGuard=typeof isDirty==='function'?isDirty:null;
   const d=document.createElement('aside');
   d.id='b04-drawer';d.className='layer b04-drawer';d.setAttribute('role','dialog');d.setAttribute('aria-modal','false');d.setAttribute('aria-label',title);
-  const chatJumpHtml=ctxLabel?`<button type="button" class="btn btn--s btn--brand-soft b03-drawer-chat-btn" id="b04-d-chat">Edit in chat</button>`:'';
+  const chatJumpHtml=ctxLabel?`<button type="button" class="btn btn--s btn--brand-soft b03-drawer-chat-btn" id="b04-d-chat"${isAiBusy()?' disabled':''}>Adjust this with AI</button>`:'';
   d.innerHTML=`
 ${(window.DV&&DV.ui&&DV.ui.drawerHead)?DV.ui.drawerHead({title,sub,closeAttr:'id="b04-d-close"',expandId:'b04-d-expand',expandAttr:'',extraHtml:chatJumpHtml}):`<header class="dv-drawer-head b04-drawer-head"><div class="dv-drawer-ctrls b04-drawer-ctrls"><button type="button" class="detail-win-btn" id="b04-d-close" aria-label="Close" title="Close">${ic('i-x','ic ic-18')}</button><button type="button" class="detail-win-btn dv-drawer-exp b04-drawer-exp" id="b04-d-expand" aria-pressed="false" aria-label="Expand to full page" title="Expand to full page">${B04_EXP_SVG}</button></div><div class="dv-drawer-title b04-drawer-title"><h2>${esc(title)}</h2>${sub?`<p class="dv-drawer-sub b04-drawer-sub">${esc(sub)}</p>`:''}</div>${chatJumpHtml}</header>`}
 ${tabsHtml}
@@ -194,8 +194,12 @@ ${tabsHtml}
   document.body.append(d);
   $('#b04-d-close',d).onclick=()=>closeB04Drawer(false);
   $('#b04-d-chat',d)?.addEventListener('click',()=>{
-    if(ctxLabel)setCtx(ctxLabel,'manual');
+    if(isAiBusy())return;
+    if(B04_STATE.aiCapReached){toast('Daily AI rebuild limit (50) reached — pick manually in this drawer',{info:true});return}
     closeB04Drawer(true);
+    if(ctxLabel)setCtx(ctxLabel,'manual');
+    if(window.innerWidth<=1023&&window.DVTRIP&&DVTRIP.setView)DVTRIP.setView('chat');
+    const inp=$('#ask');if(inp){inp.focus();inp.placeholder=`Tell AI how to adjust ${ctxLabel}…`}
   });
   const expBtn=$('#b04-d-expand',d);
   expBtn.onclick=()=>{
@@ -207,7 +211,6 @@ ${tabsHtml}
     expBtn.title=lbl;
     expBtn.innerHTML=exp?B04_COL_SVG:B04_EXP_SVG;
   };
-  if(ctxLabel)setCtx(ctxLabel,'drawer');
   document.addEventListener('keydown',onDrawerEsc);
   return d;
 }
@@ -733,7 +736,7 @@ function openB04DriverCard(key,opener){
   <p class="b04-drv-zh" translate="no" lang="zh-CN">${esc(d.zh)}</p>
   <p class="b04-drv-addr" translate="no" lang="zh-CN">${esc(d.addr)}</p>
   <p class="b04-drv-en">${esc(d.en)}</p>
-  ${hasPhone?`<div class="b04-drv-phone num">${ic('i-info','ic ic-16')}<span>Front desk · <span translate="no">酒店前台：${esc(d.phone)}</span></span></div>`:''}
+  ${hasPhone?`<div class="b04-drv-phone num">${ic('i-info','ic ic-16')}<span>Front desk · <span translate="no">酒店前台：${esc(d.phone)}</span></span></div>`:`<div class="b04-drv-phone"><button type="button" class="u" id="b04-drv-addphone">Add an emergency contact phone</button></div>`}
 </div>
 <div class="b04-drv-phrases">
   <div class="b04-drv-phrase"><strong translate="no" lang="zh-CN">请送我到正门入口</strong><span>Please drop me at the main entrance</span></div>
@@ -741,6 +744,14 @@ function openB04DriverCard(key,opener){
   ${hasPhone?'<div class="b04-drv-phrase"><strong translate="no" lang="zh-CN">如果找不到入口，请帮我拨打酒店前台电话</strong><span>If you can’t find it, please call the hotel front desk</span></div>':''}
 </div>
 <div class="layer-foot"><button type="button" class="btn btn--m btn--line" id="b04-drv-copy">${ic('i-copy','ic ic-16')}<span>Copy address</span></button><button type="button" class="btn btn--m btn--brand" data-close>Done</button></div>`});
+  $('#b04-drv-addphone',el)?.addEventListener('click',()=>{
+    DV.closeLayer();
+    const pm=modal('Add emergency phone',`<h2>Add emergency contact phone</h2><p class="sub">Shown on this driver card for local directions.</p><div class="b04-form-grid" style="margin-top:16px"><div class="b04-field"><label for="b04-ep-in">Contact phone</label><input class="input num" id="b04-ep-in" maxlength="30" placeholder="e.g. 0793-7368888"></div></div><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="b04-ep-ok">Save phone</button></div>`);
+    $('#b04-ep-ok',pm).onclick=()=>{
+      const pv=$('#b04-ep-in',pm).value.trim();if(!pv){toast('Enter a phone number first',{info:true});return}
+      d.phone=pv;DV.closeLayer();openB04DriverCard(key,opener);
+    };
+  });
   $('#b04-drv-copy',el).onclick=()=>{
     navigator.clipboard?.writeText(`${d.zh} ${d.addr}`).catch(()=>{});
     toast('Chinese address copied');
@@ -1025,7 +1036,6 @@ body{font:400 13px/20px -apple-system,"PingFang SC","Noto Sans SC",sans-serif;co
 function openPdfModal(opener){
   const ro=isReadonly();
   if(ro)B04_STATE.pdfIncludePrice=false;
-  const sigInit=ro?'':B04_STATE.pdfPreparedBy;
   const el=DV.openLayer({kind:'modal',label:'Export PDF',opener,html:`${DV.X}<h2>Export itinerary PDF</h2>
 <p class="sub">Clean A4 visual layout with photos, stays and daily cards.</p>
 <div class="b04-chk-list">
@@ -1033,46 +1043,23 @@ function openPdfModal(opener){
     :`<div class="b04-chk-row"><div><span id="b04-pdf-pl">Include reference prices</span><small>Turn off before sharing with clients</small></div>${DV.ui.switch({id:'b04-pdf-price',checked:B04_STATE.pdfIncludePrice,attrs:'aria-labelledby="b04-pdf-pl"'})}</div>`}
   <div class="b04-chk-row"><div><span id="b04-pdf-zl">Include bilingual Chinese addresses</span><small>Adds a “Show to driver” page at the end</small></div>${DV.ui.switch({id:'b04-pdf-zh',checked:B04_STATE.pdfIncludeDriver,attrs:'aria-labelledby="b04-pdf-zl"'})}</div>
 </div>
-${ro?'':`<div class="b04-pdf-sig" id="b04-pdf-sig-wrap"${B04_STATE.pdfIncludePrice?' hidden':''}>
-  <div class="b04-field-head"><label for="b04-pdf-sig">Prepared by (optional)</label><span class="b04-cnt num" id="b04-pdf-sc">${sigInit.length}/60</span></div>
-  <input class="input" id="b04-pdf-sig" maxlength="70" placeholder="Agency or advisor name only" value="${esc(sigInit)}">
-  <p class="field-err" id="b04-pdf-serr" role="alert" hidden></p>
-</div>`}
 <div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-driver="stayIn">Preview driver card</button><button type="button" class="btn btn--m btn--brand" id="b04-pdf-go"${isAiBusy()?' disabled':''}>Export PDF</button></div>`});
-  const sigWrap=$('#b04-pdf-sig-wrap',el),sigIn=$('#b04-pdf-sig',el),sigErr=$('#b04-pdf-serr',el),sigCnt=$('#b04-pdf-sc',el),goBtn=$('#b04-pdf-go',el);
-  const checkSig=()=>{
-    if(!sigIn||!sigWrap||sigWrap.hidden){if(sigErr)sigErr.hidden=true;goBtn.disabled=isAiBusy();return true}
-    const v=sigIn.value;
-    if(sigCnt){sigCnt.textContent=`${v.trim().length}/60`;sigCnt.classList.toggle('is-err',v.trim().length>60)}
-    const res=validatePdfSignature(v);
-    if(sigErr){sigErr.hidden=res.ok;sigErr.textContent=res.ok?'':res.msg}
-    goBtn.disabled=isAiBusy()||!res.ok;
-    return res.ok;
-  };
-  sigIn?.addEventListener('input',checkSig);
+  const goBtn=$('#b04-pdf-go',el);
   $$('.switch',el).forEach(sw=>sw.onclick=()=>{
     const next=sw.getAttribute('aria-checked')!=='true';
     sw.setAttribute('aria-checked',String(next));
-    if(sw.id==='b04-pdf-price'&&sigWrap){
-      sigWrap.hidden=next;
-      checkSig();
-    }
   });
   let pdfTimer=0;
   $('.layer-x',el)?.addEventListener('click',()=>{if(pdfTimer){clearTimeout(pdfTimer);pdfTimer=0}});
   goBtn.onclick=()=>{
-    if(!checkSig())return;
     B04_STATE.pdfIncludePrice=ro?false:($('#b04-pdf-price',el)?.getAttribute('aria-checked')==='true');
     B04_STATE.pdfIncludeDriver=$('#b04-pdf-zh',el).getAttribute('aria-checked')==='true';
-    const sigClean=(!ro&&!B04_STATE.pdfIncludePrice&&sigIn)?validatePdfSignature(sigIn.value).clean:'';
-    if(!ro){B04_STATE.pdfPreparedBy=sigClean;savePdfPrefs({includePrice:B04_STATE.pdfIncludePrice,preparedBy:sigClean})}
-    // S01 / S18: 生成中保留右上 × 可取消，锁当前提交键防双击
     goBtn.disabled=true;goBtn.textContent='Generating PDF…';
     pdfTimer=setTimeout(()=>{
       pdfTimer=0;
       if(!document.body.contains(el))return;
       DV.closeLayer(true);
-      openItineraryPdfSheet({includePrice:B04_STATE.pdfIncludePrice,includeDriver:B04_STATE.pdfIncludeDriver,preparedBy:sigClean},opener);
+      openItineraryPdfSheet({includePrice:B04_STATE.pdfIncludePrice,includeDriver:B04_STATE.pdfIncludeDriver,preparedBy:''},opener);
     },320);
   };
 }
@@ -1321,7 +1308,7 @@ ${needConfirm?`<label class="b04-chk-inline" id="b04-rp-chk-row">${DV.ui.checkbo
   ctx.after(box);
   $('#b04-rp-x',box).onclick=()=>{box.remove();clearCtxIfOwner('manual')};
   $$('[data-rp]',box).forEach(b=>b.onclick=()=>{
-    if(B04_STATE.aiCapReached){toast('Daily AI limit (60) reached · Edit stops directly on the right',{info:true});return}
+    if(B04_STATE.aiCapReached){toast('Daily AI limit (50) reached · Edit stops directly on the right',{info:true});return}
     const inc=$('#b04-rp-inc-l3',box);
     if(freeDefault===0&&inc&&!inc.checked){
       const row=$('#b04-rp-chk-row',box),err=$('#b04-rp-err',box);
@@ -1338,33 +1325,22 @@ ${needConfirm?`<label class="b04-chk-inline" id="b04-rp-chk-row">${DV.ui.checkbo
 function wireDayMenu(){
   const btn=$('#day-more');if(!btn)return;
   btn.onclick=()=>{
-    const n=curDay(),cnt=panels().length;
+    const n=curDay();
     const isPast=!!panelOf(n)?.classList.contains('b04-day-past');
-    const atCap=cnt>=30;
-    const swappable=panels().filter(p=>+p.dataset.panel!==n&&!p.classList.contains('b04-day-past')&&!pkgCovers(+p.dataset.panel));
-    const other=swappable[0]?+swappable[0].dataset.panel:0;
-    const last=cnt<=1;
     const el=DV.openLayer({kind:'pop',cls:'layer--menu',label:'Day options',anchor:btn,align:'right',html:`
 <p class="menu-note">Day ${n} · ${esc(dayTitle(n).replace(/^Day \d+ · /,''))}</p>
-<button type="button" class="menu-item" role="menuitem" data-dm="addBefore"${atCap||(B04_STATE.inProgressPastDay1&&n===2)||isPast?' disabled':''}>${ic('i-plus','ic ic-18')}Insert empty day before</button>
-<button type="button" class="menu-item" role="menuitem" data-dm="addAfter"${atCap?' disabled':''}>${ic('i-plus','ic ic-18')}Add empty day after</button>
-${atCap?'<p class="menu-note">Up to 30 days per trip</p>':''}
 <button type="button" class="menu-item" role="menuitem" data-dm="rename"${isPast?' disabled':''}>${ic('i-pencil','ic ic-18')}Edit day title</button>
-<button type="button" class="menu-item" role="menuitem" data-dm="replan"${isPast||B04_STATE.aiCapReached?' disabled':''}>${ic('i-sliders','ic ic-18')}Ask AI to replan this day</button>
-${other?`<button type="button" class="menu-item" role="menuitem" data-dm="swap"${isPast?' disabled':''}>${ic('i-history','ic ic-18')}Swap order with Day ${other}</button>`:''}
-<div class="menu-sep"></div>
-<button type="button" class="menu-item menu-item--danger" role="menuitem" data-dm="del"${last||isPast?' aria-disabled="true" disabled':''}>${ic('i-trash','ic ic-18')}Delete this day</button>
-${last?'<p class="menu-note">A trip needs at least 1 day</p>':''}`});
+<button type="button" class="menu-item" role="menuitem" data-dm="replan"${isPast||B04_STATE.aiCapReached?' disabled':''}>${ic('i-sliders','ic ic-18')}Ask AI to replan this day</button>`});
     $$('[data-dm]',el).forEach(m=>m.onclick=()=>{
       const a=m.dataset.dm;DV.closeLayer(true,true);
-      const inside=pkgCovers(n)&&(['rename','replan','swap'].includes(a)||(a==='addAfter'&&n<3)||(a==='addBefore'&&n>1));
+      const inside=pkgCovers(n);
       const run=()=>{
-        if(a==='addAfter')addEmptyDay(n,'after');
-        else if(a==='addBefore')addEmptyDay(n,'before');
-        else if(a==='replan')openDayReplanBar(n);
-        else if(a==='swap')swapDays(Math.min(n,other),Math.max(n,other));
-        else if(a==='rename')renameDay(n);
-        else if(a==='del')deleteDay(n);
+        if(a==='rename')renameDay(n);
+        else if(a==='replan'){
+          setCtx(`Day ${n} plan`,'manual');
+          if(window.innerWidth<=1023&&window.DVTRIP&&DVTRIP.setView)DVTRIP.setView('chat');
+          const inp=$('#ask');if(inp){inp.focus();inp.placeholder=`Tell AI how to replan Day ${n}…`}
+        }
       };
       if(inside){pkgGate(n,a,run);return}
       run();
@@ -1392,11 +1368,10 @@ function moveStop(li,dir){
 }
 function showOverlap(ol,anchor,prevStop){
   $('.b04-overlap-warn.is-live',ol)?.remove();
-  const canTrim=prevStop&&!isFixed(prevStop);
   const w=document.createElement('li');w.className='b04-overlap-warn is-live';w.setAttribute('role','status');
-  w.innerHTML=`<span class="b04-overlap-l">${ic('i-alert')}<span><strong>30 min overlap</strong> with a locked stop — locked stops never move.</span></span><button type="button" class="u">${canTrim?'Adjust earlier stop':'Edit time'}</button>`;
+  w.innerHTML=`<span class="b04-overlap-l">${ic('i-alert')}<span><strong>30 min overlap</strong> with a locked stop — locked stops never move.</span></span><button type="button" class="u">Edit time</button>`;
   anchor.before(w);
-  $('button',w).onclick=()=>{w.remove();if(canTrim)toast('Trimmed earlier stop by 30 min');else if(prevStop)editTime(prevStop)};
+  $('button',w).onclick=()=>{w.remove();if(prevStop)editTime(prevStop)};
   flash(w);
 }
 function editTime(li){
@@ -1451,16 +1426,14 @@ function openTypedStopMenu(btn){
   if(li.closest('.b04-day-past'))return;
   const type=stopType(li),title=li.querySelector('h4')?.textContent.trim()||'this stop';
   const drv=li.querySelector('.driver-btn,[data-driver],[data-driver-empty]')?mi('driver','i-pin','Show to driver'):'';
-  const lock=mi('lock','i-lock',li.classList.contains('b04-locked')?'Unlock stop':'Keep locked (AI won’t change)');
-  const ai=mi('ai','i-spark','Ask AI to replace');
-  const rep=li.dataset.reported==='1'?'<p class="menu-note">Issue reported</p>':mi('report','i-info','Report wrong info');
+  const ai=mi('ai','i-sliders','Adjust this with AI');
   const M={
-    hotel:mi('swapStay','i-bed','Change stay (same city)')+lock+drv+SEP+mi('selfStay','i-x','Remove & mark self-arranged',1),
-    activity:mi('time','i-clock','Edit time & duration')+mi('up','i-up','Move up')+mi('down','i-down','Move down')+mi('moveDay','i-history','Move to another day')+SEP+lock+ai+drv+rep+SEP+mi('rm','i-trash','Remove',1),
-    dining:mi('time','i-clock','Edit time & duration')+mi('up','i-up','Move up')+mi('down','i-down','Move down')+mi('moveDay','i-history','Move to another day')+SEP+lock+mi('ai','i-spark','Ask AI to swap restaurant')+drv+rep+SEP+mi('rm','i-trash','Remove',1),
-    intercity:mi('changeRail','i-car','Change train or transport')+mi('selfRail','i-check',B04_STATE.curTrain.selfBooked?'Remove self-booked':'Mark as self-booked')+SEP+mi('rm','i-trash','Remove',1),
+    hotel:mi('swapStay','i-bed','Change stay (same city)')+ai+drv+SEP+mi('rm','i-trash','Remove',1),
+    activity:mi('time','i-clock','Edit time & duration')+mi('up','i-up','Move up')+mi('down','i-down','Move down')+SEP+ai+drv+SEP+mi('rm','i-trash','Remove',1),
+    dining:mi('time','i-clock','Edit time & duration')+mi('up','i-up','Move up')+mi('down','i-down','Move down')+SEP+ai+drv+SEP+mi('rm','i-trash','Remove',1),
+    intercity:mi('changeRail','i-car','Change train or transport')+SEP+mi('rm','i-trash','Remove',1),
     transit:mi('changeRail','i-car','Change transport')+SEP+mi('rm','i-trash','Remove',1),
-    biz:mi('time','i-clock','Edit time')+mi('unanchor','i-lock','Unlock fixed anchor')+drv+SEP+mi('rm','i-trash','Remove',1),
+    biz:mi('time','i-clock','Edit time')+mi('up','i-up','Move up')+mi('down','i-down','Move down')+drv+SEP+mi('rm','i-trash','Remove',1),
     checkout:mi('swapStay','i-bed','Change stay (same city)')+drv,
     paid:mi('order','i-file','View order')+drv+'<p class="menu-note">Paid bookings can’t be edited here</p>'
   };
@@ -1469,19 +1442,18 @@ function openTypedStopMenu(btn){
     const a=b.dataset.na;DV.closeLayer(true,true);
     ({
       swapStay:()=>openHotelSwapDrawer(),
-      selfStay:()=>removeStop(li,'Stay marked self-arranged'),
-      lock:()=>toggleLock(li),
       driver:()=>li.querySelector('.driver-btn,[data-driver],[data-driver-empty]')?.click(),
-      ai:()=>openQuickSwapPop(li,btn),
-      report:()=>reportStopIssue(li,btn),
+      ai:()=>{
+        const dayNum=+li.closest('.daypanel')?.dataset.panel||curDay();
+        setCtx(`Day ${dayNum} · ${title}`,'manual');
+        if(window.innerWidth<=1023&&window.DVTRIP&&DVTRIP.setView)DVTRIP.setView('chat');
+        const inp=$('#ask');if(inp){inp.focus();inp.placeholder=`Tell AI how to adjust ${title}…`}
+      },
       time:()=>editTime(li),
       up:()=>moveStop(li,-1),
       down:()=>moveStop(li,1),
-      moveDay:()=>moveToDay(li),
       rm:()=>removeStop(li),
       changeRail:()=>openRailSwapDrawer(),
-      selfRail:()=>markRailSelfBooked(!B04_STATE.curTrain.selfBooked),
-      unanchor:()=>{li.querySelector('.b04-biz-anchor')?.remove();decorateDrag();toast('Business anchor unlocked')},
       order:()=>{location.href='order.html#id=B-204517'}
     }[a]||(()=>{}))();
   });
@@ -1564,8 +1536,8 @@ function renderB04Atomic(){
   mountCompanionBars(false);
   const d2=$('#day-2 .stops');
   if(d2){
-    d2.insertAdjacentHTML('afterbegin',`<li class="b04-overlap-warn" role="status"><span class="b04-overlap-l">${ic('i-alert')}<span><strong>30 min overlap</strong> with locked 2:00 PM studio visit — locked stops never move.</span></span><button type="button" class="u" id="b04-fix-ov">Adjust earlier stop</button></li>`);
-    $('#b04-fix-ov')?.addEventListener('click',e=>{e.target.closest('.b04-overlap-warn')?.remove();toast('Trimmed earlier stop by 30 min')});
+    d2.insertAdjacentHTML('afterbegin',`<li class="b04-overlap-warn" role="status"><span class="b04-overlap-l">${ic('i-alert')}<span><strong>30 min overlap</strong> with locked 2:00 PM studio visit — locked stops never move.</span></span><button type="button" class="u" id="b04-fix-ov">Edit time</button></li>`);
+    $('#b04-fix-ov')?.addEventListener('click',e=>{const li=d2.querySelector('li.stop');e.target.closest('.b04-overlap-warn')?.remove();if(li)editTime(li)});
   }
   const stack=$('#daypanels-stack');
   if(stack&&!$('#b04-sample-empty')){
@@ -1645,21 +1617,8 @@ function unbindPackage({quiet=false}={}){
   pushReceipt('Package unbound · Your Days 1–3 restored & extra bookings kept',undo);
 }
 function openPkgOverlapModal(){
-  let picked='quote';
-  const el=modal('Paid booking overlaps package',`<h2>Paid booking overlaps with this package</h2><p class="sub">This package includes 2 nights stay, which overlaps your paid <strong>Lakeside Guesthouse</strong> (Order B-204518). Direct binding at full price is paused.</p><div class="b04-choice-list">
-  <button type="button" class="radio-card" data-po="quote" aria-pressed="true"><strong>Request custom quote (deduct paid stay)</strong><span>Ask the supplier to remove the overlapping hotel and reprice</span></button>
-  <button type="button" class="radio-card" data-po="seg" aria-pressed="false"><strong>Bind non-overlapping segment only</strong><span>Apply Day 3 tea tour only without touching Days 1–2</span></button>
-</div><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="b04-po-go">Request custom quote</button></div>`);
-  $$('[data-po]',el).forEach(b=>b.onclick=()=>{
-    picked=b.dataset.po;
-    $$('[data-po]',el).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-    $('#b04-po-go',el).textContent=picked==='quote'?'Request custom quote':'Bind Day 3 segment';
-  });
-  $('#b04-po-go',el).onclick=()=>{
-    DV.closeLayer();
-    if(picked==='quote')location.href='quote.html#id=Q-530914';
-    else toast('Bound Day 3 segment only · Paid Days 1–2 untouched');
-  };
+  const el=modal('Paid items exist',`<h2>Paid items exist in this trip</h2><p class="sub">This whole-trip package overlaps your paid <strong>Lakeside Guesthouse</strong> (Order B-204518). Direct whole-trip replacement is blocked to prevent double payment.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><a class="btn btn--m btn--brand" href="quote.html#id=Q-530914">Request custom quote</a></div>`);
+  return el;
 }
 function pkgGate(n,action,proceed){
   if(B04_STATE.pkgPaid){
@@ -1677,29 +1636,39 @@ function pkgGate(n,action,proceed){
 function renderB04Package(rebind=false){
   if(!rebind)mountCompanionBars(false);
   const sDays=$('#s-days');if(!sDays)return;
-  // 预置 1 条外部自购航班，演示覆盖天置顶透出 L2 且解绑保留
-  const d1=$('#day-1 .stops');
-  if(d1&&!$('[data-ext]',d1)&&window.DVTRIP?.renderStopCard){
-    d1.insertAdjacentHTML('afterbegin',DVTRIP.renderStopCard({id:'b04-pkg-ext',move:true,noChev:true,ic:'file',attrs:'data-ext="flight"',name:'Self-booked train G1382 · Shanghai to Wuyuan',time:'10:05 AM – 1:10 PM',metaExtraHtml:`<span class="stop-lock b04-ext-badge">${ic('i-lock')}<span>Self-booked · pinned</span></span>`,endHtml:'<span class="sub">Not in total</span>'}));
-  }
   B04_STATE.pkgBound=true;
   $('#b04-pkg-banner')?.remove();
   const banner=document.createElement('div');
   banner.className='b04-pkg-banner';banner.id='b04-pkg-banner';
-  banner.innerHTML=`<div class="b04-pkg-l"><div class="b04-pkg-top"><span class="b04-pkg-pill">${ic('i-check')}<span>Whole-trip package bound</span></span><strong>Wuyuan slow villages · 3 days · US$298 / person</strong></div><p>Days 1–3 follow the supplier’s schedule · Self-booked items kept.</p></div><div class="b04-pkg-acts"><a class="btn btn--s btn--line" href="detail.html">View package</a><button type="button" class="btn btn--s btn--line" id="b04-unbind-pkg">Unbind package</button></div>`;
+  banner.innerHTML=`<div class="b04-pkg-l"><div class="b04-pkg-top"><span class="b04-pkg-pill">${ic('i-check')}<span>Whole-trip package bound</span></span><strong>Wuyuan slow villages · 3 days · US$298 / person</strong></div><p>Days 1–3 follow the package schedule. Unbind first to make edits.</p></div><div class="b04-pkg-acts"><a class="btn btn--s btn--line" href="detail.html">View package</a><button type="button" class="btn btn--s btn--line" id="b04-unbind-pkg">Unbind package</button></div>`;
   $('.sec-head',sDays)?.after(banner);
   applyPkg();
   $('#b04-unbind-pkg').onclick=()=>{
     if(B04_STATE.pkgPaid){pkgGate(1,'unbind',()=>{});return}
-    const el=modal('Unbind package',`<h2>Unbind Wuyuan slow villages?</h2><p class="sub">Your original Days 1–3 return, and any paid or self-booked items added during binding stay kept.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="b04-ub-ok">Unbind package</button></div>`);
+    const el=modal('Unbind package',`<h2>Unbind Wuyuan slow villages?</h2><p class="sub">Your original Days 1–3 self-planned itinerary will be restored.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="b04-ub-ok">Unbind package</button></div>`);
     $('#b04-ub-ok',el).onclick=()=>{DV.closeLayer();unbindPackage()};
   };
-  if($('#factcost')){$('#factcost').dataset.usdOrig='US$298 per person · package';$('#factcost').textContent='US$298 per person · package'}
-  if($('#cheap'))$('#cheap').hidden=true;
   if($('#total')){$('#total').dataset.usdOrig='US$298 / person';$('#total').textContent='US$298 / person'}
   if($('#bsub'))$('#bsub').textContent='Whole-trip package bound · Days 1–3 included';
   syncCur();
   if(!rebind)scrollToDays();
+}
+
+function renderB04DayFail(){
+  mountCompanionBars(false);
+  const d2=$('#day-2 .stops');
+  if(d2){
+    d2.innerHTML=`<li class="b04-empty-day" id="b04-dayfail-card" role="alert"><strong>Day 2 couldn’t be generated in time</strong><p>Other days stay ready. Retry this day (doesn’t count toward your 50/day limit) or add stops manually.</p><div class="b04-empty-acts"><button type="button" class="btn btn--s btn--brand-soft" id="b04-retry-day2">Retry Day 2</button><button type="button" class="btn btn--s btn--line" id="b04-fail-add2">Add manually</button></div></li>`;
+    $('#b04-retry-day2',d2).onclick=e=>{
+      const b=e.currentTarget;b.disabled=true;b.textContent='Retrying…';
+      setTimeout(()=>{
+        const t=T();if(t&&t.renderDays)t.renderDays();
+        toast('Day 2 rebuilt');
+      },500);
+    };
+    $('#b04-fail-add2',d2).onclick=()=>openAddDrawer(2,'items');
+  }
+  setTimeout(()=>$('#day-2')?.scrollIntoView({block:'center',behavior:'instant'}),120);
 }
 
 function renderB04BizDay(){
@@ -1993,13 +1962,12 @@ function renderB04Long(){
   $$('[data-name]').forEach(e=>e.textContent='20-day China grand loop');
   if($('#segdates'))$('#segdates').firstChild.textContent='Dec 9–28 · 20 days';
   syncLongBottom();
-  scrollToDays();
+  setTimeout(()=>$('#day-2')?.scrollIntoView({block:'center',behavior:'instant'}),120);
 }
 
 /* ───────── 7c. v2.0 新增 3 态：#b04=localai / #b04=overload / #b04=lifecycle ───────── */
 function renderB04LocalAi(){
   mountCompanionBars(false);
-  // 标记 Day 2 全部非锁节点为已手改（L3），方便实测 S17 满 L3 量化拦截与 S16 3 胶囊原地快换
   $$('#day-2 .stops > li.stop').forEach(li=>{
     if(['activity','dining'].includes(stopType(li))){
       li.dataset.edited='1';
@@ -2007,25 +1975,21 @@ function renderB04LocalAi(){
       if(row&&!$('.b04-attr-tag',row))row.insertAdjacentHTML('beforeend','<span class="b04-attr-tag is-ok">Edited</span>');
     }
   });
-  stateNote('Swap any stop right on the card','Pick a direction on the right to swap a single stop, or replan Day 2 while keeping your edits safe.',[['quick','Quick swap'],['replan','Replan Day 2'],['cap','Daily limit']]);
+  stateNote('Replan Day 2 while keeping your edits','Ask AI to replan Day 2 in chat with edited-stop protection, or view the daily 50-run limit state.',[['replan','Replan Day 2'],['cap','Daily limit']]);
   const run=k=>{
     $$('#b04-sub .chip').forEach(x=>x.classList.toggle('is-on',x.dataset.sub===k));
     DV.closeLayer(true,true);
     B04_STATE.aiCapReached=(k==='cap');
     $('#b04-replan-box')?.remove();
-    if(k==='quick'){
-      const li=$('#day-2 .stop[data-id="huangling"],#day-2 .stop[data-id="terraces"]');
-      const b=li?.querySelector('[data-stop-more]');
-      if(li&&b){li.scrollIntoView({block:'center',behavior:'instant'});setTimeout(()=>openQuickSwapPop(li,b),120)}
-    }else if(k==='replan'){
+    if(k==='replan'){
       openDayReplanBar(2);
     }else if(k==='cap'){
-      toast('Daily AI limit (60) reached · Manual edits, drawers & PDF stay open',{info:true});
+      toast('Daily AI limit (50) reached · Manual edits, drawers & PDF stay open',{info:true});
     }
   };
   $$('#b04-sub .chip').forEach(b=>b.onclick=()=>run(b.dataset.sub));
   scrollToDays();
-  setTimeout(()=>run(['quick','replan','cap'].includes(SUB)?SUB:'quick'),480);
+  setTimeout(()=>run(['replan','cap'].includes(SUB)?SUB:'replan'),480);
 }
 
 function renderB04Overload(){
@@ -2174,7 +2138,8 @@ setTimeout(()=>{
     mountCompanionBars(false);
   }
 
-  if(B04==='cards'){scrollToDays();return}
+  if(B04==='cards'||B04==='calendar'||B04==='deldays'||B04==='long'||B04==='localai'){scrollToDays();return}
+  if(B04==='dayfail'){renderB04DayFail();return}
   if(B04==='atomic'){renderB04Atomic();return}
   if(B04==='add'){scrollToDays();setTimeout(()=>openAddDrawer(2,'items'),120);return}
   if(B04==='hotelswap'){scrollToDays();setTimeout(()=>openHotelSwapDrawer(),120);return}
@@ -2182,15 +2147,11 @@ setTimeout(()=>{
   if(B04==='package'){renderB04Package();return}
   if(B04==='bizday'){renderB04BizDay();return}
   if(B04==='gaps'){renderB04Gaps();return}
-  if(B04==='calendar'){scrollToDays();setTimeout(()=>$('#it-mode-cal')?.click(),120);return}
   if(B04==='pdf'){scrollToDays();setTimeout(()=>openPdfModal(),120);return}
   if(B04==='pdf-preview'){scrollToDays();setTimeout(()=>openItineraryPdfSheet({includePrice:true,includeDriver:true,preparedBy:''}),120);return}
   if(B04==='nodes'){renderB04Nodes();return}
-  if(B04==='deldays'){renderB04DelDays();return}
   if(B04==='pkgedit'){renderB04PkgEdit();return}
   if(B04==='nopax'){renderB04NoPax();return}
-  if(B04==='long'){renderB04Long();return}
-  if(B04==='localai'){renderB04LocalAi();return}
   if(B04==='overload'){renderB04Overload();return}
   if(B04==='lifecycle'){renderB04Lifecycle();return}
 },260);

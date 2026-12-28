@@ -385,81 +385,8 @@ function setAiBusy(on){
   syncBusyComposerBtn();
 }
 
-/* ───────── 5. 顶部可折叠「各城晚数分配条」组件（本地批量调晚 + 下游 L1 已付精确日期保护 + 任意城 0 晚移除 + 单城收起） ───────── */
-function mountNightsBar(expanded=false){
-  const hero=$('#s-top');if(!hero||$('#b03-nights-bar'))return;
-  const wrap=document.createElement('div');
-  wrap.className='b03-nights-wrap';wrap.id='b03-nights-bar';
-  const render=()=>{
-    if(B03_STATE.nights.length<=1){wrap.hidden=true;return}
-    wrap.hidden=false;
-    const totN=B03_STATE.nights.reduce((s,c)=>s+c.n,0);
-    const dirty=B03_STATE.nights.some(c=>c.n!==c.savedN);
-    const validCities=B03_STATE.nights.filter(c=>c.n>=1).length;
-    const sum=B03_STATE.nights.map(c=>`${c.city} ${c.n}N`).join(' · ');
-    wrap.innerHTML=`
-<button type="button" class="b03-nights-toggle" id="b03-nt-tog" aria-expanded="${expanded}">
-  <span class="b03-nights-sum">${ic('i-route','ic ic-18')}<strong>Nights by city</strong><span class="num">${esc(sum)} · ${totN+1} days${dirty?' · Unsaved':''}</span></span>
-  ${ic(expanded?'i-up':'i-down','ic ic-16')}
-</button>
-<div class="b03-nights-body" id="b03-nt-body"${expanded?'':' hidden'}>
-  <div class="b03-nights-list">${B03_STATE.nights.map((c,i)=>{
-    const soleLast=validCities<=1&&c.n<=1;
-    const hitPaid=!!c.paidNights&&c.n<=c.paidNights;
-    const canDec=!soleLast&&!hitPaid;
-    return `<div class="b03-nights-row"><div><strong><span>${esc(c.city)}</span> · <span class="num">${c.n===0?'Remove city':`${c.n} ${c.n===1?'night':'nights'}`}</span></strong><span>${esc(c.note)}</span></div><div class="b03-nights-ctrl"><button type="button" class="btn btn--s btn--line" data-nt="${i}" data-d="-1"${canDec?'':' disabled'}>-1 night</button><button type="button" class="btn btn--s btn--line" data-nt="${i}" data-d="1"${totN>=29?' disabled':''}>+1 night</button></div></div>`;
-  }).join('')}</div>
-  <div class="b03-nights-foot"><span class="sub">${dirty?'Only changed cities will rebuild. Shifted cities recheck Monday closures.':'Unchanged cities stay intact.'}</span><div class="b03-bar-acts">${dirty?'<button type="button" class="btn btn--s btn--line" id="b03-nt-reset">Reset</button>':''}<button type="button" class="btn btn--s btn--brand-soft" id="b03-nt-apply"${dirty?'':' disabled'}>Rebuild changed cities</button></div></div>
-</div>`;
-    $('#b03-nt-tog',wrap).onclick=()=>{expanded=!expanded;render()};
-    $('#b03-nt-reset',wrap)?.addEventListener('click',()=>{B03_STATE.nights.forEach(c=>{c.n=c.savedN});render()});
-    $$('[data-nt]',wrap).forEach(b=>b.onclick=()=>{
-      if(B03_STATE.aiBusy){busyNotice();return}
-      const idx=+b.dataset.nt,d=+b.dataset.d,item=B03_STATE.nights[idx];
-      const nextN=item.n+d;
-      if(d>0&&totN+1>29){toast('Up to 30 days per trip',{info:true});return}
-      if(d<0&&item.paidNights&&nextN<item.paidNights){
-        toast(`${item.city} has ${item.paidNights} paid night locked`,{info:true});
-        return;
-      }
-      if(nextN<=0){
-        if(validCities<=1){toast('Keep at least 1 city',{info:true});return}
-        const el=DV.openLayer({kind:'modal',label:`Remove ${item.city}`,opener:b,html:`${DV.X}<h2>Remove ${esc(item.city)}?</h2><p class="sub">Its stops will be removed when you rebuild. Unchanged cities stay intact.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--danger" id="b03-nt-rm-ok">Remove city</button></div>`});
-        $('#b03-nt-rm-ok',el).onclick=()=>{
-          const removed=B03_STATE.nights.splice(idx,1)[0];
-          DV.closeLayer();render();
-          toast(B03_STATE.nights.length===1?`Removed ${removed.city} · Single-city trip`:`Removed ${removed.city}`,{undo:()=>{B03_STATE.nights.splice(idx,0,removed);render()}});
-        };
-        return;
-      }
-      item.n=nextN;render();
-    });
-    $('#b03-nt-apply',wrap).onclick=()=>{
-      if(B03_STATE.aiBusy){busyNotice();return}
-      if(B03_STATE.rateLimited){toast('Daily AI rebuild limit reached · Edit stops manually',{info:true});return}
-      const changedIdx=B03_STATE.nights.map((c,i)=>c.n!==c.savedN?i:-1).filter(i=>i>=0);
-      const downstreamPaid=changedIdx.some(ci=>B03_STATE.nights.slice(ci+1).some(c=>c.paidNights>0&&c.paidDates));
-      const commitRebuild=(shiftedStart)=>{
-        const changed=B03_STATE.nights.filter(c=>c.n!==c.savedN).map(c=>c.city);
-        B03_STATE.nights.forEach(c=>{c.savedN=c.n});
-        expanded=false;render();
-        toast(shiftedStart?`Shifted start date & rebuilt ${changed.join(' & ')} · Paid dates kept`:`Rebuilt ${changed.join(' & ')} · Monday closures checked`);
-      };
-      if(downstreamPaid){
-        const locked=B03_STATE.nights.find(c=>c.paidNights>0&&c.paidDates);
-        const el=DV.openLayer({kind:'modal',label:'Keep paid dates locked',opener:$('#b03-nt-apply',wrap),html:`${DV.X}<h2>Keep ${esc(locked.city)} paid dates locked</h2>
-<p class="sub">${esc(locked.city)} has a paid booking on ${esc(locked.paidDates)}. To avoid moving those dates, shift your trip start date instead.</p>
-<div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="b03-nt-shift-ok">Shift start date &amp; rebuild</button></div>`});
-        $('#b03-nt-shift-ok',el).onclick=()=>{DV.closeLayer();commitRebuild(true)};
-        return;
-      }
-      commitRebuild(false);
-    };
-  };
-  const seg=$('.seg',hero);
-  if(seg)seg.after(wrap);else hero.append(wrap);
-  render();
-}
+/* ───────── 5. 多城晚数分配条已按 B04 v3.0 瘦身移除（改城调天统一走左栏 AI 或顶栏日期/旅行信息） ───────── */
+function mountNightsBar(){return}
 
 /* ───────── 6. B03 v3.1 核心态语义渲染器（严防跨城穿帮与缺失日卡） ───────── */
 function applySemanticTrip(cfg){
@@ -1215,9 +1142,7 @@ function openB03BriefModal(opener){
     <button type="button" class="chip chip--s" data-purp="Mixed" aria-pressed="${b.purpose==='Mixed'}">Business + Leisure</button>
   </div></dd></div>
   <div class="b03-frow"><dt>Destination</dt><dd><input class="input" id="b03-f-dest" value="${esc(locDest)}" placeholder="e.g. Chengdu, Xi’an" aria-label="Destination"></dd></div>
-  <div class="b03-frow"><dt>Itinerary language</dt><dd>${langBtnHtml}<span class="b03-hint">Sets plan and PDF text. Chinese addresses remain.</span></dd></div>
-  <div class="b03-frow"><dt>Arrival / exit</dt><dd><div class="b03-split-in"><input class="input" id="b03-f-arr" value="${esc(b.arrivePort)}" placeholder="Arrival (e.g. PVG)" aria-label="Arrival port"><input class="input" id="b03-f-dep" value="${esc(b.departPort)}" placeholder="Exit (open-jaw ok)" aria-label="Exit port"></div></dd></div>
-  <div class="b03-frow"><dt>Dates / length</dt><dd><input class="input" id="b03-f-dates" value="${esc(locDates)}" placeholder="Exact dates or days (1–30)" aria-label="Dates">${b.datesSource==='data'?'<span class="b03-hint">From Canton Fair official calendar</span>':''}</dd></div>
+  <div class="b03-frow"><dt>Dates / length</dt><dd><input class="input" id="b03-f-dates" value="${esc(locDates)}" placeholder="Exact dates or days (1–14)" aria-label="Dates"><span class="b03-hint">Up to 14 days · Longer trips go to custom quote</span></dd></div>
   <div class="b03-frow"><dt>Travellers</dt><dd>
     <div class="b03-split-in">
       <label class="b03-num-lbl"><span>Adults (min 1)</span><input class="input num" id="b03-f-adults" type="number" min="1" max="200" value="${b.adults}"></label>
@@ -1226,28 +1151,19 @@ function openB03BriefModal(opener){
     <span class="b03-hint" id="b03-pax-hint">7+ guests switch to group quotes (max 200)</span>
     <span class="b03-err" id="b03-pax-err" role="alert" hidden></span>
   </dd></div>
-  <div class="b03-frow"><dt>Budget &amp; pace</dt><dd><div class="b03-split-in"><div><input class="input" id="b03-f-bud" value="${esc(b.budget)}" placeholder="e.g. US$1,500" aria-label="Budget"></div><div><input class="input" id="b03-f-pace" value="${esc(locPace)}" placeholder="Pace preference" aria-label="Pace">${b.paceSource==='ai'?'<span class="b03-hint">Suggested · Editable</span>':''}</div></div></dd></div>
+  <div class="b03-frow"><dt>Target budget</dt><dd><input class="input" id="b03-f-bud" value="${esc(b.budget)}" placeholder="e.g. US$1,500 or ¥10,000 (USD / CNY)" aria-label="Target budget"></dd></div>
+  <div class="b03-frow"><dt>Itinerary language</dt><dd>${langBtnHtml}<span class="b03-hint">Switches plan &amp; PDF text independently. Paid titles and Chinese addresses stay as is.</span></dd></div>
+  <div class="b03-frow"><dt>Special requests</dt><dd><textarea class="ta" id="b03-f-notes" maxlength="500" rows="3" placeholder="Allergies, wheelchair access, pace, must-visits or hard exclusions (up to 500 chars)" aria-label="Special requests">${esc([locMust,locAvoid,b.access,b.invoice].filter(Boolean).join(' · '))}</textarea></dd></div>
 </dl>
-<button type="button" class="b03-brief-toggle" id="b03-ext-tog" aria-expanded="${isBiz}">${ic('i-plus','ic ic-16')}<span>Constraints &amp; details</span></button>
-<dl class="b03-brief-form b03-brief-extra" id="b03-ext-box"${isBiz?'':' hidden'}>
-  <div class="b03-frow"><dt>Must-visit</dt><dd><input class="input" id="b03-f-must" maxlength="300" value="${esc(locMust)}" placeholder="Places you want (max 10)" aria-label="Must-visit"></dd></div>
-  <div class="b03-frow"><dt>Hard avoid</dt><dd><input class="input" id="b03-f-avoid" maxlength="300" value="${esc(locAvoid)}" placeholder="e.g. No shopping stops, no stairs" aria-label="Hard avoid"></dd></div>
-  <div class="b03-frow"><dt>Mobility &amp; diet</dt><dd><input class="input" id="b03-f-acc" maxlength="300" value="${esc(b.access)}" placeholder="Wheelchair, allergies, halal/vegan" aria-label="Mobility and diet"></dd></div>
-  <div class="b03-frow"><dt>Rooms &amp; language</dt><dd><div class="b03-split-in"><input class="input" id="b03-f-rooms" value="${esc(b.rooms)}" placeholder="e.g. 2 twin rooms" aria-label="Rooms"><input class="input" id="b03-f-lang" value="${esc(b.langSvc)}" placeholder="Guide/driver language" aria-label="Service language"></div></dd></div>
-  <div class="b03-frow"><dt>Children / receipt</dt><dd><div class="b03-split-in"><input class="input" id="b03-f-child" value="${esc(b.childAges)}" placeholder="Child ages (0–17)" aria-label="Child ages"><input class="input" id="b03-f-inv" value="${esc(b.invoice)}" placeholder="Company receipt title" aria-label="Company receipt"></div></dd></div>
-  <div class="b03-frow"><dt>Quote deadline</dt><dd>${deadlineBtnHtml}<span class="b03-hint">Optional · Before departure</span></dd></div>
-</dl>
-<div class="layer-foot" id="b03-brief-foot"><button type="button" class="btn btn--m btn--line" id="b03-brief-cancel">Cancel</button><button type="button" class="btn btn--m btn--brand" id="b03-brief-apply" disabled>Apply changes</button></div>`});
+<div class="layer-foot" id="b03-brief-foot"><button type="button" class="btn btn--m btn--line" id="b03-brief-cancel">Cancel</button><button type="button" class="btn btn--m btn--brand" id="b03-brief-apply" disabled>Save changes</button></div>`});
 
   let pickedPurpose=b.purpose;
-  const applyBtn=$('#b03-brief-apply',el),footEl=$('#b03-brief-foot',el);
+  const footEl=$('#b03-brief-foot',el);
   const snapForm=()=>JSON.stringify({
-    purpose:pickedPurpose,lang:pickedLang,deadline:pickedDeadline,
-    dest:$('#b03-f-dest',el).value,arr:$('#b03-f-arr',el).value,dep:$('#b03-f-dep',el).value,
-    dates:$('#b03-f-dates',el).value,adults:$('#b03-f-adults',el).value,children:$('#b03-f-children',el).value,
-    bud:$('#b03-f-bud',el).value,pace:$('#b03-f-pace',el).value,must:$('#b03-f-must',el).value,
-    avoid:$('#b03-f-avoid',el).value,acc:$('#b03-f-acc',el).value,rooms:$('#b03-f-rooms',el).value,
-    langSvc:$('#b03-f-lang',el).value,child:$('#b03-f-child',el).value,inv:$('#b03-f-inv',el).value
+    purpose:pickedPurpose,lang:pickedLang,
+    dest:$('#b03-f-dest',el).value,dates:$('#b03-f-dates',el).value,
+    adults:$('#b03-f-adults',el).value,children:$('#b03-f-children',el).value,
+    bud:$('#b03-f-bud',el).value,notes:$('#b03-f-notes',el).value
   });
   const initSnap=snapForm();
   let dirtyGuardShown=false;
@@ -1255,7 +1171,7 @@ function openB03BriefModal(opener){
   const restoreNormalFoot=()=>{
     if(!dirtyGuardShown)return;
     dirtyGuardShown=false;
-    footEl.innerHTML=`<button type="button" class="btn btn--m btn--line" id="b03-brief-cancel">Cancel</button><button type="button" class="btn btn--m btn--brand" id="b03-brief-apply"${isDirty()?'':' disabled'}>Apply changes</button>`;
+    footEl.innerHTML=`<button type="button" class="btn btn--m btn--line" id="b03-brief-cancel">Cancel</button><button type="button" class="btn btn--m btn--brand" id="b03-brief-apply"${isDirty()?'':' disabled'}>Save changes</button>`;
     wireFootButtons();
   };
   const syncDirty=()=>{
@@ -1286,15 +1202,12 @@ function openB03BriefModal(opener){
   };
   document.addEventListener('keydown',onEscDirty,true);
 
-  const extTog=$('#b03-ext-tog',el),extBox=$('#b03-ext-box',el);
   $$('[data-purp]',el).forEach(btn=>btn.onclick=()=>{
     pickedPurpose=btn.dataset.purp;
     $$('[data-purp]',el).forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));
-    if(pickedPurpose!=='Leisure'){extBox.hidden=false;extTog.setAttribute('aria-expanded','true')}
     syncDirty();
   });
-  extTog.onclick=()=>{const open=extBox.hidden;extBox.hidden=!open;extTog.setAttribute('aria-expanded',String(open))};
-  $$('input',el).forEach(inp=>inp.addEventListener('input',syncDirty));
+  $$('input,textarea',el).forEach(inp=>inp.addEventListener('input',syncDirty));
 
   const langBtn=$('#b03-f-itlang',el);
   langBtn?.addEventListener('click',()=>{
@@ -1305,33 +1218,6 @@ function openB03BriefModal(opener){
       items:IT_LANGS,
       value:pickedLang,
       onSelect:val=>{pickedLang=val;syncDirty()}
-    });
-  });
-
-  const dlBtn=$('#b03-f-deadline',el);
-  dlBtn?.addEventListener('click',()=>{
-    const today0=new Date();today0.setHours(0,0,0,0);
-    DV.pickDate({
-      anchor:dlBtn,
-      nested:true,
-      allowClear:true,
-      minDate:today0,
-      okLabel:'Set date',
-      label:'Quote deadline',
-      start:pickedDeadline?DV.toDate(pickedDeadline):DV.addDays(today0,7),
-      span:0,
-      sum:d=>`<b>${DV.md(d)}, ${d.getFullYear()}</b>`,
-      note:'Optional · Before departure',
-      onClear:()=>{
-        pickedDeadline='';
-        const sp=$('span',dlBtn);if(sp)sp.textContent='Pick deadline (optional)';
-        syncDirty();
-      },
-      onOk:d=>{
-        pickedDeadline=DV.toISO(d);
-        const sp=$('span',dlBtn);if(sp)sp.textContent=pickedDeadline;
-        syncDirty();
-      }
     });
   });
 
@@ -1361,35 +1247,22 @@ function openB03BriefModal(opener){
       toast('Daily AI rebuild limit reached · Save base details without switching city or language',{info:true});
       return;
     }
-    // Stage 1: independent transaction commits all base fields & constraints first
     b.purpose=pickedPurpose;
     b.dest=nextDest;
-    b.arrivePort=$('#b03-f-arr',el).value.trim();
-    b.departPort=$('#b03-f-dep',el).value.trim();
     b.dates=nextDates;
     b.adults=pv.a;b.children=pv.c;
     b.pax=pv.c>0?`${pv.tot} travellers (${pv.a} adults, ${pv.c} children)`:(pv.tot===1?'1 traveller':`${pv.tot} travellers`);
     b.budget=$('#b03-f-bud',el).value.trim();
-    const newPace=$('#b03-f-pace',el).value.trim();
-    if(newPace!==b.pace){b.pace=newPace;b.paceSource='user'}
-    b.mustVisit=$('#b03-f-must',el).value.trim();
-    b.avoid=$('#b03-f-avoid',el).value.trim();
-    b.access=$('#b03-f-acc',el).value.trim();
-    b.rooms=$('#b03-f-rooms',el).value.trim();
-    b.langSvc=$('#b03-f-lang',el).value.trim();
-    b.childAges=$('#b03-f-child',el).value.trim();
-    b.invoice=$('#b03-f-inv',el).value.trim();
-    b.deadline=pickedDeadline;
+    b.access=$('#b03-f-notes',el).value.trim();
     if($('#segpax'))$('#segpax').textContent=pv.tot===1?'1 traveller':`${pv.tot} travellers`;
     if($('#segplace'))$('#segplace').textContent=b.dest;
     DV.closeLayer();
     retireOldAiUndo();
     if(langChanged){
-      // Stage 2: async language switch with independent rollback (preserves Stage 1 constraints if stopped)
       setAiBusy(true);
       const wrap=$('.wrap',scroll);
       $('#b03-lang-bar')?.remove();
-      wrap?.insertAdjacentHTML('afterbegin',`<div class="b03-bar" id="b03-lang-bar" role="status"><div class="b03-bar-l is-info">${ic('i-clock','ic ic-18')}<span><strong>Switching itinerary to ${esc(pickedLang)}…</strong> Base info saved. Paid order titles stay intact.</span></div><button type="button" class="btn btn--s btn--line" id="b03-lang-stop">Stop</button></div>`);
+      wrap?.insertAdjacentHTML('afterbegin',`<div class="b03-bar" id="b03-lang-bar" role="status"><div class="b03-bar-l is-info">${ic('i-clock','ic ic-18')}<span><strong>Switching itinerary to ${esc(pickedLang)}…</strong> Paid item names and Chinese addresses stay as is.</span></div><button type="button" class="btn btn--s btn--line" id="b03-lang-stop">Stop</button></div>`);
       const timer=setTimeout(()=>{
         b.itineraryLang=pickedLang;
         $('#b03-lang-bar')?.remove();
@@ -1483,205 +1356,34 @@ function renderB03EditLock(){
   $('#b03-sim-done')?.addEventListener('click',()=>unlock(false));
 }
 
-// [11] 一期两步报价防误付闸门（验有效期 + 按报价覆盖范围 × 15 类实质变更标准化快照比对 + #15 已付重叠硬拦 + 正确主次按钮层级）
-function renderB03PayGuard(startOverlap=false){
+// [11] 报价变更顶栏 1 条温和轻提示（B04 v3.0：复杂防误付强拦截归下游询价与结账模块，工作台仅出轻提示引导同步）
+function renderB03PayGuard(){
   hideBaseNoise();
-  B03_STATE.payGuardOverlap=!!startOverlap;
-  // 语义同步左聊与右侧背景，杜绝 1 人 vs 2 人穿帮
   $('#segpax').textContent='2 travellers';$('#segpax').classList.remove('ph0');
   if($('#it-trav-count'))$('#it-trav-count').textContent='2 travellers';
-  if($('#tcmeta'))$('#tcmeta').textContent=$('#tcmeta').textContent.replace(/1 traveller|1 人/,'2 travellers');
-  if($('#factcost')){$('#factcost').textContent='About US$580–720 for 2';$('#factcost').dataset.usdOrig='About US$580–720 for 2'}
   const firstUserMsg=$('#chat .msg-user');
   if(firstUserMsg&&/just me|一个人/.test(firstUserMsg.textContent||'')){
-    firstUserMsg.textContent='3 days in Wuyuan, 2 travellers, 2 twin rooms and wheelchair-accessible van.';
+    firstUserMsg.textContent='3 days in Wuyuan, 2 travellers.';
   }
   const firstLead=$('#first .lead');
-  if(firstLead)firstLead.textContent='Updated your 3-day Wuyuan route for 2 travellers with 2 twin rooms and a wheelchair-accessible van.';
+  if(firstLead)firstLead.textContent='Updated your 3-day Wuyuan route for 2 travellers. You have an active quote from Wuyuan Hillside Travel — use the banner on the right to sync this change.';
   if($('#total')){$('#total').textContent='US$580–720';$('#total').dataset.usdOrig='US$580–720'}
   if($('#total2')){$('#total2').textContent='US$580–720';$('#total2').dataset.usdOrig='US$580–720'}
-  if($('#bsub'))$('#bsub').textContent='Estimate for 2 travellers (2 twin rooms) · flights not included';
-  if($('#budgethead'))$('#budgethead').textContent='Estimate for 2 travellers · 2 twin rooms · nothing is charged yet';
-  B03_STATE.brief.adults=2;B03_STATE.brief.pax='2 travellers';B03_STATE.brief.rooms='2 twin rooms';B03_STATE.brief.access='Wheelchair-accessible van';
+  if($('#bsub'))$('#bsub').textContent='Estimate for 2 travellers · transport not included yet';
+  B03_STATE.brief.adults=2;B03_STATE.brief.pax='2 travellers';
 
   const wrap=$('.wrap',scroll);if(!wrap)return;
   const host=document.createElement('div');
   host.id='b03-pg-host';
-  wrap.prepend(host);
-
-  const openPayGuardModal=opener=>{
-    const quoteAmt=B03_STATE.currency==='CNY'?fmtPriceText('US$360','CNY'):'US$360';
-    if(B03_STATE.payGuardOverlap){
-      const el=DV.openLayer({kind:'modal',label:'Overlap with a paid or pending booking',opener,html:`${DV.X}<h2>Overlap with a paid or pending booking</h2>
-<p class="sub">This ${esc(quoteAmt)} quote includes a stay you already paid for or have a 30-min pending checkout on. Revise the quote first.</p>
-<div class="b03-del-warn" role="alert">${ic('i-lock','ic ic-18')}<span><strong>Locked stay:</strong> Lakeside Guesthouse (Order B-204517). Ask the supplier to exclude it before paying.</span></div>
-<div class="b03-pg-foot">
-  <a class="btn btn--m btn--brand" href="quote.html#id=Q-530914">Revise in chat</a>
-  <button type="button" class="btn btn--m btn--line" data-close>Cancel</button>
-</div>`});
-      return el;
-    }
-
-    const el=DV.openLayer({kind:'modal',label:'Trip changed after this quote',opener,html:`${DV.X}<h2>Trip changed after this quote</h2>
-<p class="sub" data-usd-orig="3 details changed after this US$360 quote. Check with your supplier first.">3 details changed after this ${esc(quoteAmt)} quote. Check with your supplier first.</p>
-<div class="b03-diff-list">${B03_STATE.pendingChanges.map(u=>`<div class="b03-diff-item"><strong>${esc(u.field)}</strong><span>${esc(u.from)} → <strong>${esc(u.to)}</strong></span></div>`).join('')}</div>
-<label class="b03-chk-row">
-  ${(DV.ui&&DV.ui.checkbox)?DV.ui.checkbox({id:'b03-pg-chk'}):`<span class="chk"><input type="checkbox" id="b03-pg-chk"><span class="chk-box" aria-hidden="true">${ic('i-chk-off','ic chk-off')}${ic('i-chk-on','ic chk-on')}${ic('i-chk-indet','ic chk-indet')}</span></span>`}
-  <span data-usd-orig="Supplier confirmed US$360 under original terms">Supplier confirmed ${esc(quoteAmt)} under original terms</span>
-</label>
-<div class="b03-pg-foot">
-  <a class="btn btn--m btn--brand" href="quote.html#id=Q-530914">Confirm in chat</a>
-  <div class="b03-pg-subfoot">
-    <button type="button" class="btn btn--m btn--brand-soft" id="b03-pg-go" disabled>Pay old quote</button>
-    <button type="button" class="btn btn--m btn--line" id="b03-pg-discard">Discard edits &amp; pay</button>
-  </div>
-  <p class="b03-pg-note">Your edits stay if you leave checkout without paying.</p>
-</div>`});
-    const chk=$('#b03-pg-chk',el),go=$('#b03-pg-go',el),disc=$('#b03-pg-discard',el);
-    chk.onchange=()=>{go.disabled=!chk.checked};
-    disc.onclick=()=>{
-      DV.closeLayer();
-      toast('Opening original quote checkout');
-      setTimeout(()=>{location.href='checkout.html#kind=quote&id=Q-530914'},450);
-    };
-    go.onclick=()=>{
-      DV.closeLayer();
-      B03_STATE.paidQuoteLocked=true;
-      toast('Checkout locked to original quote');
-      setTimeout(()=>{location.href='checkout.html#kind=quote&id=Q-530914'},450);
-    };
-  };
-
-  const openRfqSyncPreviewModal=(opener,onDone)=>{
-    let simPartial=false;
-    const unsentQuotes=()=>B03_STATE.activeQuotes.filter(q=>!q.sent);
-    const listQuotes=unsentQuotes().length?unsentQuotes():B03_STATE.activeQuotes;
-    const el=DV.openLayer({kind:'modal',label:'Send trip updates to quote chat',opener,html:`${DV.X}<h2>Send trip updates to quote chat</h2>
-<p class="sub">Review what changed and choose which active quotes receive this summary.</p>
-<div class="b03-diff-list">
-  ${B03_STATE.pendingChanges.map(u=>`<div class="b03-diff-item"><strong>${esc(u.field)}</strong><span>${esc(u.from)} → <strong>${esc(u.to)}</strong></span></div>`).join('')}
-  <div class="b03-diff-item"><strong>Day 1 paid airport pickup</strong><span>Already booked · excluded</span></div>
-</div>
-<div class="pick-list" id="b03-rfq-picks">
-  ${listQuotes.map(q=>DV.ui.pickRow({id:'rfq-'+q.id,value:q.id,avatar:q.av,title:q.name,sub:q.sub,checked:!q.sent})).join('')}
-</div>
-<div class="b03-rfq-note">
-  <label for="b03-rfq-note-in">Optional note for suppliers</label>
-  <textarea class="ta" id="b03-rfq-note-in" maxlength="200" placeholder="Add timing or room details…"></textarea>
-  <div class="b03-note-meta"><button type="button" class="u" id="b03-rfq-sim-part" data-demo-only="1">Simulate 2nd quote timeout: Off</button><span class="num" id="b03-rfq-cnt">0 / 200</span></div>
-</div>
-<p class="field-err" id="b03-rfq-err" role="alert" hidden>${ic('i-alert')}<span></span></p>
-<div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="b03-rfq-send">Send update</button></div>`});
-    const sendBtn=$('#b03-rfq-send',el),noteIn=$('#b03-rfq-note-in',el),cntEl=$('#b03-rfq-cnt',el),errEl=$('#b03-rfq-err',el);
-    const syncPickState=()=>{
-      const rows=$$('.pickrow',el);
-      let checkedCnt=0;
-      rows.forEach(r=>{const c=$('input',r).checked;r.classList.toggle('is-on',c);if(c)checkedCnt++});
-      sendBtn.disabled=checkedCnt===0;
-    };
-    $$('.pickrow input',el).forEach(inp=>inp.onchange=syncPickState);
-    syncPickState();
-    noteIn.oninput=()=>{cntEl.textContent=`${noteIn.value.length} / 200`};
-    $('#b03-rfq-sim-part',el)?.addEventListener('click',e=>{
-      simPartial=!simPartial;
-      e.currentTarget.textContent=`Simulate 2nd quote timeout: ${simPartial?'On':'Off'}`;
-    });
-    sendBtn.onclick=()=>{
-      const picked=$$('.pickrow input:checked',el).map(i=>i.value);
-      if(!picked.length)return;
-      sendBtn.disabled=true;sendBtn.textContent='Sending…';errEl.hidden=true;
-      setTimeout(()=>{
-        if(simPartial&&picked.length>1){
-          const okId=picked[0],failId=picked[1];
-          const okQ=B03_STATE.activeQuotes.find(q=>q.id===okId);
-          if(okQ)okQ.sent=true;
-          const okRow=$('#rfq-'+okId,el)?.closest('.pickrow');
-          if(okRow){$('input',okRow).checked=false;$('input',okRow).disabled=true;okRow.classList.remove('is-on')}
-          simPartial=false;
-          sendBtn.disabled=false;sendBtn.textContent='Retry failed quote';
-          errEl.hidden=false;$('span',errEl).textContent=`Sent to ${okId}. ${failId} timed out — kept checked to retry.`;
-          return;
-        }
-        picked.forEach(id=>{const q=B03_STATE.activeQuotes.find(x=>x.id===id);if(q)q.sent=true});
-        B03_STATE.updateMsgSent=B03_STATE.activeQuotes.every(q=>q.sent);
-        retireOldAiUndo();
-        DV.closeLayer();
-        toast(B03_STATE.updateMsgSent?'Latest updates shared in quote chat':`Sent update to ${picked.length} quote${picked.length>1?'s':''}`);
-        if(onDone)onDone();
-      },420);
-    };
-    return el;
-  };
-
-  const render=()=>{
-    const changed=B03_STATE.quoteChangedAfter;
-    const overlap=B03_STATE.payGuardOverlap;
-    const allSynced=B03_STATE.activeQuotes.every(q=>q.sent);
-    const quoteAmt=B03_STATE.currency==='CNY'?fmtPriceText('US$360','CNY'):'US$360';
-    host.innerHTML=`
-${changed||overlap?(allSynced&&!overlap?`<div class="b03-bar-quiet" id="b03-sync-bar" role="status"><span>${ic('i-check')}Updates shared in quote chat. Checkout still verifies until a new quote arrives.</span><button type="button" class="u" id="b03-pg-resync" data-demo-only="1">Reset sync</button></div>`:`<div class="b03-bar" id="b03-sync-bar" role="status">
-  <div class="b03-bar-l${overlap?' is-danger':''}">${ic(overlap?'i-lock':'i-alert','ic ic-18')}<span>${overlap?'<strong>Overlaps paid stay (Order B-204517).</strong> Revise quote to avoid double payment.':'<strong>3 changes affect 2 active quotes.</strong> Send an update before paying.'}</span></div>
-  <div class="b03-bar-acts">
-    <button type="button" class="btn btn--s btn--line" id="b03-pg-overlap" data-demo-only="1">${overlap?'Show 3-change diff':'Test paid overlap'}</button>
-    <button type="button" class="btn btn--s btn--line" id="b03-pg-nodiff" data-demo-only="1">Revert diff</button>
-    ${overlap?'':'<button type="button" class="btn btn--s btn--brand-soft" id="b03-pg-send">Send update</button>'}
-  </div>
-</div>`):''}
-<div class="b03-quote-card">
-  <div class="b03-quote-top">
-    <strong>Wuyuan Hillside Travel · Quote <span class="num" data-usd-orig="US$360">${esc(quoteAmt)}</span></strong>
-    <span class="b03-badge${overlap?' is-danger':(changed?'':' is-ok')}">${ic(overlap||changed?'i-lock':'i-check')}<span>${overlap?'Paid overlap':(changed?'Needs confirmation':'Up to date')}</span></span>
-  </div>
-  <p>${overlap?'You already booked Lakeside Guesthouse separately. Ask the supplier to remove it first.':(changed?'Confirm the updated price before paying. Day 1 paid pickup is excluded.':'Matches your current trip details. Ready to pay.')}</p>
-  <div class="b03-quote-acts">
-    <button type="button" class="btn btn--s btn--brand-soft" id="b03-pg-pay">Proceed to checkout</button>
-    <a class="btn btn--s btn--line" href="quote.html#id=Q-530914">Open chat</a>
-  </div>
+  host.innerHTML=`<div class="b03-bar" id="b03-sync-bar" role="status">
+  <div class="b03-bar-l is-info">${ic('i-alert','ic ic-18')}<span><strong>Key trip details changed.</strong> Sync updates with your quote supplier.</span></div>
+  <a class="btn btn--s btn--brand-soft" href="quote.html#id=Q-530914">Sync in quote chat</a>
 </div>`;
-    $('#b03-pg-overlap',host)?.addEventListener('click',()=>{B03_STATE.payGuardOverlap=!B03_STATE.payGuardOverlap;B03_STATE.quoteChangedAfter=true;render()});
-    $('#b03-pg-nodiff',host)?.addEventListener('click',()=>{B03_STATE.quoteChangedAfter=false;B03_STATE.payGuardOverlap=false;render();toast('Reverted to quoted terms')});
-    $('#b03-pg-resync',host)?.addEventListener('click',()=>{B03_STATE.activeQuotes.forEach(q=>{q.sent=false});B03_STATE.updateMsgSent=false;render()});
-    $('#b03-pg-send',host)?.addEventListener('click',e=>{openRfqSyncPreviewModal(e.currentTarget,render)});
-    $('#b03-pg-pay',host)?.addEventListener('click',e=>{
-      if(B03_STATE.quoteChangedAfter||B03_STATE.payGuardOverlap){openPayGuardModal(e.currentTarget);return}
-      location.href='checkout.html#kind=quote&id=Q-530914';
-    });
-  };
-  render();
-  if(B03==='rfqsync')setTimeout(()=>openRfqSyncPreviewModal($('#b03-pg-send',host),render),180);
+  wrap.prepend(host);
   if(B03_STATE.currency==='CNY')applyCurrency('CNY');
 }
 
-// [11c] S17 · 一期两步防误付第 1 步：报价已过期直接锁付
-function renderB03QuoteExpired(){
-  hideBaseNoise();
-  const wrap=$('.wrap',scroll);if(!wrap)return;
-  const quoteAmt=B03_STATE.currency==='CNY'?fmtPriceText('US$360','CNY'):'US$360';
-  const host=document.createElement('div');
-  host.id='b03-qexp-host';
-  host.innerHTML=`
-<div class="b03-bar" role="status"><div class="b03-bar-l is-danger">${ic('i-clock','ic ic-18')}<span><strong>Quote Q-530914 has expired.</strong> Ask the supplier to send a refreshed price.</span></div><a class="btn btn--s btn--brand-soft" href="quote.html#id=Q-530914">Back to supplier chat</a></div>
-<div class="b03-quote-card">
-  <div class="b03-quote-top">
-    <strong>Wuyuan Hillside Travel · Quote <span class="num" data-usd-orig="US$360">${esc(quoteAmt)}</span></strong>
-    <span class="b03-badge is-danger">${ic('i-clock')}<span>Expired</span></span>
-  </div>
-  <p>Valid until Dec 20, 2026 (Beijing Time). Checkout is locked until a refreshed quote arrives.</p>
-  <div class="b03-quote-acts">
-    <button type="button" class="btn btn--s btn--line" id="b03-qexp-open" data-demo-only="1">Check expired lock</button>
-    <a class="btn btn--s btn--brand-soft" href="quote.html#id=Q-530914">Back to supplier chat</a>
-  </div>
-</div>`;
-  wrap.prepend(host);
-  const openExpModal=opener=>DV.openLayer({kind:'modal',label:'Quote expired',opener,html:`${DV.X}<h2>Quote expired</h2>
-<p class="sub">This ${esc(quoteAmt)} quote has passed its expiry date. Return to the quote chat and ask the supplier for an updated price.</p>
-<div class="b03-pg-foot">
-  <a class="btn btn--m btn--brand" href="quote.html#id=Q-530914">Back to supplier chat</a>
-  <button type="button" class="btn btn--m btn--line" data-close>Close</button>
-</div>`});
-  $('#b03-qexp-open',host)?.addEventListener('click',e=>openExpModal(e.currentTarget));
-  setTimeout(()=>openExpModal($('#b03-qexp-open',host)),160);
-}
+function renderB03QuoteExpired(){renderB03PayGuard()}
 
 // [5b] S05 · 撞展灰区 3 胶囊与直接打字跳过自动消解（广州 4/15 撞广交会）
 function renderB03Expo(){
@@ -2014,6 +1716,11 @@ ${copyBtn||stopBtn?'<div class="menu-sep"></div>':''}
     retireOldAiUndo();
   },true));
 
+  // 全局先清理首稿旧 .think-box（避免早退态残留「思考了 3 秒」）
+  const clearOldThink=()=>$$('#first .think-box,#first .b03-check-bar').forEach(x=>x.remove());
+  clearOldThink();
+  setTimeout(clearOldThink,300);
+
   if(isLiveMode)return;
   if(B03==='vague'){renderB03Vague();return}
   if(B03==='vague-city'){renderB03VagueCity();return}
@@ -2036,15 +1743,15 @@ ${copyBtn||stopBtn?'<div class="menu-sep"></div>':''}
   if(B03==='security'){renderB03Security();return}
   if(B03==='fallback'){renderB03Fallback();return}
   if(B03==='readonly'||B03==='readonly-client'){renderB03Readonly();return}
-  // 默认态 2 首稿：原地升级已有 .think-box 为 D04 折叠核查条（零重复堆叠）+ A10 正文实体三件套柔闪
+  // 默认态首稿（B03 v5.0 去卡片化：不插折叠核查条，仅留极简人话与正文实体定位柔闪）
   const upgradeDefaultFirst=()=>{
     const firstBody=$('#first .msg-ai-body');
     if(!firstBody)return;
-    const oldTh=$$('.think-box',firstBody);
-    oldTh.forEach(x=>x.remove());
-    firstBody.insertAdjacentHTML('afterbegin',checkBarHtml(3,4,['Checked Monday closures for your dates','Single hotel base kept for both nights','Nothing scheduled before 9 AM']));
-    const f0=$('.facts li:first-child span',firstBody);
-    if(f0&&!$('[data-b03-jump]',f0))f0.innerHTML=`<span>Wuyuan old town,</span> ${entityBtnHtml('huangling','i-pin','Huangling terraces')} <span>and quiet tea lanes</span>`;
+    $$('.think-box,.b03-check-bar',firstBody).forEach(x=>x.remove());
+    const lead=$('.lead',firstBody);
+    if(lead&&!$('[data-b03-jump]',lead)){
+      lead.innerHTML=`Your 3-day Wuyuan route is ready — one old-town stay for both nights, ${entityBtnHtml('huangling','i-pin','Huangling terraces')}, and tea tasting on the last morning.`;
+    }
   };
   upgradeDefaultFirst();
   setTimeout(upgradeDefaultFirst,320);

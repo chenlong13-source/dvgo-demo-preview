@@ -321,7 +321,7 @@ function renderPop(){
   }else if(popMode==='empty'||(!raw.length)){
     body=`<div class="ibx-empty">${cat('inbox','sm')}<strong>No new updates</strong><p>Booking changes, supplier quotes and trip updates appear here.</p></div>`;
   }else{
-    body=`<div class="ibx-body"><ul class="ibx-list">${list.map(x=>row(x,{inPop:true})).join('')}</ul>${popNewWaiting?`<button type="button" class="ibx-newpill num" data-jump-top>${popNewWaiting} new ${popNewWaiting===1?'update':'updates'}</button>`:''}</div>`;
+    body=`<div class="ibx-body"><ul class="ibx-list">${list.map(x=>row(x,{inPop:true})).join('')}</ul></div>`;
   }
   const netHtml=isOffline?`<div class="ibx-net" role="status">${svg('i-alert','ic ic-16')}<span>Offline · showing cached updates</span><button type="button" class="u" data-reconnect${isReconnecting?' disabled':''}>${isReconnecting?'Connecting…':'Reconnect'}</button></div>`:'';
   pop.innerHTML=`<div class="ibx-head">
@@ -521,7 +521,7 @@ function push(n){
   }
   if(isNewIndependent&&pop&&!pop.hidden){
     const ul=$('.ibx-list',pop);
-    if(ul&&ul.scrollTop>48)popNewWaiting++;
+    if(ul&&ul.scrollTop>48)popNewWaiting=0;
   }
   document.dispatchEvent(new CustomEvent('dvinbox:arrive',{detail:{rec,msg:n.msg}}));
   if(here(rec.href)){markRead(rec.id);return}

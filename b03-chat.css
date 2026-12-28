@@ -263,9 +263,9 @@ body.is-ai-busy .b03-nights-foot button{opacity:.5;cursor:not-allowed}
 .b03-drawer-meta{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:12px}
 .b03-drawer-meta strong{font-size:20px;line-height:26px;font-weight:600;color:var(--ink)}
 .b03-drawer-meta>span{font-size:13px;line-height:18px;color:var(--ink-3)}
-.b03-drawer-chat-btn{display:none;white-space:nowrap}
+.b03-drawer-chat-btn{display:inline-flex;flex:none;margin-left:auto;white-space:nowrap}
 @media (max-width:1023px){
-  .b03-drawer-chat-btn{display:inline-flex;flex:none;margin-left:auto;min-height:44px}
+  .b03-drawer-chat-btn{min-height:44px}
   .b03-ctx-drawer.b04-drawer{top:0;height:100dvh;max-height:100dvh;border-radius:0}
   .b03-ctx-drawer .detail-win-btn{width:44px;height:44px}
 }

@@ -1138,67 +1138,57 @@ function mountGlobalFlowMenu(){
       ]}
     ],
     b03:isZh?[
-      {lbl:'M1–M2 · B03 v4.0 顾问破冰、晚数条与商旅大团（8 态）',items:[
-        ['trip.html','1. 常规工作台 (折叠核查条+实体定位)'],['trip.html#b03=vague','2a. 态1: 4积木顾问破冰+D02插问'],['trip.html#b03=vague-city','2b. 态1: 有城缺天成都体感对比'],
-        ['trip.html#b03=expo','2c. S05: 撞展灰区3胶囊与跳过消解'],['trip.html#b03=nopax','3. 缺人数单价分行'],['trip.html#b03=nights','4. 态2: 7日详程+晚数条(L1日期锁)'],
-        ['trip.html#b03=biz','5. 商务日4天+自动展间数'],['trip.html#b03=biggroup','6. ≥7人云南8日大团模式']
+      {lbl:'B03 v5.0 · 极简左栏对话、破冰与单文件解析',items:[
+        ['trip.html','1. 常规工作台 (极简首稿+实体定位)'],['trip.html#b03=vague','2a. 模糊破冰 + 右侧 3 张快启卡'],['trip.html#b03=vague-city','2b. 有城缺天成都体感对比'],
+        ['trip.html#b03=nopax','3. 缺人数单价分行'],['trip.html#b03=nights','4. 多城 7 日详程 (西安+成都)'],
+        ['trip.html#b03=biz','5. 商务日 4 天与单人间'],['trip.html#b03=biggroup','6. ≥7 人云南 8 日大团模式']
       ]},
-      {lbl:'M1/M3 · 上下文绑定、极简单附件、整程冲突、单航道与封顶（8 态）',items:[
-        ['trip.html#b03=context','7a. S26/D06: 抽屉上下文绑定+诚实对比'],['trip.html#b03=attach','7b. S07/D07: 单附件 0 字纯传与三道护栏'],['trip.html#b03=pkgconflict','7c. D08/A6: 整程绑定改天冲突引导'],
-        ['trip.html#b03=expired','8. S24: 过期改期(不冻结)+删单拦截'],['trip.html#b03=brief','9. S10/11: 旅行信息(防误关/二段换语)'],['trip.html#b03=editlock','10. S12: 单航道唯一停止+核查条撤销'],
-        ['trip.html#b03=ratelimit','10b. S15: 日50次封顶(问答/手改畅通)'],['trip.html#b03=guestcap','10c. S06: 游客第2程拦截+24h草稿']
-      ]},
-      {lbl:'M4 · 多报价同步、两步防误付、复合售后与 B14（8 态）',items:[
-        ['trip.html#b03=rfqsync','11a. S16: 多报价同步预览窗(含部分重试)'],['trip.html#b03=quote-expired','11b. S17: 报价已过期直接锁付'],['trip.html#b03=payguard','11c. S19: 两步防误付三选一'],
-        ['trip.html#b03=payguard-overlap','11d. S18: #15 已付/待付独占硬拦'],['trip.html#b03=fallback','12a. S21/22: 3路自救/0天空白卡/双维邮件'],['trip.html#b03=security','12b. S25/G09: 复合含已付售后并行处置'],
-        ['trip.html#b03=readonly','B14 · 纯只读分享（方案A1）']
+      {lbl:'B03 v5.0 · 显式唤起 AI、单附件、单航道与兜底',items:[
+        ['trip.html#b03=context','7a. 显式「让 AI 帮我调这项」+ 诚实对比'],['trip.html#b03=attach','7b. 单附件 0 字纯传 2 选 1 与三道护栏'],
+        ['trip.html#b03=editlock','8a. 单航道唯一停止 + 撤销护栏'],['trip.html#b03=ratelimit','8b. 日 50 次封顶 (问答/手改畅通)'],
+        ['trip.html#b03=guestcap','8c. 游客第 2 程拦截 + 24h 草稿'],['trip.html#b03=fallback','9a. 失败自救卡与邮件协助'],
+        ['trip.html#b03=security','9b. 复合含已付售后直达卡']
       ]}
     ]:[
-      {lbl:'M1–M2 · B03 v4.0 Advisor Flow & Planning (8)',items:[
-        ['trip.html','1. Default (Check bar + Entity jump)'],['trip.html#b03=vague','2a. State 1: 4-block advisor + Q&A'],['trip.html#b03=vague-city','2b. State 1: Chengdu pacing contrast'],
-        ['trip.html#b03=expo','2c. S05: Expo grey-zone & skip'],['trip.html#b03=nopax','3. Missing pax unit rates'],['trip.html#b03=nights','4. State 2: 7d + Nights bar (L1 guard)'],
+      {lbl:'B03 v5.0 · Advisor Flow & Planning',items:[
+        ['trip.html','1. Default (Concise lead + Entity jump)'],['trip.html#b03=vague','2a. Vague start + 3 starter cards'],['trip.html#b03=vague-city','2b. Chengdu pacing contrast'],
+        ['trip.html#b03=nopax','3. Missing pax unit rates'],['trip.html#b03=nights','4. Multi-city 7d (Xi’an + Chengdu)'],
         ['trip.html#b03=biz','5. Business day 4d & rooms'],['trip.html#b03=biggroup','6. 7+ Yunnan 8d group mode']
       ]},
-      {lbl:'M1/M3 · Context Pill, Single-File, Pkg Conflict & Cap (8)',items:[
-        ['trip.html#b03=context','7a. S26/D06: Context pill + Stay compare'],['trip.html#b03=attach','7b. S07/D07: Single-file 2-choice & guardrails'],['trip.html#b03=pkgconflict','7c. D08/A6: Package edit conflict'],
-        ['trip.html#b03=expired','8. S24: Past dates + delete guard'],['trip.html#b03=brief','9. S10/11: Trip info (dirty-guard & lang)'],['trip.html#b03=editlock','10. S12: Single-lane stop + check bar undo'],
-        ['trip.html#b03=ratelimit','10b. S15: 50/day cap (Q&A & edits open)'],['trip.html#b03=guestcap','10c. S06: Guest 2nd trip + 24h draft']
-      ]},
-      {lbl:'M4 · Multi-Quote Sync, Two-Step Guard & Fallbacks (8)',items:[
-        ['trip.html#b03=rfqsync','11a. S16: Multi-quote sync preview'],['trip.html#b03=quote-expired','11b. S17: Quote expired lock'],['trip.html#b03=payguard','11c. S19: Two-step pay guard'],
-        ['trip.html#b03=payguard-overlap','11d. S18: #15 Paid/pending overlap block'],['trip.html#b03=fallback','12a. S21/22: 3-way fallback / blank days / email'],['trip.html#b03=security','12b. S25/G09: Compound paid after-sales'],
-        ['trip.html#b03=readonly','B14 · View-only share']
+      {lbl:'B03 v5.0 · Explicit AI Adjust, File & Guards',items:[
+        ['trip.html#b03=context','7a. Explicit Adjust with AI + Stay compare'],['trip.html#b03=attach','7b. Single-file 2-choice & guardrails'],
+        ['trip.html#b03=editlock','8a. Single-lane stop & undo guard'],['trip.html#b03=ratelimit','8b. 50/day cap (Q&A & edits open)'],
+        ['trip.html#b03=guestcap','8c. Guest 2nd trip + 24h draft'],['trip.html#b03=fallback','9a. Fallback self-help & email'],
+        ['trip.html#b03=security','9b. Compound paid after-sales']
       ]}
     ],
     b04:isZh?[
-      {lbl:'B04 v2.0 · 每日行程与三大抽屉（1–9）',items:[
-        ['trip.html#b04=cards','1. 一卡一天(纯净随行栏)'],['trip.html#b04=atomic','2. 原子编辑/重叠/空白天'],
-        ['trip.html#b04=add','3. 三合一抽屉(口译/自购)'],['trip.html#b04=hotelswap','4. 换酒店(3履约标/待确认)'],
-        ['trip.html#b04=railswap','5. 换城际/删自购联动'],['trip.html#b04=package','6. 整程绑定(置顶已付+司机卡)'],
-        ['trip.html#b04=bizday','7. 商务锚点锁+包车口译'],['trip.html#b04=gaps','8. 零供给/满房/下架/变价'],
-        ['trip.html#b04=calendar','9. 日历多天纵览']
+      {lbl:'B04 v3.0 · 顶栏需求单、日卡与三大纯白抽屉',items:[
+        ['trip.html#b04=cards','1. 一卡一天 (无天气/无日历切换)'],['trip.html#b03=brief','2. 极简旅行信息 (5字段+1备注框)'],
+        ['trip.html#b04=add','3. 三合一抽屉 (含显式唤起 AI)'],['trip.html#b04=hotelswap','4. 换同城酒店 (3 履约标/待确认)'],
+        ['trip.html#b04=railswap','5. 换城际交通抽屉'],['trip.html#b04=nodes','6. 同天微调与极简节点菜单'],
+        ['trip.html#b03=rfqsync','7. 报价变更顶栏 1 条温和提示']
       ]},
-      {lbl:'B04 v2.0 · 局部 AI、安全护栏与导出（10–18）',items:[
-        ['trip.html#b04=pdf','10a. 图文PDF导出+五语司机卡'],['trip.html#b04=pdf-preview','10b. 纯白图文A4 PDF模板预览'],['trip.html#b04=nodes','11. 节点分类菜单+拖拽'],
-        ['trip.html#b04=deldays','12. 删天/首天2选1/连住穿透'],['trip.html#b04=pkgedit','13. 整程冲突/L1重叠3选1'],
-        ['trip.html#b04=nopax','14. 缺人数仅显单价'],['trip.html#b04=long','15. 20天按序+零模型空白天'],
-        ['trip.html#b04=localai','16. 原地3胶囊AI快换+满L3'],['trip.html#b04=overload','17. 全人数段车型超载拦截'],
-        ['trip.html#b04=lifecycle','18. 昨日只读/过期/401/S19']
+      {lbl:'B04 v3.0 · 整程替换、保护锁、司机卡与 A4 PDF',items:[
+        ['trip.html#b04=package','8. 整程整包替换与解绑'],['trip.html#b04=pkgedit','9. 整程撞平台已付拦截引询价'],
+        ['trip.html#b04=overload','10. 全人数段车型超载拦截'],['trip.html#b04=gaps','11. 零供给 / 满房 / 下架 / 变价'],
+        ['trip.html#b04=dayfail','12. 单天失败隔离占位卡 + 单天重试'],['trip.html#b04=lifecycle','13. 昨日只读 / 过期改期 / 删单红警'],
+        ['trip.html#b04=pdf','14a. 单版 A4 PDF 导出 + 司机卡'],['trip.html#b04=pdf-preview','14b. 纯白图文 A4 PDF 模板预览'],
+        ['trip.html#b03=readonly','15. 纯只读分享态']
       ]}
     ]:[
-      {lbl:'B04 v2.0 · Daily Itinerary & Drawers (1–9)',items:[
-        ['trip.html#b04=cards','1. Clean day cards'],['trip.html#b04=atomic','2. Atomic edits & overlap'],
-        ['trip.html#b04=add','3. 3-in-1 drawer (interpreter/L2)'],['trip.html#b04=hotelswap','4. Change stay (3 attributes)'],
-        ['trip.html#b04=railswap','5. Change rail / self-booked'],['trip.html#b04=package','6. Package bound + driver card'],
-        ['trip.html#b04=bizday','7. Business anchor & MPV'],['trip.html#b04=gaps','8. Zero-supply / price change'],
-        ['trip.html#b04=calendar','9. Calendar overview']
+      {lbl:'B04 v3.0 · Brief, Day Cards & Drawers',items:[
+        ['trip.html#b04=cards','1. Clean day cards (no calendar)'],['trip.html#b03=brief','2. Lean trip info (5 fields + notes)'],
+        ['trip.html#b04=add','3. 3-in-1 drawer (Adjust with AI)'],['trip.html#b04=hotelswap','4. Change stay (3 attributes)'],
+        ['trip.html#b04=railswap','5. Change rail drawer'],['trip.html#b04=nodes','6. Same-day edits & lean menus'],
+        ['trip.html#b03=rfqsync','7. Quote changed top banner']
       ]},
-      {lbl:'B04 v2.0 · Local AI, Guards & Export (10–18)',items:[
-        ['trip.html#b04=pdf','10a. Visual PDF & driver card'],['trip.html#b04=pdf-preview','10b. A4 Visual PDF template preview'],['trip.html#b04=nodes','11. Typed stop menus & drag'],
-        ['trip.html#b04=deldays','12. Delete/Day-1/L1-stay guards'],['trip.html#b04=pkgedit','13. Package edit & L1 overlap'],
-        ['trip.html#b04=nopax','14. No travellers · unit prices'],['trip.html#b04=long','15. 20d sequential + blank days'],
-        ['trip.html#b04=localai','16. 3-chip local AI & full-L3'],['trip.html#b04=overload','17. Vehicle overload guard'],
-        ['trip.html#b04=lifecycle','18. Past/Expired/401/S19']
+      {lbl:'B04 v3.0 · Package, Guards, Driver & A4 PDF',items:[
+        ['trip.html#b04=package','8. Whole-trip package replace'],['trip.html#b04=pkgedit','9. Paid overlap blocks package'],
+        ['trip.html#b04=overload','10. Vehicle overload guard'],['trip.html#b04=gaps','11. Zero-supply / price change'],
+        ['trip.html#b04=dayfail','12. Isolated failed day + retry'],['trip.html#b04=lifecycle','13. Past / expired / delete guard'],
+        ['trip.html#b04=pdf','14a. A4 PDF modal + driver card'],['trip.html#b04=pdf-preview','14b. A4 Visual PDF template'],
+        ['trip.html#b03=readonly','15. View-only share']
       ]}
     ],
     b12:isZh?[
