@@ -1,0 +1,131 @@
+/* 统一确认订单与结算页（v0.16，对齐 PRD-54 / PRD-55 M1-M2 与 v0.15 三层规范）。
+   原则：安静、克制、无倒计时催促、无追加销售；文字全部 R=G=B；控件零阴影；每屏仅一个品牌绿主按钮。 */
+.co .back{margin-top:32px}
+.co-head{padding-top:12px}
+.co-head h1{margin-top:4px;text-wrap:balance}
+.co-head .page-sub{margin-top:6px;max-width:680px;color:var(--ink-2)}
+
+/* 双栏布局：左表单流（阅读主线）+ 右侧 360px 吸顶费用摘要 */
+.co-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start;margin-top:24px}
+.co-main{display:grid;gap:16px;min-width:0}
+.co-side{position:sticky;top:24px;min-width:0}
+
+/* 白卡片放在纯白画布上：用 --sh-elev 阴影抬高层级，不描边 */
+.co-card{padding:20px 24px;border-radius:var(--r-m,20px);background:var(--bg);box-shadow:var(--sh-elev);min-width:0}
+.co-card h2{font-size:20px;line-height:26px;letter-spacing:-.01em}
+.co-card>.sub{margin-top:4px}
+
+/* 顶部状态横幅：仅在登录提示 / 改价 / 下架售罄时出现 */
+.co-notice{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:20px;padding:14px 18px;border-radius:var(--r-card,18px);background:var(--bg);box-shadow:var(--sh-elev)}
+.co-notice>svg{flex:none;width:20px;height:20px;color:var(--ink-2)}
+.co-notice.is-warn>svg{color:var(--warn)}
+.co-notice.is-bad>svg{color:var(--danger)}
+.co-notice.is-ok>svg{color:var(--ok)}
+.co-notice>div{flex:1 1 240px;min-width:0}
+.co-notice strong{display:block;font-size:15px;line-height:20px}
+.co-notice p{margin-top:2px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.co-notice-acts{display:flex;flex-wrap:wrap;gap:8px;flex:none}
+
+/* 商品快照头 */
+.co-item{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center}
+.co-item .ph{width:96px;height:72px;border-radius:var(--r-s,12px);overflow:hidden;background:var(--fill)}
+.co-item h3{font-size:16px;line-height:22px;overflow-wrap:anywhere}
+.co-item p{margin-top:2px;font-size:14px;line-height:20px;color:var(--ink-3)}
+
+/* 班期卡片（有班期线路）：无阴影、细边区分选中 */
+.dep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:14px}
+.dep{display:grid;gap:3px;padding:12px 14px;border-radius:var(--r-row,14px);border:1px solid var(--line);background:var(--bg);text-align:left;cursor:pointer;transition:border-color var(--dur-2,150ms),background-color var(--dur-2,150ms)}
+.dep:hover:not(:disabled){background:var(--fill)}
+.dep.is-on{border-color:var(--brand);background:var(--brand-soft);box-shadow:inset 0 0 0 .5px var(--brand)}
+.dep:disabled{color:var(--off);cursor:not-allowed;background:var(--fill)}
+.dep b{font-size:15px;line-height:20px}
+.dep span{font-size:13px;line-height:18px;color:var(--ink-3)}
+.dep:disabled span{color:var(--off)}
+
+/* 表单排布：单列清爽 + 清晰可见 label */
+.co-fields{display:grid;gap:14px;margin-top:16px}
+.co-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.co-phone{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px}
+.co-fl{display:grid;gap:6px;min-width:0}
+.co-fl label{font-size:14px;line-height:20px;font-weight:600;color:var(--ink)}
+.co-fl .opt-tag{font-weight:400;color:var(--ink-3)}
+.co-fl .hint{font-size:13px;line-height:18px;color:var(--ink-3)}
+.co-fl .ta{margin:0;width:100%;min-height:76px;border-radius:var(--r-menu,16px);border:1px solid var(--line-2);background:var(--bg);padding:10px 14px;font-size:16px;line-height:22px;resize:vertical}
+.co-fl .ta:focus,.co-fl .ta:focus-visible{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink);outline:0}
+.co-fl .ta:hover{border-color:var(--off)}
+.co-select-wrap{position:relative;display:block}
+.co-select-wrap .input{padding-right:36px;cursor:pointer;width:100%}
+.co-select-wrap svg{position:absolute;right:12px;top:50%;margin-top:-8px;width:16px;height:16px;color:var(--ink-3);pointer-events:none}
+.menu-cc{display:inline-flex;align-items:baseline;gap:10px;min-width:0}
+.menu-cc .num{min-width:40px;color:var(--ink-3)}
+
+/* 步进器行 */
+.co-step-list{display:grid;gap:4px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.co-step{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.co-step>div b{display:block;font-size:15px;line-height:20px}
+.co-step>div span{display:block;font-size:13px;line-height:18px;color:var(--ink-3)}
+
+/* 附加服务与同意勾选 */
+.co-checks{display:grid;gap:8px;margin-top:14px}
+.co-chk{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:10px 12px;border-radius:var(--r-row,14px);border:1px solid var(--line);cursor:pointer;transition:background-color var(--dur-2,150ms),border-color var(--dur-2,150ms)}
+.co-chk:hover{background:var(--fill)}
+.co-chk:has(input:checked):not(.is-locked){border-color:var(--brand);background:var(--brand-soft)}
+.co-chk.is-locked{background:var(--fill);cursor:default}
+.co-chk-main{flex:1;min-width:0}
+.co-chk-main b{display:block;font-size:15px;line-height:20px}
+.co-chk-main span{display:block;margin-top:2px;font-size:13px;line-height:18px;color:var(--ink-3)}
+.co-chk-price{flex:none;font-size:14px;line-height:20px;white-space:nowrap;color:var(--ink)}
+
+/* 只读快照与退改条款 */
+.co-ro{display:grid;margin-top:12px}
+.co-ro>div{display:grid;grid-template-columns:132px minmax(0,1fr);gap:8px 16px;padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:22px}
+.co-ro>div:first-child{border-top:0}
+.co-ro dt{color:var(--ink-3)}
+.co-ro dd{color:var(--ink);overflow-wrap:anywhere}
+.co-pol-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.co-pol-cols h3{font-size:15px;line-height:20px;margin-bottom:8px}
+.co-agree{display:flex;align-items:flex-start;gap:12px;margin-top:14px;padding:12px 14px;border-radius:var(--r-row,14px);background:var(--fill);cursor:pointer}
+.co-agree.is-err{outline:1px solid var(--danger)}
+.co-agree>span:last-child{font-size:14px;line-height:20px;color:var(--ink-2)}
+.co-agree b,.co-agree a{color:var(--ink)}
+
+/* 右侧费用汇总卡片 */
+.co-sum{padding:20px 22px;border-radius:var(--r-m,20px);background:var(--bg);box-shadow:var(--sh-elev)}
+.co-sum h2{font-size:17px;line-height:24px;margin:14px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+.co-lines{display:grid;gap:8px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.co-lines li{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.co-lines li span:last-child{white-space:nowrap;color:var(--ink)}
+.co-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.co-total b{font-size:15px}
+.co-total strong{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.012em}
+.co-tax{margin-top:4px;font-size:13px;line-height:18px;color:var(--ink-3)}
+.co-sum .co-pay-btn{margin-top:16px;width:100%}
+.co-trust{display:grid;gap:6px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;line-height:18px;color:var(--ink-3)}
+.co-trust li{display:flex;align-items:flex-start;gap:8px}
+.co-trust svg{flex:none;width:16px;height:16px;margin-top:1px;color:var(--ok)}
+.co-file{margin-top:12px}
+.co-alt-link{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;font-size:14px;color:var(--ink-2)}
+
+/* 手机端吸底结算条 */
+.co-mbar{display:none}
+@media (max-width:1023px){
+  .co-grid{grid-template-columns:minmax(0,1fr)}
+  .co-side{position:static}
+  .co-side .co-pay-btn{display:none}
+  .co-mbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);box-shadow:var(--sh-float);z-index:var(--z-bar)}
+  .co-mbar-p b{display:block;font-size:20px;line-height:26px}
+  .co-mbar-p>span{display:block;font-size:13px;line-height:18px;color:var(--ink-3)}
+  .co-mbar .btn{flex:none}
+  .co .wrap--page{padding-bottom:32px}
+}
+@media (max-width:767px){
+  .co .back{margin-top:16px}
+  .co-card{padding:16px}
+  .co-item{grid-template-columns:72px minmax(0,1fr);gap:12px}
+  .co-item .ph{width:72px;height:54px}
+  .co-row2,.co-pol-cols,.co-ro>div{grid-template-columns:minmax(0,1fr)}
+  .co-phone{grid-template-columns:104px minmax(0,1fr)}
+  .co-card h2{font-size:18px;line-height:24px}
+}
+/* 针对法语等长文案语种防撑破 */
+:lang(fr) .co-lines li,:lang(fr) .co-ro dd,:lang(fr) .dep b{overflow-wrap:anywhere;hyphens:auto}

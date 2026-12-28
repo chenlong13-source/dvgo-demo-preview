@@ -1,0 +1,179 @@
+/* 订单详情、询价详情（v0.13）。和订单列表、账户页同一条左边线、同一列宽 880；白卡放在浅灰面板上，卡里的分组用细线。
+   状态色只给图标、浅底和进度点，字一律深灰。 */
+
+/* ---------- 返回和页头 ---------- */
+.back{display:inline-flex;align-items:center;gap:6px;height:40px;margin:40px 0 0 -12px;padding:0 14px 0 10px;border-radius:999px;font-size:15px;color:var(--ink-2)}
+.back:hover{background:var(--fill-2);color:var(--ink)}
+.od-head{padding-top:14px}
+.eyebrow{font-size:14px;line-height:20px;color:var(--ink-3)}
+.od-head h1{margin-top:4px;text-wrap:balance}
+.od-head h1:focus,.od-status h2:focus{outline:0;box-shadow:none}
+.od-head .page-sub{max-width:720px}
+.od-sec{padding-top:36px}
+.od-none{padding-top:24px}.od-none h1{font-size:32px;line-height:38px}
+
+/* ---------- 状态区：图标加标题，下面一行说下一步，再下面四步进度 ---------- */
+.od-status{margin-top:28px;padding:22px 24px 20px;border-radius:var(--r-m,20px);background:var(--bg);box-shadow:var(--sh-elev)}
+.od-st{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;align-items:start}
+.od-st-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--fill)}
+.od-st-ic .ic{width:22px;height:22px}
+.od-st-ic.is-warn svg{color:var(--warn)}.od-st-ic.is-ok svg{color:var(--ok)}.od-st-ic.is-bad svg{color:var(--danger)}.od-st-ic.is-done svg{color:var(--ink-3)}   /* 状态色只给图标 */
+.od-st-ic .spin{width:20px;height:20px}
+.od-st h2{font-size:20px;line-height:26px;letter-spacing:-.01em}
+.od-st p{margin-top:4px;font-size:15px;line-height:22px;color:var(--ink-2);text-wrap:pretty}
+.od-st b{color:var(--ink)}
+.od-calm,.od-alt{margin-top:10px;padding-left:60px;font-size:15px;line-height:22px;color:var(--ink-2)}
+.od-alt{margin-top:14px}
+.od-pay{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:18px;padding-left:60px}
+.od-pay .sub{max-width:340px}
+.od-refund,.od-creq{display:flex;gap:10px;margin:16px 0 0 60px;padding:12px 16px;border-radius:14px;background:var(--fill);font-size:15px;line-height:22px;color:var(--ink-2)}
+.od-refund svg{margin-top:2px;color:var(--ok)}
+.od-refund:has(use[href="#i-wait"]) svg{color:var(--warn)}
+.od-refund b,.od-creq b{color:var(--ink)}
+.od-creq{display:block}.od-creq .sub{margin-top:2px}
+/* 四步：点和线。做完的是黑点白勾、黑线；正在等的是黑圈；还没到的是浅灰圈；停在哪一步那一步是深灰点白叉，后面不会发生的变浅 */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.step{position:relative;display:grid;align-content:start;gap:2px;padding-right:14px}
+.step::before{content:"";position:absolute;left:22px;right:2px;top:9px;height:2px;border-radius:var(--r-pill);background:var(--line)}
+.step:last-child::before{display:none}
+.step.is-done::before{background:var(--brand)}
+.step-dot{position:relative;display:grid;place-items:center;width:20px;height:20px;margin-bottom:8px;border-radius:50%;border:2px solid var(--line-2);background:var(--bg)}
+.step.is-done .step-dot{border-color:var(--brand);background:var(--brand);color:var(--ink)}
+.step.is-done .step-dot .ic{width:12px;height:12px;stroke-width:3}
+.step.is-now .step-dot{border-color:var(--brand)}
+.step.is-now .step-dot::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--brand)}
+.step-l{font-size:14px;line-height:20px;color:var(--ink-3)}
+.step.is-done .step-l,.step.is-now .step-l{color:var(--ink);font-weight:600}
+.step-t{font-size:13px;line-height:18px;color:var(--ink-3)}
+.step.is-x .step-dot{border-color:var(--ink-3);background:var(--ink-3);color:var(--bg)}
+.step.is-x .step-dot .ic{width:12px;height:12px;stroke-width:3}
+.step.is-x .step-l{color:var(--ink);font-weight:600}
+.step.is-off .step-dot{border-color:var(--line)}
+.step.is-off .step-l{color:var(--off)}
+
+/* ---------- 凭证 ---------- */
+.vch{display:flex;align-items:flex-start;justify-content:space-between;gap:16px 24px;padding:20px 24px;border-radius:var(--r-m,20px);background:var(--bg);box-shadow:var(--sh-elev)}
+.vch-code{margin-top:4px;font-size:28px;line-height:34px;font-weight:600;letter-spacing:.04em}
+.vch-meet{margin-top:8px;max-width:520px;font-size:15px;line-height:22px;color:var(--ink-2)}
+
+/* ---------- 明细行（沿用账户页的 .fields）、价格明细、取消政策 ---------- */
+.od .field{grid-template-columns:160px minmax(0,1fr) auto}
+.od .field-val b{font-size:17px}
+.file{display:inline-flex;align-items:center;gap:6px}
+.pd{padding:0 0 16px 176px;font-size:15px;line-height:22px;color:var(--ink-2)}
+.pd[hidden]{display:none}
+.pd p{display:flex;justify-content:space-between;gap:16px;max-width:420px;padding:3px 0}
+.pd .pd-t{margin-top:6px;padding-top:9px;border-top:1px solid var(--line);color:var(--ink);font-weight:600}
+.od-pol{padding:18px 20px;border-radius:18px;background:var(--bg);box-shadow:var(--sh-elev)}
+.pol{display:grid;gap:4px;padding-left:20px;list-style:disc;font-size:15px;line-height:22px;color:var(--ink-2)}
+.pol li::marker{color:var(--ink-3)}
+.od-now{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:15px;line-height:22px}
+.od-cancel{margin-top:8px;font-size:15px;color:var(--ink)}
+.od-pol>.sub{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.od-help p{max-width:620px;margin-bottom:14px;color:var(--ink-2)}
+
+/* ---------- 申请取消的弹层：政策框、原因单选、补充说明 ---------- */
+.pol-box{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--fill)}
+.pol-h{font-size:15px;line-height:20px;font-weight:600}
+.pol-box .pol{margin-top:6px;font-size:14px;line-height:20px}
+.pol-now{margin-top:8px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.reasons{margin-top:18px;border:0}
+.reasons legend{margin-bottom:4px;font-size:15px;line-height:20px;font-weight:600}
+.radio{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;cursor:pointer}
+.radio input{flex:none;appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;border-radius:50%;border:2px solid var(--line-2);background:var(--bg);cursor:pointer;transition:border-color var(--dur-2,150ms)}
+.radio input:hover{border-color:var(--off)}
+.radio input:checked{border-color:var(--brand);box-shadow:inset 0 0 0 4px var(--bg);background:var(--brand)}
+.radio input:focus-visible{box-shadow:inset 0 0 0 4px var(--bg),0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.ta{height:auto;min-height:64px;margin:4px 0 0 32px;width:calc(100% - 32px);padding:10px 16px;border-radius:16px;resize:vertical;font:inherit;font-size:16px;line-height:22px}
+.reasons .field-err{margin-top:8px}
+.dialog-note{margin-top:14px}
+
+/* ---------- 询价详情 ---------- */
+.qask{margin-top:28px;padding:16px 16px 16px 20px;border-radius:var(--r-m,20px);background:var(--bg);box-shadow:var(--sh-elev)}
+.qask-row{display:flex;align-items:center;justify-content:space-between;gap:12px 16px}
+.qask h2{font-size:15px;line-height:20px;letter-spacing:0}
+.qask .sub{margin-top:2px}
+.qask-rows{margin-top:12px}
+.qask-rows[hidden]{display:none}
+.qask-rows .field{min-height:52px;padding:10px 0}
+.qask-rows .field:first-child{border-top:1px solid var(--line)}
+.qreplies{padding-top:28px}
+.qs{margin-top:18px}
+.qs-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.qs-head h2{font-size:20px;line-height:26px}
+.qav,.qs-head .sup-av{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--bg);box-shadow:var(--sh-elev);font-size:14px;font-weight:600;color:var(--ink)}
+.qq{padding:20px 24px;border-radius:var(--r-m,20px);background:var(--bg);box-shadow:var(--sh-elev);scroll-margin-top:24px}
+.qq:focus{outline:0}
+.qq.is-flash{animation:flash 2.4s var(--ease-std)}
+.qq-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px 24px}
+.qq h3{margin-top:4px;font-size:20px;line-height:26px}
+.qq .eyebrow .st{font-size:14px}
+.qq-price{display:grid;justify-items:end;text-align:right}
+.qq-price b{font-size:26px;line-height:32px}
+.qq-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.qq h4{margin-bottom:8px;font-size:15px;line-height:20px}
+.qq-pol-h{margin-top:16px}
+.ticks,.dots{display:grid;gap:6px;font-size:15px;line-height:22px;color:var(--ink-2)}
+.ticks li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px}
+.ticks svg{margin-top:3px;color:var(--ok)}
+.dots{padding-left:20px;list-style:disc}.dots li::marker{color:var(--ink-3)}
+.qq-file{display:inline-flex;align-items:center;gap:8px;height:44px;margin-top:18px;padding:0 16px 0 12px;border-radius:12px;background:var(--fill);font-size:15px}
+.m-trans{display:block;margin-top:4px;font-size:12px;line-height:18px;color:var(--ink-3)}
+.m-trans .u{font-size:12px;line-height:18px;color:var(--ink-2)}
+.m-b.is-orig{font-family:"PingFang SC",-apple-system,sans-serif}
+@media (max-width:1023px){#qcomp textarea{min-height:44px;padding:9px 0;margin:-9px 0}}
+.qq-file:hover{background:var(--fill-2)}
+.qq-file svg{color:var(--ink-2)}
+.qq-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.qq-note{margin-top:10px}
+.qwait{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:18px;background:var(--bg);box-shadow:var(--sh-elev)}
+.qwait svg{margin-top:3px;color:var(--ink-3)}
+.qwait-copy{min-width:0}
+.qwait p{margin-top:4px;font-size:14px;line-height:20px;color:var(--ink-3)}
+.qs-msgs{margin-top:32px;font-size:17px;line-height:24px}
+/* 消息：服务商的是白气泡加头像，自己的是浅灰气泡靠右；系统记录居中小字；新消息前一条「New」分隔 */
+.thread{display:grid;gap:14px;margin-top:14px}
+.m{display:flex;align-items:flex-end;gap:10px}
+.m>div{display:grid;justify-items:start;gap:4px;max-width:min(76%,560px)}
+.m--me{justify-content:flex-end}.m--me>div{justify-items:end}
+.m-b{padding:10px 16px;border-radius:20px 20px 20px 6px;background:var(--bg);box-shadow:var(--sh-elev);font-size:15px;line-height:22px;overflow-wrap:anywhere}
+.m--me .m-b{border-radius:20px 20px 6px 20px;background:var(--bubble-user);box-shadow:none}
+.m-t{padding:0 6px;font-size:12px;line-height:16px;color:var(--ink-3)}
+.sup-av--s{width:28px;height:28px;margin-bottom:20px;font-size:12px;box-shadow:var(--sh-elev);background:var(--bg);color:var(--ink)}
+.m-sys{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;line-height:18px;color:var(--ink-3);text-align:center}
+.m-new{display:flex;align-items:center;gap:10px;font-size:12px;line-height:16px;font-weight:600;color:var(--ink)}
+.m-new::before,.m-new::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.qcomp{margin-top:18px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;align-items:end;padding:8px 8px 8px 20px;border-radius:24px}
+.qcomp textarea{grid-column:1;height:auto;min-height:40px;max-height:130px;padding:9px 0;font-size:16px;line-height:22px}
+.qcomp .send{grid-column:2;grid-row:1}
+.tab-q{margin-right:-2px}
+/* 不在底部时来了新消息：面板底部居中一个提示，点了滚到最新一条（不把人从正在看的报价卡拽走） */
+.app--sub .panel{position:relative}
+.newpill{position:absolute;left:50%;bottom:20px;z-index:var(--z-bar);height:40px;padding:0 18px;border-radius:999px;background:var(--bg);color:var(--brand-text);font-size:14px;font-weight:600;box-shadow:inset 0 0 0 1.5px var(--brand),var(--sh-float);transform:translateX(-50%);animation:liveIn var(--dur-3,250ms) var(--ease-out)}
+.newpill[hidden]{display:none}
+
+/* ---------- 手机 ---------- */
+@media (max-width:767px){
+ .back{margin:12px 0 0 -10px;height:44px}
+ .od-head{padding-top:6px}
+ .od-status{padding:18px 16px}
+ .od-st{grid-template-columns:40px minmax(0,1fr);gap:12px}.od-st-ic{width:40px;height:40px}
+ .od-calm,.od-alt,.od-pay{padding-left:0}
+ .od-refund,.od-creq{margin-left:0}
+ .od-pay .btn,.od-alt .btn{width:100%}
+ /* 四步改成竖排：点在左，线往下连 */
+ .steps{grid-template-columns:minmax(0,1fr);gap:0}
+ .step{grid-template-columns:20px minmax(0,1fr);column-gap:12px;padding:0 0 14px}
+ .step-dot{grid-row:1 / 3;margin:0}
+ .step::before{left:9px;right:auto;top:22px;bottom:2px;width:2px;height:auto}
+ .vch{flex-direction:column;padding:18px 16px}
+ .od .field{grid-template-columns:minmax(0,1fr) auto}
+ .pd{padding-left:0}
+ .qq{padding:18px 16px}
+ .qq-top{flex-direction:column}.qq-price{justify-items:start;text-align:left}
+ .qq-cols{grid-template-columns:minmax(0,1fr)}
+ .qq-acts .btn{flex:1}
+ .qwait{flex-direction:column;text-align:center;gap:8px}
+ .m>div{max-width:84%}
+ .ta{margin-left:0;width:100%}
+}

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2344B885%22/><circle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%231F1F1F%22/></svg>"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DVGO · Inbox</title><script src="i18n.js"></script><script src="i18n-zh.js"></script><script src="i18n-zh-hant.js"></script><script src="i18n-ja.js"></script><script src="i18n-fr.js"></script>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="inbox.css"><link rel="stylesheet" href="pages.css"></head>
+<body data-page="inbox">
+<script src="icons.js"></script><script src="nav-icons.js"></script><script src="pages-icons.js"></script><script src="shared.js"></script><script src="b02-auth.js"></script>
+<div class="app app--page">
+<aside class="rail" data-cur="inbox"></aside><script src="nav.js"></script>
+<main class="panel"><div class="scroll" id="inbox-scroll"><div class="wrap wrap--page">
+<header class="page-head">
+  <div class="ibx-title-col">
+    <div class="ibx-title-row">
+      <button type="button" class="iconbtn ibx-mback" id="ibx-mback" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <h1 tabindex="-1">Inbox</h1>
+    </div>
+    <p class="page-sub" id="page-sub">Last 90 days of updates</p>
+  </div>
+  <div class="head-acts" id="head-acts">
+    <button type="button" class="btn btn--s btn--line" id="markall">Mark all read</button>
+  </div>
+</header>
+<div class="ibx-banner" id="offline-banner" role="status" hidden></div>
+<div class="ibx-toolbar" id="toolbar">
+  <div class="days filter" id="seg" role="tablist" aria-label="Filter updates"></div>
+</div>
+<div class="area" id="area"></div>
+<p class="ibx-retention" id="retention" hidden>Showing updates from the last 90 days. Older records stay in Bookings and Trips.</p>
+</div></div></main>
+<nav class="tabbar" aria-label="Main">
+<a class="tabbar-item" href="home.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-home-line"/></svg>Home</a>
+<a class="tabbar-item" href="trips.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-trips-line"/></svg>Trips</a>
+<a class="tabbar-item" href="bookings.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-book-line"/></svg>Bookings</a>
+<a class="tabbar-item" href="you.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-you-line"/></svg>You</a></nav>
+</div>
+<script src="orders-data.js"></script><script src="pages.js"></script><script src="inbox.js"></script>
+</body></html>

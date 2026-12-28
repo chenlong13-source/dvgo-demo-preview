@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2344B885%22/><circle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%231F1F1F%22/></svg>"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DVGO · Cross-border travel AI operating system</title><script src="i18n.js"></script><script src="i18n-zh.js"></script><script src="i18n-zh-hant.js"></script><script src="i18n-ja.js"></script><script src="i18n-fr.js"></script>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="inbox.css"><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="b01-home.css"></head>
+<body data-page="home">
+<script src="icons.js"></script><script src="nav-icons.js"></script><script src="pages-icons.js"></script><script src="shared.js"></script><script src="b02-auth.js"></script><script src="dvgo-intent.js"></script>
+<div class="app app--page">
+<aside class="rail" data-cur="home"></aside><script src="nav.js"></script>
+<main class="home">
+<div class="home-col">
+<div class="mtop"><svg class="mlogo" role="img" aria-label="DVGO"><use href="#cat"/></svg><div class="mtop-r"><span data-langbtn></span><span data-mbell></span></div></div>
+<section class="home-hero" aria-labelledby="hello">
+<h1 id="hello">Cross-border travel, built around your real purpose</h1>
+<p class="home-lead">Tell DVGO where you’re headed and why — we’ll plan the route and connect trusted local services</p>
+<form class="composer composer--home" id="composer"><label class="vh" for="ask">Describe your cross-border trip</label>
+<div class="home-attach" id="home-attach" hidden></div>
+<textarea id="ask" rows="2" maxlength="3000" placeholder="e.g. 4 days in Shanghai next week for a trade show — need an interpreter, airport pickup and client dinner"></textarea>
+<input type="file" id="home-file" hidden accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png">
+<button type="button" class="tool" id="home-upload" aria-label="Attach file"><svg class="ic ic-18" aria-hidden="true"><use href="#i-plus"/></svg></button>
+<span class="char-cnt num" id="home-cnt" hidden></span>
+<button type="submit" class="send" id="send" aria-label="Send" disabled><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button></form>
+</section>
+<p class="vh" id="live" role="status" aria-live="polite"></p>
+<section class="sec sec--brands" id="brands" aria-labelledby="h-brands"><div class="sec-head"><h2 id="h-brands">Signature brands</h2><span class="sub">Curated local brands on DVGO</span></div>
+<div class="brand-poster-grid">
+ <a class="brand-poster" href="https://sit.beontempo.com/" target="_blank" rel="noopener">
+  <img class="brand-poster-img" src="img/pool-terrace-gold.jpg" alt="Terra Tempo">
+  <span class="brand-poster-scrim" aria-hidden="true"></span>
+  <span class="brand-poster-top">
+   <img class="brand-poster-tt" src="img/terra-tempo-logo-white.png" alt="">
+   <span class="brand-poster-ext" aria-hidden="true"><svg class="ic ic-16"><use href="#i-ext"/></svg></span>
+  </span>
+  <span class="brand-poster-copy"><strong>Terra Tempo</strong><span>Right time, right experience</span></span>
+ </a>
+ <a class="brand-poster" href="https://www.leyotravel.com/C/nav/tw/YR" target="_blank" rel="noopener">
+  <img class="brand-poster-img" src="img/pool-tea-houses.jpg" alt="LEYO">
+  <span class="brand-poster-scrim" aria-hidden="true"></span>
+  <span class="brand-poster-top">
+   <span class="brand-poster-leyo">leyo</span>
+   <span class="brand-poster-ext" aria-hidden="true"><svg class="ic ic-16"><use href="#i-ext"/></svg></span>
+  </span>
+  <span class="brand-poster-copy"><strong>LEYO</strong><span>Discover natural beauty and local culture</span></span>
+ </a>
+</div></section>
+<p class="legal">Planned with DVGO AI. Prices confirmed before payment.<span aria-hidden="true"> · </span><button type="button" class="u" data-how aria-haspopup="dialog">How it works</button><span aria-hidden="true"> · </span><a class="u" href="you.html#demo=terms">Terms</a></p>
+<section class="cookie-bar" id="cookie-bar" aria-label="Privacy and cookie preferences">
+ <div class="cookie-copy"><strong>Privacy and cookie preferences</strong><span class="sub">Essential cookies save drafts. Analytics stay off.</span></div>
+ <div class="cookie-acts">
+  <button type="button" class="btn btn--s btn--line" id="cookie-reject">Reject all</button>
+  <button type="button" class="btn btn--s btn--line" id="cookie-accept">Accept all</button>
+ </div>
+</section>
+</div></main>
+<nav class="tabbar" aria-label="Main">
+<a class="tabbar-item is-on" href="index.html" aria-current="page"><svg class="ic ic-22" aria-hidden="true"><use href="#n-home-fill"/></svg>Home</a>
+<a class="tabbar-item" href="trips.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-trips-line"/></svg>Trips</a>
+<a class="tabbar-item" href="bookings.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-book-line"/></svg>Bookings</a>
+<a class="tabbar-item" href="you.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-you-line"/></svg>You</a></nav>
+</div>
+<script src="orders-data.js"></script><script src="pages.js"></script><script src="inbox.js"></script>
+</body></html>

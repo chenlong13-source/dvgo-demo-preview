@@ -1,0 +1,248 @@
+/* 首页、行程列表、订单列表、账户：四个页面自己的样式。变量、按钮和输入框状态、轻提示、弹层、菜单、骨架、底部标签栏、手机档尺寸都在 base.css，这里只补页面需要的。 */
+
+/* ---------- 外壳：导航栏加一块内容 ---------- */
+/* 常规浏览与管理页面（首页、行程列表、订单、账户、通知）：纯白主画布 + 阴影抬高卡片层级 */
+.app--page{grid-template-columns:auto minmax(0,1fr)}
+.panel{display:grid;grid-template-rows:minmax(0,1fr);min-width:0;margin:0;transition:margin-left var(--dur-3,250ms) var(--ease-std);border-radius:0;background:var(--bg);overflow:hidden}
+.panel .card,.panel .stop,.panel .fields,.panel .due,.panel .fail{box-shadow:var(--sh-elev)}
+.panel .days.filter{background:var(--fill)}
+.home .starter,.home .brand-card,.home .tripcard{border:0;box-shadow:var(--sh-elev);transition:box-shadow var(--dur-2,150ms) var(--ease-std),transform var(--dur-2,150ms) var(--ease-std)}
+.home .starter:hover,.home .brand-card:hover,.home .tripcard:hover{background:var(--bg);box-shadow:var(--sh-2)}
+/* 三个列表类页面的内容都从同一条左边线开始：线的位置是「最宽 1144 的内容列居中时」的左边缘。
+   行程列表铺满到 1144；订单和账户的内容列最宽 880，靠左，不居中 */
+/* 滚动区要有定位：里面读屏用的隐藏文字（.vh，绝对定位）才不会跑出滚动区、把整个文档撑高（v0.13 询价页定位到最新消息时整页被带着滚走） */
+.panel .scroll{position:relative}
+.wrap--page{max-width:none;margin:0;padding-left:max(32px,calc((100% - 1144px) / 2));padding-right:max(32px,calc((100% - 1144px) / 2));padding-bottom:72px}
+.wrap--page:not(.wrap--wide)>*{max-width:880px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-top:80px}
+.page-head h1:focus{outline:0}
+.filter{margin-top:20px}
+.area{margin-top:24px}
+
+
+/* ---------- 状态：图标带颜色，字是深灰 ---------- */
+.st{display:inline-flex;align-items:center;gap:6px;font-size:14px;line-height:20px;color:var(--ink-2);white-space:nowrap}
+.st svg{width:16px;height:16px;color:var(--ink-3)}
+.st--ok svg{color:var(--ok)}.st--warn svg{color:var(--warn)}
+.card-foot .st{font-size:14px}
+
+/* ---------- 行程卡片 ---------- */
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.tcard{position:relative}
+.tcard-link{display:block}
+.tcard-link::after{content:"";position:absolute;inset:0;border-radius:20px}
+.tcard-link:focus-visible{box-shadow:none}.tcard-link:focus-visible::after{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.tcard h4{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .card-foot{margin-top:6px;min-height:32px}
+.more{position:relative;z-index:1;display:grid;place-items:center;width:32px;height:32px;margin-right:-4px;border-radius:50%;color:var(--ink-2)}
+.more:hover,.more[aria-expanded=true]{background:var(--fill);color:var(--ink)}
+
+/* 起点卡：整张是一个按钮或链接 */
+.starters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.starter{display:block;width:100%;text-align:left}
+.starter .ph{display:block}
+.starter strong{display:block;margin-top:12px;padding:0 8px;font-size:16px;line-height:22px}
+.starter .sub{display:block;padding:0 8px}
+.card--line{box-shadow:none;border:1px solid var(--line)}
+.card--line:hover{background:var(--fill)}
+/* 整张卡是按钮或链接时，焦点环要压过卡片自己的 box-shadow */
+.starter:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+
+/* ---------- 订单行：沿用范本的 .stop ---------- */
+.blist{display:grid;gap:10px}
+.brow .time{flex-wrap:wrap;gap:0 8px}
+.brow .time .when::before{content:"·";margin-right:8px}
+.brow .of{font-size:13px;line-height:18px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* v0.13：这一单属于哪份行程 */
+.brow .end{white-space:nowrap}
+a.brow:hover{background:var(--surface-soft)}
+li.brow{cursor:default}
+.brow.is-off .ph{opacity:.6}
+
+/* ---------- 空、失败、未登录 ---------- */
+.state{max-width:560px;padding-top:8px}
+.area>.fail{max-width:880px}
+.state p{margin-top:6px;color:var(--ink-3);text-wrap:pretty}
+.state-act{margin-top:20px}
+.state+.starters{margin-top:28px}
+.quiet{padding-top:8px;color:var(--ink-3)}
+.quiet .u{margin-left:6px;color:var(--ink)}
+
+/* ---------- 骨架的形状（底色和呼吸在 base.css） ---------- */
+.sk-card .sk-ph{height:0;padding-top:56.25%;border-radius:14px}
+.sk-card .sk-l{height:14px;margin:16px 8px 0;width:62%}.sk-card .sk-l+.sk-l{margin-top:10px;width:44%}.tgrid .sk-card{padding-bottom:22px}
+.sk-row .sk-ph{width:96px;height:72px;border-radius:12px}
+.sk-row .sk-l{height:14px;width:46%}.sk-row .sk-l+.sk-l{margin-top:10px;width:30%}
+
+/* ---------- 首页（跨境出行 AI 操作系统 · 两模块电影画报版） ---------- */
+.home{position:relative;overflow-y:auto;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+.home::before{content:"";position:fixed;top:0;left:var(--nav-w,264px);right:0;height:440px;pointer-events:none;background:radial-gradient(760px 320px at 50% -60px,rgba(68,184,133,.065) 0%,rgba(68,184,133,.02) 42%,rgba(255,255,255,0) 76%);transition:left var(--dur-3,250ms) var(--ease-std);z-index:0}
+.home-col{position:relative;z-index:1;width:100%;max-width:844px;margin:auto;padding:44px 32px 56px}
+.mlogo{display:none}
+.home-hero{display:flex;flex-direction:column;align-items:center;text-align:center}
+.home h1{font-size:42px;line-height:50px;letter-spacing:-.025em;color:var(--ink);text-wrap:balance}
+.home-lead{margin-top:12px;max-width:580px;font-size:16px;line-height:24px;color:var(--ink-3);text-wrap:pretty}
+.composer--home{width:100%;margin-top:32px;padding:24px 20px 18px 26px;border-radius:var(--r-l,28px);border:0;box-shadow:0 2px 6px rgba(31,31,31,.03),0 14px 36px rgba(31,31,31,.075),0 0 0 1px rgba(31,31,31,.06);gap:14px 8px;grid-template-columns:auto 1fr auto;text-align:left;transition:box-shadow var(--dur-25,200ms) var(--ease-std)}
+.composer--home:focus-within{box-shadow:0 4px 12px rgba(31,31,31,.04),0 18px 44px rgba(31,31,31,.09),0 0 0 1.5px var(--brand),0 0 0 5px rgba(68,184,133,.11)}
+.composer--home textarea{grid-column:1 / -1;height:auto;min-height:60px;max-height:182px;font-size:17px;line-height:26px;border:0;outline:0;box-shadow:none}
+.composer--home textarea:focus,.composer--home textarea:focus-visible{outline:0;box-shadow:none}
+.composer--home .tool{grid-column:1;justify-self:start;margin-left:0;background:var(--fill);color:var(--ink-2);border:0}
+.composer--home .tool:hover{background:var(--fill-2);color:var(--ink)}
+.composer--home .char-cnt{grid-column:2;align-self:center;justify-self:end;font-size:12px;line-height:18px;color:var(--ink-3);padding-right:4px}
+.composer--home .send{grid-column:3;transition:background-color var(--dur-2,150ms) var(--ease-std),transform var(--dur-1,100ms) var(--ease-std)}
+.composer--home .send:disabled{background:var(--brand-soft);color:var(--brand-text);cursor:not-allowed;transform:none}
+.home-attach{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.attach-chip{display:inline-flex;align-items:center;gap:8px;flex:0 1 auto;min-width:0;min-height:36px;max-width:100%;padding:4px 6px 4px 10px;border-radius:var(--r-s,12px);background:var(--fill);font-size:13px;line-height:18px;color:var(--ink)}
+.attach-chip>span{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px;color:var(--ink)}
+.attach-chip .attach-x{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:transparent;color:var(--ink-3)}
+.attach-chip .attach-x:hover{background:var(--line);color:var(--ink)}
+.home-sup-row{display:none;justify-content:flex-end;margin-bottom:12px}
+@media (max-width:767px){.home-sup-row{display:flex}}
+.brand-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.brand-card{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:14px;padding:8px 16px 8px 8px;color:var(--ink);text-decoration:none}
+.brand-card .ph{height:76px;padding-top:0;border-radius:var(--r-s,12px)}
+.brand-copy{display:grid;gap:2px;min-width:0}
+.brand-copy strong{display:inline-flex;align-items:center;gap:6px;font-size:16px;line-height:22px}
+.brand-copy strong svg{color:var(--ink-3);flex:none}
+/* 首页标志性品牌 · 电影画报双卡 */
+.home .sec--brands{padding-top:52px}
+.home .sec--brands .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px;padding:0 2px}
+.home .sec--brands h2{font-size:14px;line-height:20px;font-weight:600;color:var(--ink-2)}
+.home .sec--brands .sec-head .sub{font-size:13px;line-height:18px;color:var(--ink-3)}
+.brand-poster-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.brand-poster{position:relative;display:block;height:228px;border-radius:var(--r-dialog,24px);overflow:hidden;background:#181D1A;color:#FFFFFF;text-decoration:none;box-shadow:0 2px 8px rgba(31,31,31,.07),0 18px 40px rgba(31,31,31,.13);transition:transform var(--dur-25,200ms) var(--ease-std),box-shadow var(--dur-25,200ms) var(--ease-std)}
+.brand-poster:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(31,31,31,.08),0 22px 48px rgba(31,31,31,.16)}
+.brand-poster:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.brand-poster-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 480ms var(--ease-out)}
+.brand-poster:hover .brand-poster-img{transform:scale(1.04)}
+.brand-poster-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,18,16,.24) 0%,rgba(14,18,16,0) 28%,rgba(14,18,16,0) 48%,rgba(14,18,16,.54) 78%,rgba(14,18,16,.82) 100%)}
+.brand-poster-top{position:absolute;top:18px;left:20px;right:18px;z-index:2;display:flex;align-items:center;justify-content:space-between}
+.brand-poster-tt{width:26px;height:26px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.3))}
+.brand-poster-leyo{font:600 18px/1 "Figtree",sans-serif;letter-spacing:-.02em;color:#FFFFFF;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+.brand-poster-ext{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#FFFFFF;display:grid;place-items:center;transition:background-color var(--dur-2,150ms) var(--ease-std)}
+.brand-poster:hover .brand-poster-ext{background:rgba(255,255,255,.30)}
+.brand-poster-copy{position:absolute;left:22px;right:22px;bottom:20px;z-index:2;display:flex;flex-direction:column;gap:4px}
+.brand-poster-copy strong{font-size:19px;line-height:24px;font-weight:600;color:#FFFFFF;letter-spacing:-.01em;text-shadow:0 1px 6px rgba(0,0,0,.28)}
+.brand-poster-copy span{font-size:14px;line-height:20px;color:rgba(255,255,255,.88);text-shadow:0 1px 4px rgba(0,0,0,.24)}
+.composer--home>button{width:40px;height:40px}
+.composer.is-busy textarea{color:var(--ink-3)}
+.composer.is-busy .send:disabled{background:var(--brand);color:var(--ink)}
+.send .spin{width:18px;height:18px}
+.home .legal{margin-top:28px;color:var(--ink-3)}
+.home .sec{padding-top:48px}
+.home.is-busy .starter,.home.is-busy .brand-poster{opacity:.5;pointer-events:none}
+
+/* ---------- 账户 ---------- */
+.me-head{display:flex;align-items:center;gap:20px;padding-top:80px}
+.avatar{flex:none;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--brand);color:var(--ink);font-size:22px;line-height:28px;font-weight:600}
+.me-head p{color:var(--ink-3)}
+.fields{padding:0 20px;border-radius:18px;background:var(--bg);box-shadow:var(--sh)}
+.field{display:grid;grid-template-columns:160px minmax(0,1fr) auto;align-items:center;gap:6px 16px;min-height:68px;padding:14px 0;border-top:1px solid var(--line)}
+.field:first-child{border-top:0}
+.field-name{font-weight:600}
+@media (min-width:768px){.field.is-edit{align-items:start}.field.is-edit .field-name{line-height:40px}}
+@media (min-width:768px) and (max-width:1023px){.field.is-edit .field-name{line-height:44px}}
+.field-val{min-width:0;overflow-wrap:anywhere}
+.field-form{grid-column:2 / -1;display:grid;grid-template-columns:minmax(0,340px) auto auto;justify-content:start;align-items:center;gap:6px 8px;min-width:0}
+.field-form>.input,.field-form>.select,.field-form>.opt-pills{grid-column:1;grid-row:1;min-width:0}
+.opt-pills{display:flex;flex-wrap:wrap;gap:8px}
+.field-form>.btn{grid-row:1}
+.field-form .field-err{grid-column:1 / -1;grid-row:2}
+.select{position:relative}.select .input{padding-right:40px;cursor:pointer}
+.select svg{position:absolute;right:14px;top:50%;margin-top:-8px;width:16px;height:16px;color:var(--ink-3);pointer-events:none}
+/* 开关：按钮本身 44×44（点击区），里面画 44×26 的轨道和 20 的圆钮 */
+.switch{position:relative;flex:none;width:44px;height:44px;border-radius:14px}
+.switch::before{content:"";position:absolute;left:0;top:9px;width:44px;height:26px;border-radius:999px;background:var(--line-2);transition:background-color .2s var(--ease-std)}
+.switch::after{content:"";position:absolute;left:3px;top:12px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s var(--ease-out)}
+.switch[aria-checked=true]::before{background:var(--brand)}.switch[aria-checked=true]::after{transform:translateX(18px)}
+.acts{display:grid;justify-items:start;gap:2px;margin-top:28px;margin-left:-10px}
+.act{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 16px 0 10px;border-radius:999px;font-size:15px;color:var(--ink-2)}
+.act:hover{background:var(--line);color:var(--ink)}
+.act svg{color:var(--ink-3)}.act--danger svg{color:var(--danger)}
+
+/* ---------- 轻提示的位置：有面板的三页在面板底部居中，首页在页面底部居中（样子在 base.css） ---------- */
+body:not([data-page=home]) .toasts{left:calc(50% + (max(var(--nav-w,72px),78px) - 12px) / 2);max-width:calc(100vw - max(var(--nav-w,72px),78px) - 44px)}   /* 跟着导航宽度走，始终在灰面板里居中 */
+/* ---------- 弹层里的输入项（弹层、菜单的样子在 base.css） ---------- */
+.dialog-field{display:block;margin-top:18px;font-size:14px;line-height:20px;font-weight:600}
+.dialog-field .input{margin-top:6px;font-weight:400}
+.dialog .field-err{margin-top:6px}
+
+
+/* ---------- 平板：卡片两列 ---------- */
+/* 起点卡在平板上还是一行三张，不落单 */
+@media (max-width:1099px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- 手机：底部标签栏，卡片单列，点击区不小于 44 ---------- */
+@media (max-width:767px){
+ .app--page{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;height:100vh;height:100dvh}
+ .rail{display:none}
+ .panel{margin:0;border-radius:0}
+ .wrap{padding-left:20px;padding-right:20px}.wrap--page{padding-bottom:40px}
+ .page-head,.me-head{padding-top:28px}
+ .tgrid,.starters,.brand-grid,.brand-poster-grid{grid-template-columns:minmax(0,1fr)}
+ .attach-chip .attach-x{width:44px;height:44px}
+ .more{width:44px;height:44px;margin:-6px -10px -6px 0}
+ .quiet .u,.sec-head .u{display:inline-flex;align-items:center;min-height:44px}
+ .sec-head{align-items:center;flex-wrap:wrap;gap:0 10px}
+ .home::before{left:0}
+ .home-col{margin:0 auto;padding:20px 20px 36px}
+ .home h1{font-size:25px;line-height:33px;text-wrap:wrap;line-break:strict}
+ .mlogo{display:block;width:32px;height:32px;margin-bottom:32px;fill:var(--brand)}
+ .home-lead{font-size:15px;line-height:22px}
+ .composer--home{margin-top:24px;padding:18px 14px 14px 18px}
+ .composer--home>button{width:44px;height:44px}
+ .composer textarea{font-size:16px}
+ .home .sec,.home .sec--brands{padding-top:36px}
+ .brand-poster{height:196px;border-radius:var(--r-m,20px)}
+ .brand-poster-grid{gap:16px}
+ .tripcard{max-width:none}
+ .brow{grid-template-columns:96px minmax(0,1fr);align-items:start;padding-right:14px}
+ .brow .ph{grid-row:1 / 3}
+ .brow .end{grid-column:2;margin-top:-10px}
+ .brow .time{display:grid;gap:0}.brow .time .when::before{content:none}
+ .brow .st{white-space:normal}
+ .me-head{gap:16px}.avatar{width:56px;height:56px}
+ .fields{padding:0 16px}
+ .field{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+ .field-name{grid-column:1 / -1}
+ .field .field-act{grid-row:1 / 3;grid-column:2}
+ .field.has-act .field-name{grid-column:1}
+ .field-form{grid-column:1 / -1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);justify-content:stretch;margin-top:6px}
+ .field-form>.input,.field-form>.select,.field-form>.opt-pills{grid-column:1 / -1}
+ .field-form>.btn{grid-row:3}
+ .toasts,body:not([data-page=home]) .toasts{left:50%;max-width:calc(100vw - 32px);bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+
+/* v0.12：桌面上左侧导航已经有 New trip，页面上不再放第二个（一屏里同一个按钮只出现一次）；手机没有左侧导航，保留 */
+@media (min-width:1024px){.pagehead-new{display:none}}
+
+/* ---------- v0.13：手机页头的铃铛、账户页「Help and more」、订单列表的待付款提醒卡 ---------- */
+.mtop,.mtop-r{display:contents}
+@media (min-width:768px){.mtop .langbtn{display:none}}   /* 桌面的语言在左侧导航里 */
+.me-head .mbell{margin-left:auto}
+/* 和上面两组一样内缩的分隔线；整行可点，指上去是圆角的浅灰底 */
+.links{padding:6px}
+.links .field{position:relative;grid-template-columns:160px minmax(0,1fr) auto;padding:14px 14px;border-top:0;border-radius:12px;color:var(--ink);transition:background-color var(--dur-2,150ms) var(--ease-std)}
+.links .field+.field::before{content:"";position:absolute;left:14px;right:14px;top:0;height:1px;background:var(--line)}
+.links .field:hover{background:var(--surface-soft)}
+.links .field:hover::before,.links .field:hover+.field::before{background:transparent}
+.links .chev{color:var(--ink-3)}
+.links .field[hidden]{display:none}
+/* 待付款：白卡，左边状态图标用警示色，字是深灰；主按钮是这一屏唯一的绿色 */
+.due{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-bottom:20px;padding:16px 16px 16px 20px;border-radius:20px;background:var(--bg);box-shadow:var(--sh)}
+.due-main{flex:1 1 320px;min-width:0}
+.due-h{display:flex;align-items:center;gap:8px}
+.due-h svg{color:var(--warn)}
+.due .sub{margin-top:2px;padding-left:28px}
+.due-acts{display:flex;gap:8px}
+@media (max-width:767px){
+ .mtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px}
+ .mtop .mlogo{margin-bottom:0}
+ .mtop-r{display:flex;align-items:center;gap:2px}
+ .links{padding:4px}
+ .links .field{grid-template-columns:minmax(0,1fr) auto;padding:14px 12px}
+ .links .field .field-name,.links .field .field-val{grid-column:1}
+ .links .chev{grid-row:1 / 3;grid-column:2;align-self:center}
+ .links .field+.field::before{left:12px;right:12px}
+ .due{padding:16px}
+ .due-acts{width:100%}.due-acts .btn{flex:1}
+}

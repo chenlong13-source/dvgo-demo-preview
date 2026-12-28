@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2344B885%22/><circle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%231F1F1F%22/></svg>">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DVGO 需求方前台重构 · 全局唯一交互 Demo（v4.0）</title>
+<script src="i18n.js"></script><script src="i18n-zh.js"></script><script src="i18n-zh-hant.js"></script><script src="i18n-ja.js"></script><script src="i18n-fr.js"></script>
+<link rel="stylesheet" href="base.css">
+<style>
+  body { overflow-y: auto; background: var(--bg); color: var(--ink); }
+  .hub { max-width: 1120px; margin: 0 auto; padding: 48px 32px 84px; }
+  .hub-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+  .hub-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .hub-brand svg { width: 32px; height: 32px; fill: var(--brand); flex: none; }
+  .hub-badge { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--r-xs); background: var(--fill); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .hub-badge.is-live { background: var(--brand-soft); color: var(--ink); }
+  .hub-head h1 { font-size: 34px; line-height: 40px; letter-spacing: -.022em; }
+  .hub-head p { margin-top: 8px; font-size: 15px; line-height: 23px; color: var(--ink-2); max-width: 680px; text-wrap: pretty; }
+  .hub-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  .lang-bar { margin-top: 20px; padding: 12px 16px; border-radius: var(--r-card); background: var(--bg); box-shadow: var(--sh-elev); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .lang-bar strong { font-size: 14px; font-weight: 600; }
+  .lang-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .lang-pill { height: 34px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--bg); font-size: 13px; color: var(--ink-2); }
+  .lang-pill:hover { background: var(--fill); color: var(--ink); }
+  .lang-pill[aria-pressed="true"] { background: var(--bg); border-color: var(--brand); box-shadow: inset 0 0 0 .5px var(--brand); color: var(--brand-text); font-weight: 600; }
+  .lang-hint { font-size: 13px; color: var(--ink-3); }
+
+  .sec { margin-top: 40px; }
+  .sec-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; }
+  .sec-top h2 { font-size: 22px; line-height: 28px; }
+  .sec-top .sub { font-size: 14px; color: var(--ink-3); }
+
+  .flow-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .flow-card { display: grid; gap: 6px; padding: 18px 20px; border-radius: var(--r-card); background: var(--bg); box-shadow: var(--sh-elev); transition: box-shadow var(--dur-2) var(--ease-std); }
+  .flow-card:hover { box-shadow: var(--sh-2); }
+  .flow-card strong { font-size: 15px; line-height: 22px; color: var(--ink); }
+  .flow-card p { font-size: 13px; line-height: 19px; color: var(--ink-3); }
+  .flow-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+  .mod-stack { display: grid; gap: 18px; }
+  .mod-box { padding: 22px 24px; border-radius: var(--r-m); background: var(--bg); box-shadow: var(--sh-elev); }
+  .mod-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .mod-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .mod-title h3 { font-size: 18px; line-height: 24px; }
+  .mod-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mod-desc { margin-top: 10px; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+
+  .state-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .st-link { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: var(--r-row); background: var(--fill); color: var(--ink); transition: background-color var(--dur-1) var(--ease-std); }
+  .st-link:hover { background: var(--fill-2); }
+  .st-link b { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .st-link span { font-size: 13px; line-height: 18px; color: var(--ink-3); }
+
+  .base-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .base-card { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border-radius: var(--r-card); background: var(--bg); box-shadow: var(--sh-elev); transition: box-shadow var(--dur-2) var(--ease-std); }
+  .base-card:hover { box-shadow: var(--sh-2); }
+  .base-card strong { font-size: 16px; line-height: 22px; }
+  .base-card p { font-size: 13px; line-height: 19px; color: var(--ink-3); }
+  .base-card-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 10px; }
+
+  .hub-foot { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-3); }
+  .hub-foot a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+  .hub-foot a:hover { color: var(--ink); }
+
+  @media (max-width: 960px) {
+    .state-grid, .base-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 767px) {
+    .hub { padding: 28px 18px 56px; }
+    .hub-head h1 { font-size: 26px; line-height: 32px; }
+    .flow-grid, .state-grid, .base-grid { grid-template-columns: minmax(0, 1fr); }
+    .lang-pill { min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<script src="icons.js"></script>
+<main class="hub">
+  <header class="hub-head">
+    <div>
+      <div class="hub-brand">
+        <svg aria-hidden="true"><use href="#cat"/></svg>
+        <span class="hub-badge is-live">全局唯一活原型主干 · v4.0</span>
+        <span class="hub-badge">已合入 B01 / B02 / B03 / B04 / B12</span>
+      </div>
+      <h1>DVGO 需求方前台重构 · 全局交互 Demo</h1>
+      <p>全产品唯一共享 HTML 活底座（基于 15-旗舰稿 v4.0 基座增量演进）。所有已重构模块在此共享同一套全局侧栏、五语引擎、消息通知与登录态，端到端真实串通；后续 B03–B15 持续在同一目录叠加。</p>
+    </div>
+    <div class="hub-acts">
+      <a class="btn btn--m btn--brand" href="home.html">从首页开始全流程体验</a>
+      <a class="btn btn--m btn--line" href="auth.html?return=home.html#entry">B02 登录弹窗</a>
+      <a class="btn btn--m btn--line" href="inbox.html">B12 通知中心</a>
+      <a class="btn btn--m btn--line" href="trip.html">双栏工作台</a>
+    </div>
+  </header>
+
+  <div class="lang-bar">
+    <strong>全局演示语言</strong>
+    <div class="lang-pills" role="group" aria-label="全局演示语言">
+      <button type="button" class="lang-pill" data-l="zh">简体中文</button>
+      <button type="button" class="lang-pill" data-l="en">English</button>
+      <button type="button" class="lang-pill" data-l="zh-Hant">繁體中文</button>
+      <button type="button" class="lang-pill" data-l="ja">日本語</button>
+      <button type="button" class="lang-pill" data-l="fr">Français</button>
+    </div>
+    <span class="lang-hint">选择后自动记忆，下方所有模块页面均按此语言打开；页面内也可随时通过左下角个人中心切换</span>
+  </div>
+  <script>
+    (function(){
+      if (!window.DVLang) return;
+      const cur = DVLang.lang || 'zh';
+      document.querySelectorAll('.lang-pill[data-l]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.l === cur));
+        b.onclick = () => {
+          DVLang.set(b.dataset.l);
+          document.querySelectorAll('.lang-pill[data-l]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        };
+      });
+    })();
+  </script>
+
+  <!-- 一、跨模块端到端真实串通路径 -->
+  <section class="sec" aria-labelledby="s-flows">
+    <div class="sec-top">
+      <h2 id="s-flows">一、跨模块端到端联调路径（点击验证真实串通）</h2>
+      <span class="sub">不再各做各的孤岛 Demo——所有按钮跨模块真实跳转、自动回跳</span>
+    </div>
+    <div class="flow-grid">
+      <a class="flow-card" href="home.html#demo=new&acc=open">
+        <strong>路径 1：B01 访客首页 → 原地弹起 B02 登录浮窗 → 原地保持已登录</strong>
+        <p>在未登录首页左下角点「登录」，直接在当前页原地唤起 B02 单框登录弹窗（零跳页不丢草稿），完成后原地切换已登录态。</p>
+        <div class="flow-meta"><span class="hub-badge is-live">B01 ↔ B02</span><span class="hub-badge">原地免跳页</span></div>
+      </a>
+      <a class="flow-card" href="home.html#inbox=open">
+        <strong>路径 2：B01 极简侧栏 → B12 通知快捷抽屉 → 业务详情与通知全页</strong>
+        <p>任意页面左侧栏「首页」正下方点「通知」展开 B12 v2.0 快捷抽屉（单条原地标已读不跳页），点通知直达订单/询价或进全页。</p>
+        <div class="flow-meta"><span class="hub-badge is-live">B01 ↔ B12</span><span class="hub-badge">全站挂载</span></div>
+      </a>
+      <a class="flow-card" href="you.html#h-security">
+        <strong>路径 3：B01/B02 轻量单页个人中心「登录与安全」（5 行凭证只读 + 改密/验箱）</strong>
+        <p>个人中心页（零原生下拉、去一期假注销）直接内嵌轻量「登录与安全」区块，看清 5 项登录方式，支持服务商只读标、待验证邮箱认领与首设/改密。</p>
+        <div class="flow-meta"><span class="hub-badge is-live">B01 ↔ B02</span><span class="hub-badge">轻量收口</span></div>
+      </a>
+      <a class="flow-card" href="inbox.html#demo=login">
+        <strong>路径 4：B12 访客通知拦截 → 原地弹起 B02 登录浮窗 → 解锁通知中心</strong>
+        <p>未登录访问通知中心点击主按钮「登录」，直接在当前页弹出 B02 统一浮窗完成登录，原地解锁通知中心全页。</p>
+        <div class="flow-meta"><span class="hub-badge is-live">B12 ↔ B02</span><span class="hub-badge">原地解锁</span></div>
+      </a>
+    </div>
+  </section>
+
+  <!-- 二、已合入的重构模块 -->
+  <section class="sec" aria-labelledby="s-mods">
+    <div class="sec-top">
+      <h2 id="s-mods">二、已合入的重构模块（按需求持续累加）</h2>
+      <span class="sub">模块源码以增量文件挂载到统一底座，各需求目录仅保留 PRD 与实截</span>
+    </div>
+    <div class="mod-stack">
+      <!-- B01 -->
+      <article class="mod-box">
+        <div class="mod-head">
+          <div class="mod-title">
+            <span class="hub-badge is-live">已合入 · B01 v4.0.6</span>
+            <h3>全局导航壳层与首页内容重构</h3>
+          </div>
+          <div class="mod-links">
+            <a class="btn btn--s btn--line" href="home.html">进入首页</a>
+            <a class="btn btn--s btn--line" href="you.html">进入个人中心</a>
+          </div>
+        </div>
+        <p class="mod-desc">完整对齐 PRD-B01 v4.0.6（极简单文件上传重构 + 方案 B 轻量化 · S01–S10 全态闭环）：极简左侧栏 264/72px 与平板/工作台任意屏宽（含 ≥1600px）浮起大阴影覆盖、左下个人中心全量收口（服务商工作台强制校验企业入驻申请邮箱 + 60s 单次交接凭证）、侧栏近 20 条上限与单列改名/含已付单标红删行程原子停用分享、首页 3,000 字符与全站唯一单文件上传组件（仅 PDF / DOCX / XLSX / JPG / PNG、≤10 MB、每次 1 个、3 态清晰胶囊、15s 超时防重保留重试、访客超 1 程拦截原地留草稿）、对等 Cookie 偏好条与零原生下拉账户页。</p>
+        <div class="state-grid">
+          <a class="st-link" href="home.html"><b>1. 首页常规态（买家 · S01）</b><span>纯白晨光 + 极简侧栏 + 居中输入台 + 电影画报双卡 + Cookie 条</span></a>
+          <a class="st-link" href="home.html#demo=multi"><b>2. 单文件校验与字符计数（S02）</b><span>2,680/3,000 计数、仅 5 格式、超 10 MB 描红锁发送与单选拦截</span></a>
+          <a class="st-link" href="home.html#demo=sendfail"><b>3. 15s 超时保草稿重试（S03）</b><span>解锁输入框保留全文与附件，点击重试凭防重标识零双单</span></a>
+          <a class="st-link" href="home.html#demo=quota"><b>4. 访客超 1 程拦截保输入（S04）</b><span>原地弹 B02 登录窗保原输入，关窗露「返回继续编辑当前行程」</span></a>
+          <a class="st-link" href="home.html#demo=supplier-verify"><b>5. 服务商申请邮箱补验（S09）</b><span>手机/三方登录点工作台原地补验企业申请邮箱，零空白拦截窗</span></a>
+          <a class="st-link" href="home.html#demo=del-err"><b>6. 含已付单删行程回退（S07）</b><span>红色加粗不自动退款警示 + 停用分享失败不关窗重试</span></a>
+          <a class="st-link" href="home.html#demo=rename-err"><b>7. 侧栏单列改名校验（S06）</b><span>全站统一单列居中弹窗、空值与 50 字拦截 + 保存中锁窗</span></a>
+          <a class="st-link" href="you.html"><b>8. 个人中心账户页（S10）</b><span>自定义单选菜单即时保存 5 语/USD·CNY，去假注销对齐 B02 v3.1</span></a>
+          <a class="st-link" href="you.html#demo=signedout"><b>9. 未登录访客账户页（移动可达）</b><span>保留免登录语言/币种选单与帮助客服/Cookie 撤回入口</span></a>
+        </div>
+      </article>
+
+      <!-- B02 -->
+      <article class="mod-box">
+        <div class="mod-head">
+          <div class="mod-title">
+            <span class="hub-badge is-live">已合入 · B02 v3.1（方案 B 轻安全壳 · S01–S15）</span>
+            <h3>登录注册与账号安全体系重构</h3>
+          </div>
+          <div class="mod-links">
+            <a class="btn btn--s btn--line" href="auth.html#entry">登录弹窗</a>
+            <a class="btn btn--s btn--line" href="auth.html#supplier">服务商邮箱登录</a>
+            <a class="btn btn--s btn--line" href="you.html#h-security">登录与安全</a>
+          </div>
+        </div>
+        <p class="mod-desc">完整对齐 PRD-B02 v3.1（方案 B 精简重安全壳）：保留「邮箱 + 手机 + 密码 + Google / Facebook + 服务商仅限企业入驻申请邮箱」全部登录能力、全站原地免跳页浮窗、底行极轻条款声明（免前置打勾）与核心防线；轻量化收口个人中心「登录与安全」（5 行凭证只读展示 + 待验证主邮箱认领/首绑 + 首设/改密，已验证邮箱/手机/三方变更与异常止损走客服邮件人工兜底，一期无前台注销入口）。</p>
+        <div class="state-grid">
+          <a class="st-link" href="auth.html#entry"><b>1. C 端统一单框登录/注册（S03）</b><span>Google + Facebook + 手机区号含 +853 + 底行极轻条款声明</span></a>
+          <a class="st-link" href="auth.html#supplier"><b>2. 服务商专属申请邮箱登录（S04/S05）</b><span>仅限申请邮箱验证，隐藏手机与三方；非服务商拦截（#supplier-nosup）</span></a>
+          <a class="st-link" href="auth.html#otp"><b>3. 6 位验证码与单码 5 错（S09）</b><span>满位自动提交、单码 5 错失效（#otp&amp;state=lock5）、短信失败改邮箱</span></a>
+          <a class="st-link" href="auth.html#pwd"><b>4. 密码中性防探测与重设（S10/S11）</b><span>统一中性提示防枚举、5 错锁 15 分钟、忘记密码 8–64 位校验</span></a>
+          <a class="st-link" href="auth.html#link"><b>5. 社媒关联与未验证老号认领（S12）</b><span>已验证老号可码/密确认；未验证老号（#link&amp;unver=1）仅限 6 位码清旧密</span></a>
+          <a class="st-link" href="auth.html#entry&mode=expired"><b>6. 登录态过期与日上限逃生（S06/S08）</b><span>原地重验保当前表单、切号强刷新；24h 上限内联改密码（#entry&amp;notice=rateday）</span></a>
+          <a class="st-link" href="you.html#h-security"><b>7. 个人中心轻量登录与安全（S13–S15）</b><span>5 行凭证只读状态、服务商只读标（#demo=supplier）、改密切码（#demo=change-pwd）</span></a>
+          <a class="st-link" href="auth.html#guest&scene=book"><b>8. 5 类游客拦截与停用拦截（S03/S12）</b><span>结账/询价/第 3 程/分享/订单游客拦截与停用账号拦截（#blocked）</span></a>
+          <a class="st-link" href="auth.html#captcha"><b>9. 人机安全验证与未开通区号（S07/S08）</b><span>高风险按需轻交互安全验证（#captcha&amp;state=timeout 超时兜底）与未开通短信区号改邮箱（#entry&amp;phone=unsup）</span></a>
+        </div>
+      </article>
+
+      <!-- B03 -->
+      <article class="mod-box">
+        <div class="mod-head">
+          <div class="mod-title">
+            <span class="hub-badge is-live">已合入 · B03-1 v4.0.5 / B03-2 v4.0.4 双核（26 态全闭环）</span>
+            <h3>双栏规划工作台交互（B03-1）与 AI 对话规划 Agent（B03-2）</h3>
+          </div>
+          <div class="mod-links">
+            <a class="btn btn--s btn--line" href="trip.html">常规工作台</a>
+            <a class="btn btn--s btn--line" href="trip.html#b03=context">上下文绑定 S26</a>
+            <a class="btn btn--s btn--line" href="trip.html#b03=payguard">一期两步防误付</a>
+          </div>
+        </div>
+        <p class="mod-desc">完整落地双核正式 PRD（B03-1 v4.0.5 + B03-2 v4.0.4 · 26 态与 A1–A12 双栏契约）：左栏 `+` 100% 复用 B01 单文件上传组件（仅 5 格式、≤10 MB、去 20 份仓库与弹窗列表），态 2 0 字纯传复用普通 2 选 1 胶囊并内置三道解析护栏（6 类出行白名单 / 3 级写权限 / 4 类脏文件兜底 + 已发气泡 90 天留存置灰态）；覆盖态 1 顾问破冰与 D02 插问、折叠核查条与实体柔闪、S26 上下文绑定胶囊与酒店诚实对比、整程冲突卡、复合含已付售后、撞展灰区、游客单程 24h 草稿、多城晚数条、旅行信息防误关与二段换语、单航道唯一停止、日 50 次封顶、多报价同步预览与两步防误付。</p>
+        <div class="state-grid">
+          <a class="st-link" href="trip.html"><b>1. 常规工作台 &amp; 折叠核查条（A5/A10）</b><span>默认折叠核查条、实体三件套柔闪与 USD/CNY</span></a>
+          <a class="st-link" href="trip.html#b03=vague"><b>2a. 态 1 · 4 积木顾问破冰（S03/D01）</b><span>3 类氛围对比切片 + D02 态 1 插问知识不动右侧</span></a>
+          <a class="st-link" href="trip.html#b03=vague-city"><b>2b. 态 1 · 成都 3/5/7 天体感对比（S04）</b><span>独行体感差异切片 + 同槽位动态快启卡</span></a>
+          <a class="st-link" href="trip.html#b03=expo"><b>2c. 撞展灰区 3 胶囊与跳过消解（S05）</b><span>广州 4/15 撞广交会，跳过直接打字自动收起不卡死</span></a>
+          <a class="st-link" href="trip.html#b03=guestcap"><b>3. 游客第 2 程拦截与 24h 草稿（S06）</b><span>关登录窗直露「返回继续编辑当前行程」，零死胡同</span></a>
+          <a class="st-link" href="trip.html#b03=nights"><b>4. 多城 7 日详程与晚数条（S09）</b><span>下游成都已付精确日期保护 + 任意城 0 晚移除</span></a>
+          <a class="st-link" href="trip.html#b03=biz"><b>5. 商务日 4 天 &amp; 6. ≥7 人云南 8 天</b><span>全天日卡、自动展间数收据 · #b03=biggroup</span></a>
+          <a class="st-link" href="trip.html#b03=context"><b>7a. 上下文绑定与酒店诚实对比（S26/D06）</b><span>抽屉联动胶囊、换店防脏 ID、跨天自动解绑与手机入口</span></a>
+          <a class="st-link" href="trip.html#b03=attach"><b>7b. 极简单附件 0 字纯传与三道护栏（S07/D07）</b><span>复用普通 2 选 1 胶囊、非旅游合同拒收与 90 天到期置灰态</span></a>
+          <a class="st-link" href="trip.html#b03=pkgconflict"><b>7c. 整程绑定改天冲突引导（D08/A6）</b><span>白名单冲突卡直达右侧解绑或发定制微调、单城 1 店说明</span></a>
+          <a class="st-link" href="trip.html#b03=brief"><b>8. 旅行信息防误关与二段换语（S10–S11）</b><span>未改置灰、Esc 底栏内联确认、停换语保留新过敏红线</span></a>
+          <a class="st-link" href="trip.html#b03=editlock"><b>9. 单航道唯一停止 &amp; 50 次封顶（S12/S15）</b><span>完稿折核查条撤销置灰 · #b03=ratelimit 问答手改畅通</span></a>
+          <a class="st-link" href="trip.html#b03=rfqsync"><b>10. 多报价同步预览 &amp; 报价过期（S16–S17）</b><span>O16 多选行 + 部分超时重试 · #b03=quote-expired</span></a>
+          <a class="st-link" href="trip.html#b03=payguard"><b>11. 两步防误付 &amp; #15 独占硬拦（S18–S19）</b><span>快照比对二选一 · #b03=payguard-overlap 含待付重叠</span></a>
+          <a class="st-link" href="trip.html#b03=security"><b>12. 复合含已付售后 &amp; 3 路自救（S21–S25）</b><span>已付不动 + 同轮改第 2 天 + 问答 · #b03=fallback 自救集</span></a>
+        </div>
+      </article>
+
+      <!-- B04 -->
+      <article class="mod-box">
+        <div class="mod-head">
+          <div class="mod-title">
+            <span class="hub-badge is-live">已合入 · B04 v2.0（S01–S26 · 全 18 态闭环）</span>
+            <h3>每日行程清单、局部 AI 协作与原子级编辑重构</h3>
+          </div>
+          <div class="mod-links">
+            <a class="btn btn--s btn--line" href="trip.html#b04=cards">一卡一天日程</a>
+            <a class="btn btn--s btn--line" href="trip.html#b04=localai">原地局部 AI</a>
+            <a class="btn btn--s btn--line" href="trip.html#b04=pdf">署名 PDF &amp; 司机卡</a>
+          </div>
+        </div>
+        <p class="mod-desc">完整对齐 PRD-B04 v2.0（S01–S26 / T1–T8）：常规休闲随行栏默认留空 + 同日用车温和防重 + 全人数段车型超载拦截（区分未付换车与已付锁）；三大纯白贴边无遮罩抽屉（联动左栏 S26 胶囊、含翻译口译、动态隐藏核载不足车型、自定义 L2 自购勾选与白名单脱敏、底栏原地脏关闭确认、换店 3 项诚实履约标缺项标「待确认」、过期分层引改日期）；天级 6 项含 30 天上限、首天精确日期 2 选 1、L1 连住酒店防拉长与穿透删天阻断、删光中游城补 A→C 交通提示；画布内原地 3 胶囊单点 AI 快换（挂常驻撤销条）与天级重排满 L3 量化拦截；整程逐品类撞 L1 三选一防重扣与解绑保留已购/自购；超 14 天按序展开 + 零模型「展开为空白天手动编辑」；五语防机翻应急司机卡（3 条双语短句 + 酒店前台电话）与游客免登录单版纯白图文 A4 PDF 模板（隐价安全署名、退登清本地镜像、只读分享强隐价隐署名）。</p>
+        <div class="state-grid">
+          <a class="st-link" href="trip.html#b04=cards"><b>1. 一卡一天 + 纯净随行栏（M1/M2）</b><span>常规休闲默认留空随行栏、续住轻条、全宽路线图</span></a>
+          <a class="st-link" href="trip.html#b04=atomic"><b>2. 原子编辑 &amp; 空天/重叠提醒（S03/S09）</b><span>撞锁微调、空天原地 AI 排满与常驻撤销条</span></a>
+          <a class="st-link" href="trip.html#b04=add"><b>3. 三合一抽屉（口译 / L2 自购 · S04）</b><span>座数过滤、白名单脱敏、底栏脏关闭与 S26 联动</span></a>
+          <a class="st-link" href="trip.html#b04=hotelswap"><b>4. 同城换酒店（3 履约标 · S05）</b><span>外宾/家庭房电梯/车程诚实展示，缺失标「待确认」</span></a>
+          <a class="st-link" href="trip.html#b04=railswap"><b>5. 换城际车次 / 删自购提醒（S06）</b><span>切换班次顺延抵达，删 L2 自购提醒查接送机与询价</span></a>
+          <a class="st-link" href="trip.html#b04=package"><b>6. 整程绑定（置顶 L2 + 司机卡 · S12）</b><span>覆盖天只读保留司机卡，解绑合并保留新增已购自购</span></a>
+          <a class="st-link" href="trip.html#b04=bizday"><b>7. 商务锚点锁 &amp; 包车口译（M6/S07）</b><span>固定展馆锚点不可移，导游不推荐但可手动加</span></a>
+          <a class="st-link" href="trip.html#b04=gaps"><b>8. 零供给双因 / 下架 / 变价（S14/S15）</b><span>区分未上架与满房、下架剔除实价、涨价重确认</span></a>
+          <a class="st-link" href="trip.html#b04=calendar"><b>9. 日历多天纵览（S24）</b><span>多天并列时间块与连住顶条，点击平滑定位日卡柔闪</span></a>
+          <a class="st-link" href="trip.html#b04=pdf"><b>10a. 图文 PDF 导出 &amp; 司机卡（S17/S18）</b><span>游客免登录导出单版纯白图文 A4 PDF、隐价署名校验与五语防机翻司机卡</span></a>
+          <a class="st-link" href="trip.html#b04=pdf-preview"><b>10b. 纯白图文 A4 PDF 模板预览</b><span>首屏头图 + 行程速览表 + 每日时间轴图文卡片 + 独立尾页双语司机卡</span></a>
+          <a class="st-link" href="trip.html#b04=nodes"><b>11. 节点精准菜单 &amp; 随行续住（M2/M4）</b><span>7 类 × 5 态节点菜单含停业有误反馈、拖拽与键盘排序</span></a>
+          <a class="st-link" href="trip.html#b04=deldays"><b>12. 删天 / 首天 2 选 1 / L1 连住穿透</b><span>Day 2 续住连住锁拦截、仅清非锁未付、中游城补交通</span></a>
+          <a class="st-link" href="trip.html#b04=pkgedit"><b>13. 整程冲突 &amp; L1 重叠 3 选 1（S12/S13）</b><span>逐品类拦原价直绑重叠已付、对齐 B03-2 D08 文案</span></a>
+          <a class="st-link" href="trip.html#b04=nopax"><b>14. 缺人数分行单价态（T4/S05）</b><span>仅分行展每晚/每人/每车单价，绝不跨单位相加假总价</span></a>
+          <a class="st-link" href="trip.html#b04=long"><b>15. 20 天按序展开 + 零模型空白天</b><span>动态覆盖区间、满 60 次封顶仍可展开空白天手改</span></a>
+          <a class="st-link" href="trip.html#b04=localai"><b>16. 原地 3 胶囊 AI 快换 &amp; 满 L3（S16/S17）</b><span>单点 3 方向原地快换、常驻撤销条与满手改量化勾选</span></a>
+          <a class="st-link" href="trip.html#b04=overload"><b>17. 全人数段车型超载拦截（S08）</b><span>5 人 4 座车未付换车 vs 12 人 7 座已付车禁替加车</span></a>
+          <a class="st-link" href="trip.html#b04=lifecycle"><b>18. 昨日只读 / 过期 / 401 / S19（S22/S23）</b><span>进行中昨日应急留司机卡、过期分层抽屉、401 高斯遮罩</span></a>
+        </div>
+      </article>
+
+      <!-- B12 -->
+      <article class="mod-box">
+        <div class="mod-head">
+          <div class="mod-title">
+            <span class="hub-badge is-live">已合入 · B12 v2.0（对齐 PRD-52 后端 · S01–S14 全态闭环）</span>
+            <h3>站内消息中心与跨页实时提醒重构</h3>
+          </div>
+          <div class="mod-links">
+            <a class="btn btn--s btn--line" href="inbox.html">进入通知中心</a>
+            <a class="btn btn--s btn--line" href="home.html#inbox=open">首页开抽屉</a>
+            <a class="btn btn--s btn--line" href="trip.html#inbox=open">工作台抽屉</a>
+          </div>
+        </div>
+        <p class="mod-desc">100% 沿用已上线 PRD-52 后端业务逻辑与既有变量槽位（零后端接口改造），同步附录 A 五语精简文案：桌面左栏「首页」正下方红底角标 + 416px 悬浮抽屉（单条原地标已读不跳页、滚动新消息胶囊、底部唯一通栏次推进按钮）、纯白通知中心全页（4 分组防乱序切换 + 今天/昨天/更早纯时段抬升卡 + 翻页去重保列表重试 + 仅内存缓存禁落盘）、跨页 348px 实时提醒卡（普通 5s / 高优 8s 语义竖条与暂停进度条、固定 30s 聊天合并、5s 行程预算合并、护高优/悬停 3 张上限、三类页前台静默已读与连环模态弹窗 0.3s 排队）。</p>
+        <div class="state-grid">
+          <a class="st-link" href="inbox.html"><b>1. 通知中心全页（S05 · 12 类精简事件）</b><span>4 分组绿描边选中 + 今天/昨天/更早纯时段抬升卡 + 原地标已读</span></a>
+          <a class="st-link" href="home.html#inbox=open"><b>2. 首页 416px 快捷抽屉（S02/S03）</b><span>贴左栏首页正下方浮出，不跳页单条标已读 + 底部唯一查看全部</span></a>
+          <a class="st-link" href="trip.html#inbox=open"><b>3. 工作台 72px 侧栏抽屉（S02）</b><span>收起/浮起侧栏不塌缩协同，干活不中断快速扫未读</span></a>
+          <a class="st-link" href="home.html#live=hi"><b>4. 高优报价 8s &amp; 30s 合并（S12）</b><span>左侧绿条 + 底边暂停进度条 + 邮件小注 · #live=3 / #live=refund</span></a>
+          <a class="st-link" href="home.html#live=queue"><b>5. 护高优 3 张上限 &amp; 弹窗排队（S12/S13）</b><span>普通卡不顶高优/悬停卡 · #live=modal 关弹窗 0.3s 后释放</span></a>
+          <a class="st-link" href="inbox.html#demo=pagefail"><b>6. 翻页超时保列表重试（S07）</b><span>保留上方全部已加载记录，就地提示重试绝不冲白整页</span></a>
+          <a class="st-link" href="inbox.html#demo=offline"><b>7. 设备断网内存只读（S13）</b><span>琥珀离线条 + 重连六态 + 恢复 2s 绿条绝不补弹刷屏</span></a>
+          <a class="st-link" href="inbox.html#demo=gone"><b>8. 失效单据退回消红点（S11）</b><span>目标页退回补保已读并本会话灰化，零死红点与 404</span></a>
+          <a class="st-link" href="inbox.html#demo=login"><b>9. 未登录访客引导 &amp; 空态/失败（S01/S06）</b><span>原地唤 B02 登录窗 · #demo=empty / #demo=group / #demo=loadfail</span></a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 三、全流程联调基座页（待 B03–B15 逐一重构叠加） -->
+  <section class="sec" aria-labelledby="s-base">
+    <div class="sec-top">
+      <h2 id="s-base">三、全流程联调基座页（v4.0 原件待后续模块逐一重构）</h2>
+      <span class="sub">当前已完整可点通，确保演示端到端不中断；后续做对应需求时原地升级</span>
+    </div>
+    <div class="base-grid">
+      <a class="base-card" href="trip.html">
+        <strong>AI 双栏规划工作台（trip.html）</strong>
+        <p>默认 72px 收起侧栏 + 浮起阴影抽屉 + 自由拉伸分栏（≥360 / ≤880）+ v3.3 一卡一天日程与 PRD-59 破冰。</p>
+        <div class="base-card-foot"><span class="hub-badge">常规行程</span><span class="hub-badge">自由分栏</span></div>
+      </a>
+      <a class="base-card" href="trip.html#stage=vague">
+        <strong>极模糊单栏破冰（PRD-59）</strong>
+        <p>隐藏右侧空白面板，单栏居中温和引导选方向与天数，逐步升级为完整双栏规划工作台。</p>
+        <div class="base-card-foot"><span class="hub-badge">破冰对话</span><span class="hub-badge">渐进展开</span></div>
+      </a>
+      <a class="base-card" href="detail.html">
+        <strong>商品与住宿详情（detail.html）</strong>
+        <p>双栏结构延续，支持照片画廊、房型/票种选择、价格估算与直达统一结账或加入行程。</p>
+        <div class="base-card-foot"><span class="hub-badge">双栏详情</span><span class="hub-badge">直订入口</span></div>
+      </a>
+      <a class="base-card" href="checkout.html">
+        <strong>统一确认订单与结算（checkout.html）</strong>
+        <p>覆盖住宿直订、活动门票、线路班期与定制询价报价单结算、变价/售罄拦截与游客先填后登。</p>
+        <div class="base-card-foot"><span class="hub-badge">统一结算</span><span class="hub-badge">多品类</span></div>
+      </a>
+      <a class="base-card" href="bookings.html">
+        <strong>订单与询价列表（bookings.html）</strong>
+        <p>统一查看订单凭证、退款进度与服务商报价，无缝衔接 order.html 与 quote.html 详情页。</p>
+        <div class="base-card-foot"><span class="hub-badge">订单中心</span><span class="hub-badge">询价追踪</span></div>
+      </a>
+      <a class="base-card" href="trips.html">
+        <strong>全部行程列表（trips.html）</strong>
+        <p>通过左下角个人中心浮层与手机底栏进入，支持筛选即将出行/已结束行程（待独立需求迭代）。</p>
+        <div class="base-card-foot"><span class="hub-badge">个人中心入口</span><span class="hub-badge">待独立重构</span></div>
+      </a>
+    </div>
+  </section>
+
+  <footer class="hub-foot">
+    <span>DVGO 需求方前台单仓活原型 · 与 B01–B15 平级维护，严禁在各需求子目录复制分裂原型</span>
+    <span>
+      <a href="../../04-设计/15-DVGO全流程原子拼装旗舰交互稿/index.html">黄金视觉基线（15-旗舰稿 v4.0 · 仅设计会话修改）</a> ·
+      <a href="../../04-设计/14-DVGO原子化设计规范与组件库/index.html">原子组件库（14）</a>
+    </span>
+  </footer>
+</main>
+</body>
+</html>

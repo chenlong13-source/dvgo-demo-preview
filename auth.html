@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2344B885%22/><circle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%231F1F1F%22/></svg>">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>DVGO · Sign-in &amp; security</title>
+  <script src="i18n.js"></script><script src="i18n-zh.js"></script><script src="i18n-zh-hant.js"></script><script src="i18n-ja.js"></script><script src="i18n-fr.js"></script>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="nav.css">
+  <link rel="stylesheet" href="inbox.css">
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="b02-auth.css">
+</head>
+<body data-page="home">
+<script src="icons.js"></script>
+<script src="nav-icons.js"></script>
+<script src="pages-icons.js"></script>
+<script src="shared.js"></script>
+<script src="b02-auth.js"></script>
+<script>
+  if (window.DVNAV) {
+    window.DVNAV.account.signedIn = false;
+    window.DVNAV.account.name = 'Kai Lin';
+    window.DVNAV.account.email = 'k***n@dvgo.travel';
+  }
+</script>
+
+<!-- ══════════════ 统一 DVGO v4.0 单壳层（B02 v3.1 · S01–S15 轻安全壳精简版状态直达沙盒；无一期假注销） ══════════════ -->
+<div class="app app--page" id="dv-app">
+  <aside class="rail" data-cur="home"></aside>
+  <script src="nav.js"></script>
+
+  <!-- 背景场景 A：DVGO 首页（C 端与服务商登录浮窗浮于此页之上） -->
+  <main class="home auth-view is-active" id="scene-home">
+    <div class="home-col">
+      <div class="mtop">
+        <svg class="mlogo" role="img" aria-label="DVGO"><use href="#cat"/></svg>
+        <div class="mtop-r">
+          <button type="button" class="btn btn--s btn--line" id="m-open-auth" data-t="btn_signin">Sign in</button>
+        </div>
+      </div>
+      <section class="home-hero" aria-labelledby="auth-home-h1">
+        <h1 id="auth-home-h1">Cross-border travel, built around your real purpose</h1>
+        <p class="home-lead">Tell DVGO where you’re headed and why — we’ll plan the route and connect trusted local services</p>
+        <div class="composer composer--home" aria-hidden="true">
+          <span class="b02-home-ph">e.g. 4 days in Shanghai next week for a trade show — need an interpreter, airport pickup and client dinner</span>
+          <button type="button" class="tool" tabindex="-1" aria-label="Attach files"><svg class="ic ic-18" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <button type="button" class="send" tabindex="-1" aria-label="Send" disabled><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button>
+        </div>
+      </section>
+      <section class="sec sec--brands" aria-labelledby="h-brands">
+        <div class="sec-head"><h2 id="h-brands">Signature brands</h2><span class="sub">Curated local brands on DVGO</span></div>
+        <div class="brand-poster-grid">
+          <a class="brand-poster" href="#entry" data-open-auth>
+            <img class="brand-poster-img" src="img/pool-terrace-gold.jpg" alt="Terra Tempo">
+            <span class="brand-poster-scrim" aria-hidden="true"></span>
+            <span class="brand-poster-top">
+              <img class="brand-poster-tt" src="img/terra-tempo-logo-white.png" alt="">
+              <span class="brand-poster-ext" aria-hidden="true"><svg class="ic ic-16"><use href="#i-ext"/></svg></span>
+            </span>
+            <span class="brand-poster-copy"><strong>Terra Tempo</strong><span>Right time, right experience</span></span>
+          </a>
+          <a class="brand-poster" href="#entry" data-open-auth>
+            <img class="brand-poster-img" src="img/pool-tea-houses.jpg" alt="LEYO">
+            <span class="brand-poster-scrim" aria-hidden="true"></span>
+            <span class="brand-poster-top">
+              <span class="brand-poster-leyo">leyo</span>
+              <span class="brand-poster-ext" aria-hidden="true"><svg class="ic ic-16"><use href="#i-ext"/></svg></span>
+            </span>
+            <span class="brand-poster-copy"><strong>LEYO</strong><span>Discover natural beauty and local culture</span></span>
+          </a>
+        </div>
+      </section>
+      <p class="legal">Planned with DVGO AI. Prices confirmed before payment.<span aria-hidden="true"> · </span><button type="button" class="u" data-how aria-haspopup="dialog">How it works</button><span aria-hidden="true"> · </span><a class="u" href="you.html#demo=terms">Terms</a></p>
+    </div>
+  </main>
+
+  <!-- 背景场景 B：结账页（业务拦截弹窗浮于此页之上，示例示意数据） -->
+  <main class="checkout-mock auth-view" id="scene-checkout">
+    <div class="checkout-mock-col">
+      <div class="co-brand">
+        <svg class="co-brand-cat" aria-hidden="true"><use href="#cat"/></svg>
+        <span>DVGO</span>
+      </div>
+      <div class="co-price-note" id="co-price-note" role="status" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span id="co-note-txt">Price updated to the latest live rate — your contact details are saved</span></div>
+      <div class="checkout-grid">
+        <div class="checkout-stack">
+          <div class="co-card">
+            <strong class="co-card-t" id="co-hotel">Taoxichuan Hotel Jingdezhen (Sample)</strong>
+            <p class="sub num co-card-sub" id="co-dates">15 Jan 2027 – 17 Jan 2027 · 2 nights · 2 adults</p>
+            <div class="co-bar co-bar--68"></div>
+          </div>
+          <div class="co-card">
+            <strong class="co-card-t" id="co-guest">Guest &amp; contact details</strong>
+            <p class="sub co-card-sub" id="co-guest-val">Demo Guest · g***t@example.com</p>
+            <div class="co-bar co-bar--52"></div>
+            <div class="co-bar co-bar--82"></div>
+          </div>
+        </div>
+        <div class="co-card">
+          <strong class="co-card-t" id="co-sum">Price summary</strong>
+          <div class="co-row"><span id="co-nights">2 nights incl. tax</span><span class="num">US$368</span></div>
+          <div class="co-row"><span id="co-fee">Platform fee</span><span id="co-free">Free</span></div>
+          <div class="co-row is-total"><span id="co-total">Total due</span><span class="num">US$368</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 背景场景 C：登录与安全兼容锚点（真实主入口已单页收口至 you.html#h-security；零注销按钮） -->
+  <main class="panel auth-view" id="scene-sec">
+    <div class="scroll">
+      <div class="wrap wrap--page">
+        <header class="me-head">
+          <span class="avatar" id="avatar" aria-hidden="true">KL</span>
+          <div>
+            <h1 id="me-name">Kai Lin</h1>
+            <p id="me-mail" class="num">k***n@dvgo.travel</p>
+          </div>
+        </header>
+        <section class="sec" id="auth-sec-mount" aria-labelledby="h-security"></section>
+        <div class="acts">
+          <a class="act" href="you.html"><svg class="ic" aria-hidden="true"><use href="#n-you-line"/></svg><span>Back to Account</span></a>
+          <button type="button" class="act" id="auth-sec-signout"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg><span>Sign out</span></button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="tabbar" aria-label="Main">
+    <a class="tabbar-item is-on" id="tb-home" href="home.html" aria-current="page"><svg class="ic ic-22" aria-hidden="true"><use href="#n-home-fill"/></svg>Home</a>
+    <a class="tabbar-item" href="trips.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-trips-line"/></svg>Trips</a>
+    <a class="tabbar-item" href="bookings.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-book-line"/></svg>Bookings</a>
+    <a class="tabbar-item" id="tb-you" href="you.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-you-line"/></svg>You</a>
+  </nav>
+</div>
+
+<script src="orders-data.js"></script>
+<script src="inbox.js"></script>
+<script>
+(function(){
+  const $ = (s, r = document) => r.querySelector(s);
+
+  function safeReturnUrl() {
+    try {
+      const raw = new URLSearchParams(location.search).get('return') || '';
+      if (!raw || /^(https?:|\/\/|javascript:|data:)/i.test(raw)) return '';
+      return raw;
+    } catch (_) { return ''; }
+  }
+
+  function setScene(id) {
+    ['scene-home', 'scene-checkout', 'scene-sec'].forEach(k => {
+      const el = document.getElementById(k);
+      if (el) el.classList.toggle('is-active', k === id);
+    });
+    if (window.DVNav && DVNav.account) {
+      DVNav.account(id === 'scene-sec', 'Kai Lin');
+    }
+  }
+
+  function parseRoute() {
+    const raw = (location.hash || '#entry').replace(/^#/, '');
+    const parts = raw.split('&').filter(Boolean);
+    const params = new URLSearchParams(parts.map(p => p.includes('=') ? p : '').filter(Boolean).join('&'));
+    const route = (parts.find(p => !p.includes('=')) || 'entry').toLowerCase();
+    return { route, params };
+  }
+
+  function handleSuccess(info) {
+    const ret = safeReturnUrl();
+    if (ret) {
+      setTimeout(() => { location.href = ret; }, 320);
+      return;
+    }
+    if (info && info.method === 'supplier_email' && window.DV && DV.openSupplierModal) {
+      DV.openSupplierModal(null, { requireVerify: false });
+      return;
+    }
+    if (window.DVToast) DVToast(window.DVLang && DVLang.zh ? '已登录，返回当前页' : 'Signed in');
+  }
+
+  function renderRoute() {
+    const { route, params } = parseRoute();
+    const state = params.get('state') || '';
+    const notice = params.get('notice') || '';
+    const modeParam = params.get('mode') || '';
+    const demo = params.get('demo') || '';
+
+    if (route === 'sec') {
+      setScene('scene-sec');
+      if (window.DVAuth) {
+        DVAuth.close(false);
+        DVAuth.mountSecuritySection($('#auth-sec-mount'), {
+          isSupplier: demo === 'supplier',
+          unverified: demo === 'unverified',
+          pureSso: demo === 'pure-sso',
+          hasPwd: demo === 'change-pwd' ? true : undefined,
+          openDlg: params.get('dlg') || (demo === 'change-pwd' ? 'pwd' : '')
+        });
+      }
+      return;
+    }
+
+    const isGuest = route === 'guest';
+    setScene(isGuest ? 'scene-checkout' : 'scene-home');
+    if (!window.DVAuth) return;
+
+    const baseOpts = { onSuccess: handleSuccess };
+
+    if (route === 'supplier') {
+      DVAuth.open({
+        ...baseOpts,
+        mode: 'supplier',
+        step: 'entry',
+        lockedEmail: params.get('locked') === '1' ? 'kai.lin@dvgo.travel' : '',
+        activeBuyerMask: params.get('buyer') === '1' ? 'k***n@dvgo.travel' : '',
+        notice
+      });
+    } else if (route === 'supplier-nosup') {
+      DVAuth.open({ ...baseOpts, mode: 'supplier', step: 'nosup' });
+    } else if (route === 'supplier-reenter') {
+      DVAuth.open({ ...baseOpts, mode: 'supplier', step: 'entry', reenter: true, lockedEmail: 'kai.lin@dvgo.travel' });
+    } else if (route === 'guest') {
+      DVAuth.open({ ...baseOpts, mode: 'guest', scene: params.get('scene') || 'book', step: 'entry' });
+    } else if (route === 'otp') {
+      const otpTarget = state === 'smsfail'
+        ? { targetPhone: '13812345678', dial: '+86' }
+        : { targetEmail: 'kai.lin@dvgo.travel' };
+      DVAuth.open({
+        ...baseOpts,
+        step: 'otp',
+        ...otpTarget,
+        state,
+        smsFail: state === 'smsfail',
+        autoCooldown: true
+      });
+    } else if (route === 'pwd') {
+      DVAuth.open({
+        ...baseOpts,
+        step: 'pwd',
+        targetEmail: 'kai.lin@dvgo.travel',
+        err: params.get('err') === '1',
+        lock: state === 'lock'
+      });
+    } else if (route === 'forgot') {
+      DVAuth.open({
+        ...baseOpts,
+        step: 'forgot',
+        targetEmail: 'kai.lin@dvgo.travel',
+        timeout: state === 'timeout'
+      });
+    } else if (route === 'link') {
+      DVAuth.open({
+        ...baseOpts,
+        step: 'link',
+        linkCtx: { provider: 'Facebook', emailVerified: params.get('unver') !== '1', maskedEmail: 'k***n@dvgo.travel' }
+      });
+    } else if (route === 'captcha') {
+      DVAuth.open({ ...baseOpts, step: 'captcha', timeout: state === 'timeout' });
+    } else if (route === 'sso-email') {
+      DVAuth.open({ ...baseOpts, step: 'sso-email' });
+    } else if (route === 'blocked') {
+      DVAuth.open({ ...baseOpts, step: 'blocked' });
+    } else {
+      const phoneMode = params.get('phone') || '';
+      const prefill = phoneMode === 'unsup' ? '+39 3401234567' : (phoneMode === '1' ? '13812345678' : '');
+      DVAuth.open({
+        ...baseOpts,
+        mode: modeParam === 'expired' ? 'expired' : 'normal',
+        step: 'entry',
+        notice,
+        prefill,
+        openCC: params.get('cc') === 'open'
+      });
+    }
+  }
+
+  $('#m-open-auth')?.addEventListener('click', () => DVAuth && DVAuth.open({ mode: 'normal', onSuccess: handleSuccess }));
+  document.querySelectorAll('[data-open-auth]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    if (window.DVAuth) DVAuth.open({ mode: 'normal', opener: a, onSuccess: handleSuccess });
+  }));
+  $('#auth-sec-signout')?.addEventListener('click', () => {
+    if (window.DVStore) DVStore.signOut();
+    location.href = 'home.html';
+  });
+
+  function localizeCheckoutMock() {
+    if (!window.DVLang || DVLang.lang === 'en') return;
+    const isZh = DVLang.lang === 'zh';
+    const isHant = DVLang.lang === 'zh-Hant';
+    if (!isZh && !isHant) return;
+    const map = isZh ? {
+      'co-note-txt': '价格已更新为最新实时报价，已为你保留联系信息',
+      'co-hotel': '景德镇陶溪川酒店（示意）',
+      'co-dates': '2027 年 1 月 15 日 – 1 月 17 日 · 2 晚 · 2 位成人',
+      'co-guest': '入住人与联系信息',
+      'co-guest-val': '林凯（示意）· g***t@example.com',
+      'co-sum': '费用明细',
+      'co-nights': '2 晚房费含税',
+      'co-fee': '平台服务费',
+      'co-free': '免费',
+      'co-total': '应付总额'
+    } : {
+      'co-note-txt': '價格已更新為最新即時報價，已為你保留聯絡資訊',
+      'co-hotel': '景德鎮陶溪川酒店（示意）',
+      'co-dates': '2027 年 1 月 15 日 – 1 月 17 日 · 2 晚 · 2 位成人',
+      'co-guest': '入住人與聯絡資訊',
+      'co-guest-val': '林凱（示意）· g***t@example.com',
+      'co-sum': '費用明細',
+      'co-nights': '2 晚房費含稅',
+      'co-fee': '平台服務費',
+      'co-free': '免費',
+      'co-total': '應付總額'
+    };
+    Object.entries(map).forEach(([id, txt]) => { const el = document.getElementById(id); if (el) el.textContent = txt; });
+  }
+
+  window.addEventListener('hashchange', renderRoute);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { localizeCheckoutMock(); renderRoute(); });
+  else { localizeCheckoutMock(); renderRoute(); }
+})();
+</script>
+</body>
+</html>

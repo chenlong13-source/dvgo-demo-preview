@@ -1,0 +1,261 @@
+/* 对话加行程页自己的样式：状态、异常、手机排法。风格按 STYLE.md；变量、按钮和输入框状态、弹层、菜单、轻提示、骨架底色都在 base.css，这里不重复。
+   约定：悬浮层才有阴影；控件不加阴影；文字只用不带色相的灰和白；状态色只给图标、浅底、边框。 */
+body{display:flex;flex-direction:column}
+.app{flex:1;height:auto;min-height:0}
+.mtop{display:none}
+#s-top h1:focus{outline:0;box-shadow:none}
+
+/* ───────── 控件状态在 base.css；这里只留本页特有的 ───────── */
+.seg button.is-flash{animation:flash 2.4s var(--ease-std)}
+.inwrap{position:relative;display:inline-flex}.inwrap .spin{position:absolute;right:14px;top:12px;color:var(--ink-3)}
+
+/* ───────── 出发城市确认卡 ───────── */
+.confirm{transition:opacity .2s var(--ease-std)}
+.confirm.is-leaving{opacity:0}
+.combo{position:relative}
+.combo-list{position:absolute;z-index:var(--z-bar,10);left:0;top:46px;width:220px;padding:6px;border-radius:var(--r-menu,16px);background:var(--bg);box-shadow:var(--sh-float);animation:drop var(--dur-25,200ms) var(--ease-out)}
+.combo-list li[data-city]{display:flex;align-items:center;height:40px;padding:0 12px;border-radius:var(--r-s,12px);font-size:14px;cursor:pointer}
+.combo-list li[data-city]:hover,.combo-list li.is-cur{background:var(--fill)}
+.combo-list .cap{padding:6px 12px 4px;font-size:13px;line-height:18px;color:var(--ink-3)}
+.confirm .field-err{grid-column:2 / -1;margin-top:-4px;color:var(--ink-2)}
+
+/* ───────── 行程条目的补充形态 ───────── */
+/* 交通条目：没有照片，用同尺寸的浅灰图标块，和其他条目等高 */
+.stop .ph--ic{display:grid;place-items:center;color:var(--ink-2)}
+/* 能点进详情的条目和卡片：标题是链接，点击区铺满整张卡 */
+.golink::after{content:"";position:absolute;inset:0;border-radius:18px}.card .golink::after{border-radius:20px}
+.card .golink{display:block}
+.golink:focus-visible{box-shadow:none}.golink:focus-visible::after{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.card:has(.golink){position:relative}
+.stop:has(.golink):hover,.card:has(.golink):hover{background:var(--fill)}
+.stop .end .btn,.card-foot .btn{z-index:1}
+.tag--upd.is-still{animation:none}
+.stop .note{display:flex;align-items:flex-start;gap:6px;margin-top:4px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.stop .note svg{width:16px;height:16px;margin-top:2px;color:var(--danger)}
+.stop .struck{text-decoration:line-through;color:var(--ink-3)}
+.stop.is-gone .ph img{filter:grayscale(1);opacity:.6}
+.bar i:nth-child(5),.rows li:nth-child(5) i{background:var(--line)}
+.rows li.is-flash b{animation:bump .6s var(--spring)}
+
+/* ───────── 骨架：形状照真实内容，轻轻呼吸，不扫光 ───────── */
+.sk{display:none}
+[data-loading]>.sk{display:block}
+[data-loading]>:not(.sk){display:none!important}
+.sk-hero .t{width:320px;max-width:70%;height:38px;margin:4px 0;border-radius:var(--r-s,12px)}
+.sk-hero .s{width:400px;max-width:100%;height:40px;margin-top:16px;border-radius:999px;background:var(--bg)}
+.sk-hero .l1{width:92%;max-width:640px;height:14px;margin-top:30px}
+.sk-hero .l2{width:48%;height:14px;margin-top:12px}
+.sk-hero .l3{width:34%;height:12px;margin-top:16px}
+.sk-strip{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:8px;height:clamp(260px,26vw,340px);margin-top:38px;border-radius:20px;overflow:hidden}
+.sk-strip .sk-b{border-radius:0}.sk-strip .sk-b:first-child{grid-row:1 / 3}
+.sk-days{width:270px;height:44px;border-radius:999px;background:var(--bg)}
+.sk-sum{width:260px;max-width:70%;height:14px;margin:28px 0 16px}
+.sk-stops{display:grid;gap:32px}
+.sk-stop{display:grid;grid-template-columns:96px minmax(0,1fr) 60px;gap:16px;align-items:center;padding:8px 18px 8px 8px;border-radius:18px}
+.sk-stop .p{width:96px;height:72px;border-radius:12px}
+.sk-stop .a{width:56%;height:14px}.sk-stop .b{width:34%;height:12px;margin-top:10px}.sk-stop .c{height:14px}
+.sk-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sk-cardi{padding:8px 8px 14px;border-radius:20px}
+.sk-cardi .p{height:0;padding-top:56.25%;border-radius:14px}
+.sk-cardi .a{width:70%;height:14px;margin:16px 8px 0}.sk-cardi .b{width:46%;height:12px;margin:10px 8px 0}
+.sk-cardi .f{display:flex;justify-content:space-between;align-items:center;margin:14px 8px 0}
+.sk-cardi .f .c{width:52px;height:14px}.sk-cardi .f .d{width:92px;height:32px;border-radius:999px}
+.sk-sups{display:grid;gap:10px}
+.sk-sup{display:grid;grid-template-columns:44px minmax(0,1fr) 140px;gap:16px;align-items:center;padding:20px;border-radius:18px}
+.sk-sup .o{width:44px;height:44px;border-radius:50%;align-self:start}
+.sk-sup .a{width:40%;height:16px}.sk-sup .b{width:66%;height:12px;margin-top:10px}.sk-sup .c{width:86%;height:14px;margin-top:16px}.sk-sup .e{width:52%;height:12px;margin-top:12px}
+.sk-sup .d{height:40px;border-radius:999px}
+.sk-budget{padding:20px 22px;border-radius:16px}
+.sk-budget .a{width:180px;height:26px;margin:4px 0}.sk-budget .b{width:240px;max-width:80%;height:12px;margin-top:10px}.sk-budget .c{height:6px;margin:20px 0 14px;border-radius:var(--r-xs,6px)}
+.sk-budget .r{display:flex;justify-content:space-between;align-items:center;height:44px}.sk-budget .r .sk-b:first-child{width:38%;height:12px}.sk-budget .r .sk-b:last-child{width:56px;height:12px}
+.fadein{animation:fadein .3s var(--ease-out) both}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}}
+/* 还没有行程（生成被停下） */
+.trip-empty{display:none;place-content:center;justify-items:center;gap:6px;height:100%;padding:32px;text-align:center}
+.trip-empty svg{width:40px;height:40px;fill:var(--line-2);margin-bottom:10px}
+.trip-empty b{font-size:17px}
+.trip.is-empty .trip-empty{display:grid}
+.trip.is-empty .tabs sup{display:none}
+.trip.is-empty .scroll>.wrap,.trip.is-empty .bottom{display:none}
+
+/* ───────── 就地出错：推荐产品没加载出来 ───────── */
+.inline-err{display:none}
+[data-state=error]>.inline-err{display:flex}
+[data-state=error]>.cards,[data-state=error] .sec-head .u,[data-state=error] .sec-head .sub{display:none}
+
+/* ───────── 对话里的补充 ───────── */
+.fb-why{display:grid;gap:10px;margin-top:-4px;animation:drop .2s var(--ease-out)}
+.fb-why p,.fb-thanks{font-size:14px;line-height:20px;color:var(--ink-3)}
+.qcard.is-flash{animation:flash 2.4s var(--ease-std)}
+.qcard{max-width:440px;padding:6px 16px 12px;border-radius:18px;background:var(--bg);box-shadow:var(--sh)}
+.qcard-h{display:flex;align-items:center;gap:10px;height:44px;font-size:15px}
+.qcard-h svg{color:var(--ink-3)}
+.qcard li{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:22px}
+.qcard li span.av{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--fill);font-size:12px;font-weight:600;color:var(--ink-2)}
+.qcard li small{display:flex;align-items:center;gap:6px;font-size:14px;line-height:20px;color:var(--ink-3)}
+.qcard li small svg{width:14px;height:14px}
+.qcard-f{padding-top:10px;border-top:1px solid var(--line);font-size:13px;line-height:18px;color:var(--ink-3)}
+.btn--added:disabled{background:none;color:var(--ink-2);cursor:default}
+
+/* ───────── 底部条的各状态 ───────── */
+.bottom{z-index:var(--z-bar,10)}
+.bottom .acts{display:flex;align-items:center;justify-content:flex-end;gap:10px 14px}
+.bottom .p b{white-space:nowrap}
+.bottom .p .xn{display:none}
+.bottom.is-sent .sub{white-space:nowrap}
+.bottom .p b.is-struck{text-decoration:line-through;color:var(--ink-3);font-weight:400}
+.bottom.is-building .p>span{display:none}
+.bottom.is-building .sub{display:flex;align-items:center;gap:10px;font-size:16px;line-height:26px;color:var(--ink-2)}
+.budget .total.is-struck{text-decoration:line-through;color:var(--ink-3);font-weight:400}
+
+/* ───────── 就地小面板里的内容（弹层、菜单、轻提示的样子在 base.css） ───────── */
+/* 人数步进器 */
+.stepper-row{display:flex;align-items:center;justify-content:space-between;gap:32px;min-width:256px;margin-top:10px}
+.stepper-row p{font-size:16px;line-height:22px}.stepper-row p span{display:block;font-size:14px;line-height:20px;color:var(--ink-3)}
+.pax-note{margin-top:8px;max-width:320px}
+/* 询价弹层（复选框统一复用 base.css .chk Vuesax tick-square，严禁另写 .box） */
+.pick-list{display:grid;gap:8px;margin-top:18px}
+.pickrow{display:grid;grid-template-columns:20px 36px minmax(0,1fr);align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);cursor:pointer;transition:background-color .15s,border-color .15s}
+.pickrow:hover{background:var(--fill)}
+.pickrow.is-on{background:var(--brand-soft);border-color:var(--brand)}
+.pickrow .chk{margin-top:0}
+.pickrow .av{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--bg);font-size:13px;font-weight:600;color:var(--ink-2)}
+.pickrow:not(.is-on) .av{background:var(--fill)}
+.pickrow b{display:flex;align-items:center;flex-wrap:wrap;font-size:16px;line-height:22px}
+.pickrow small{display:block;font-size:14px;line-height:20px;color:var(--ink-3)}
+.q-note{margin-top:16px}
+.layer .btn--block{margin-top:18px}
+.done-view{display:grid;justify-items:center;text-align:center;padding-top:8px}
+.done-view h3{padding:0;margin-top:16px}
+.done-view p{margin-top:8px;max-width:360px}
+.done-view .sub{margin-top:6px}
+.cheer{width:56px;height:56px;border-radius:50%;background:var(--brand-soft)}
+.cheer path{fill:none;stroke:var(--ok);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:draw .6s var(--ease-out) .1s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+/* 登录弹层、改名 */
+.field{display:grid;gap:6px;margin-top:18px}
+.field label{font-size:14px;line-height:20px;font-weight:600}
+.or{display:flex;align-items:center;gap:12px;margin:18px 0 0;font-size:13px;line-height:18px;color:var(--ink-3)}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.or+.btn--block{margin-top:14px}.or+.btn--block+.btn--block{margin-top:8px}
+/* 轻提示：在行程面板底部居中（横向位置由 js 按面板量），悬浮价格条上方 */
+.toasts{bottom:124px}
+
+/* ───────── 断网横幅、已删除 ───────── */
+/* 断网提示：桌面在行程面板顶部一条白底卡片，手机在页头下面一条浅灰底；一个小图标加一句话，不用深色大块 */
+.banner{flex:none;display:flex;align-items:center;gap:10px;min-height:44px;margin:12px 20px 0;padding:6px 16px;border-radius:14px;background:var(--bg);box-shadow:var(--sh);font-size:14px;line-height:20px}
+.banner>svg{color:var(--warn)}
+.banner>span{flex:1;min-width:0}
+.banner .u{flex:none;white-space:nowrap}
+.trip:has(>.banner:not([hidden])){grid-template-rows:auto auto minmax(0,1fr)}
+.gone{position:fixed;inset:0;z-index:42;display:grid;place-content:center;justify-items:center;gap:8px;padding:32px;background:var(--bg);text-align:center}
+.gone b{font-size:22px;line-height:28px;letter-spacing:-.012em}
+.gone .btn{margin-top:16px}
+
+/* ───────── 状态对照条（仅设计稿用） ───────── */
+.statebar{flex:none;max-height:56vh;overflow:auto;padding:12px 12px 14px;background:var(--fill)}
+.statebar>p{margin-bottom:10px;font-size:13px;line-height:18px;color:var(--ink-3)}
+.statebar-in{display:flex;flex-wrap:wrap;gap:8px 4px;align-items:flex-start}
+.sb-group{padding:6px 12px 8px;border-radius:18px}
+.sb-group--white{background:var(--bg);box-shadow:var(--sh)}
+.sb-grid{display:grid;align-items:center;gap:0 10px}
+.sb-grid>*{justify-self:start}
+.sb-grid .h{height:30px;display:flex;align-items:center;font-size:13px;color:var(--ink-3)}
+.sb-grid .r{font-size:13px;color:var(--ink-3);min-width:54px}
+.sb-grid .c{display:flex;align-items:center;height:56px}
+.statebar .input{display:flex;align-items:center;width:124px;padding:0 14px;font-size:14px}
+.statebar .seg{margin-top:0}
+.statebar .composer-send{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--brand);color:var(--ink)}
+.statebar .composer-send.is-hover{background:#3A3A3A}.statebar .composer-send.is-active{transform:scale(.94)}
+.statebar .composer-send.is-disabled{background:var(--fill-2);color:var(--off)}
+
+/* 面板按自己的宽度变，不按窗口 */
+.trip{container:trip / inline-size}
+.tabs-nav{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:24px;height:100%;margin-left:-4px;padding-left:4px;overflow-x:auto;scrollbar-width:none}
+.tabs-nav::-webkit-scrollbar{display:none}
+.tabs-nav.has-more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+.tabs-nav.has-more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 20px);mask-image:linear-gradient(90deg,transparent,#000 20px)}
+.tabs-nav.has-more-l.has-more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 20px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 20px,#000 calc(100% - 24px),transparent)}
+.tab{flex:none;white-space:nowrap}
+.tabs-acts{flex:none;background:none}
+@container trip (max-width:700px){
+ .tabs{padding:0 20px;gap:16px}
+ .tabs-nav{gap:20px}
+ .wrap{padding-left:20px;padding-right:20px}
+ .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
+ .seg button{flex:none;padding:0 12px}
+ .confirm{grid-template-columns:auto minmax(0,1fr)}
+ .confirm-form{grid-column:1 / -1}.confirm-form .combo{flex:1}.confirm-form .input{width:100%}
+ .confirm .field-err{grid-column:1 / -1}
+ .cards,.sk-cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -20px;padding:2px 20px 6px}
+ .cards::-webkit-scrollbar{display:none}
+ .card,.sk-cardi{flex:none;width:232px;scroll-snap-align:start}
+ .sup,.sk-sup{grid-template-columns:44px minmax(0,1fr)}
+ .sup h4{flex-wrap:wrap;gap:0 10px}.sup .pick{margin-left:0;white-space:nowrap}
+ .sup-side{grid-column:2;justify-items:start}
+ .sk-sup .d{grid-column:2;width:140px}
+ .sec-head{flex-wrap:wrap}
+ .sec-head:has(.u) .sub{order:3;flex:1 0 100%}
+ .bottom{left:12px;right:12px;bottom:12px;gap:14px;padding:12px 12px 12px 18px}
+ .bottom .acts{flex-direction:column-reverse;align-items:flex-end;gap:4px}
+ .bottom.has-two .acts{flex-direction:row;flex-wrap:wrap-reverse}
+ .bottom .p .x{display:none}.bottom .p .xn{display:inline}
+}
+@container trip (max-width:520px){
+ .stop{align-items:start}
+ .stop{grid-template-columns:96px minmax(0,1fr);row-gap:6px}
+ .stop .ph{grid-row:1 / 3}
+ .stop .end{grid-column:2;flex-wrap:wrap;gap:8px 12px}
+ .stop .end:empty{display:none}
+ .stop .time{flex-wrap:wrap}
+ .sk-stop{grid-template-columns:96px minmax(0,1fr)}.sk-stop .c{display:none}
+ .leg{height:auto;min-height:32px;padding-top:6px;padding-bottom:6px;line-height:18px}
+ .sup{padding:16px}
+ .bottom.has-two{flex-wrap:wrap}.bottom.has-two .acts{width:100%}.bottom.has-two .acts .btn{flex:1}
+}
+
+/* ───────── 手机排法（1024 以下）：顶部 Chat / Trip 切换，一次只看一栏 ───────── */
+@media (max-width:1023px){
+ body{height:100dvh}
+ .app{display:flex;flex-direction:column}
+ .tabs-acts{display:none}
+ .mtop{display:block;flex:none;padding:6px 8px 10px;background:var(--bg)}
+ .mtop-row{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;height:48px}
+ .mtop-row h2{font-size:16px;line-height:22px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body[data-view=trip] .chat,body[data-view=chat] .trip{display:none}
+ .chat,.trip{flex:1;min-height:0}
+ .trip{margin:0;border-radius:0}
+ .tabs{height:52px;padding:0 16px;gap:16px}
+ .tabs-nav{gap:20px}
+ .tab{height:52px}.tab.is-on::after{bottom:8px}
+ .wrap{padding:0 16px 128px}
+ .hero{padding-top:12px}
+ .sec{padding-top:36px}
+ .strip{height:240px}
+ .bottom,.bottom.has-two{left:0;right:0;bottom:0;max-width:none;border-radius:22px 22px 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+ .bottom .btn--l{padding:0 20px}
+ .bottom .was{display:block;margin-left:0}
+ .cards{margin:0 -16px;padding:2px 16px 6px}
+ /* 尺寸换手机档：48 / 44 / 40；矮于 44 的把点击区撑到 44 */
+ .confirm-form .go{height:44px}
+ .combo-list{top:50px}.combo-list li[data-city]{height:44px}
+ .toasts{bottom:104px}
+ .banner{margin:0 16px 8px;background:var(--fill);box-shadow:none}
+ .stepper-row{min-width:0}
+ .statebar{max-height:40vh}
+}
+@media (max-width:359px){
+ .bottom{gap:10px}.bottom .btn--l{padding:0 16px}
+ .bottom.is-sent{display:grid;gap:10px}.bottom.is-sent .acts{display:grid}.bottom.is-sent .acts .btn{width:100%}
+}
+@media (max-width:600px){
+ .hero-lead{font-size:16px}
+ .sk-hero .t{height:28px}
+ .tripcard{grid-template-columns:72px 1fr auto;gap:12px}.tripcard .ph{width:72px;height:54px}
+}
+@media (prefers-reduced-motion:reduce){
+ .cheer path{animation:none!important;stroke-dashoffset:0}
+}
+
+/* 已在行程里的推荐卡：In your trip 可以点开一个小菜单 */
+button.btn--added{padding-right:10px}button.btn--added:hover,button.btn--added[aria-expanded=true]{background:var(--fill)}

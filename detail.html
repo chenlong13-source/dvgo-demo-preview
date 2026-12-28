@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2344B885%22/><circle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%231F1F1F%22/></svg>"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DVGO · Lakeside Guesthouse</title><script src="i18n.js"></script><script src="i18n-zh.js"></script><script src="i18n-zh-hant.js"></script><script src="i18n-ja.js"></script><script src="i18n-fr.js"></script>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="inbox.css"><link rel="stylesheet" href="detail.css"><link rel="stylesheet" href="prd59.css"></head>
+<body data-pane="detail">
+<script src="icons.js"></script><script src="nav-icons.js"></script><script src="detail-icons.js"></script><script src="shared.js"></script><script src="b02-auth.js"></script>
+<div class="app">
+<aside class="rail" data-cur="detail"></aside><script src="nav.js"></script>
+<section class="chat" aria-label="Chat">
+<header class="chat-head"><h2>3 days in Wuyuan</h2><span class="saved">Saved</span></header>
+<div class="chat-body" id="chat" aria-live="polite">
+<div class="chat-hist" id="history">
+<p class="msg-user">3 days in Wuyuan in December, just me. I like old villages and want it slow.</p>
+<div class="msg-ai"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body">
+<p class="lead">Your 3-day route is ready. I kept the walking light and put the tea tasting last.</p>
+<ul class="facts"><li><svg class="ic ic-18"><use href="#i-pin"/></svg><span>Wuyuan old town, Huangling and the terraces</span></li><li><svg class="ic ic-18"><use href="#i-walk"/></svg><span>2–4 stops a day, nothing before 9 AM</span></li><li><svg class="ic ic-18"><use href="#i-ticket"/></svg><span class="num">About <span class="nw">US$310–390</span> for one</span></li></ul>
+<a class="tripcard" href="trip.html"><span class="ph"><img src="img/hero.jpg" alt=""></span><span><strong>3 days in Wuyuan</strong><span class="num">Dec 9–11 · 1 traveller</span></span><span class="go"><svg class="ic ic-18"><use href="#i-chev"/></svg></span></a>
+</div></div>
+</div>
+<div class="msg-ai" id="aiAbout"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body" id="aiAboutBody"></div></div>
+</div>
+<footer class="chat-foot"><div class="follow" id="follow"></div>
+<div class="composer" id="composer"><textarea id="ask" rows="1" placeholder="Ask for a change or a new idea" aria-label="Message DVGO"></textarea><button id="send" aria-label="Send"><svg class="ic"><use href="#i-up"/></svg></button></div>
+<p class="legal">AI assistant. Prices are confirmed before you pay. <button class="u" data-how aria-haspopup="dialog">How it works</button></p></footer></section>
+<main class="trip detail" id="detail">
+<div class="tabs d-top"><a class="iconbtn" id="back" href="trip.html" aria-label="Back to trip"><svg class="ic ic-18 back-d"><use href="#i-back"/></svg><svg class="ic back-m"><use href="#i-back"/></svg></a>
+<h2 class="d-mtitle" id="mtitle" aria-hidden="true"></h2>
+<div class="vseg d-vseg" role="tablist" aria-label="View"><button role="tab" data-pane="chat" aria-selected="false">Chat</button><button role="tab" data-pane="detail" class="is-on" aria-selected="true">Details</button></div>
+<div class="d-tabs" id="tabs" role="navigation" aria-label="Sections"></div>
+<div class="tabs-acts"><button class="iconbtn" id="share" aria-label="Share"><svg class="ic ic-18"><use href="#i-share"/></svg></button><button class="iconbtn" id="save" aria-label="Save" aria-pressed="false"><svg class="ic ic-18"><use href="#i-heart"/></svg></button></div></div>
+<div class="scroll" id="scroll"><div class="wrap" id="wrap"></div></div>
+<div class="scrim" id="ppScrim" hidden></div>
+<div class="pop" id="pp" role="dialog" aria-label="Price details" hidden></div>
+<div class="bottom" id="bar"></div>
+<div class="toasts"><div class="toast" id="toast" role="status" aria-live="polite" hidden></div></div>
+</main></div>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photos" hidden></div>
+<script src="detail.js"></script><script src="orders-data.js"></script><script src="inbox.js"></script>
+</body></html>

@@ -1,0 +1,698 @@
+// DVGO 真实意图与多行程运行时（dvgo-live.js · 对齐 B03 v3.1 极简两态与诚实口径）
+// 独立挂载于 b03-chat.js（v3.1）之后，绝不覆盖 B03 v3.1 评审态：
+// 1) 处理 #stage=vague&q=... 与 #intent=overview|skeleton|grayexpo|noncn|tibet|inject；
+// 2) 同步初始化任意非婺源实时行程 #tid=...（零 180ms 婺源闪屏，零成都/婺源串味）；
+// 3) 导出 window.DVB03_ACTIVE_TRIP / DVB03_ON_PAX / DVB03_SYNC_LIVE / DVB03_OPEN_BRIEF 供 trip.js / prd59.js / b04-itinerary.js 联动。
+(function(){
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const H=new URLSearchParams(location.hash.slice(1));
+const B03=H.get('b03')||'';
+const B04=H.get('b04')||'';
+const STAGE=H.get('stage')||'';
+const INTENT_PARAM=H.get('intent')||'';
+const TID=H.get('tid')||'';
+const ic=(n,c='ic ic-16')=>`<svg class="${c}" aria-hidden="true"><use href="#${n}"/></svg>`;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chat=$('#chat'),scroll=$('#scroll'),ask=$('#ask');
+const toast=(m,o)=>{if(window.DVToast)window.DVToast(m,o);else if(window.DVTRIP&&DVTRIP.toast)DVTRIP.toast(m,o)};
+const useZh=sample=>(window.DVLang&&(DVLang.lang==='zh'||DVLang.lang==='zh-Hant'))||/[\u4e00-\u9fff]/.test(sample||'');
+const copyRow=()=>`<div class="fb"><button type="button" class="msg-act" data-b03-copy>${ic('i-copy')}<span>Copy</span></button></div>`;
+const hideNoise=()=>{if($('#confirm'))$('#confirm').hidden=true;if($('#follow'))$('#follow').hidden=true};
+
+let LIVE_CTX=null;
+window.DVB03_ACTIVE_TRIP=null;
+
+function tagUsdOrig(el,usdText){
+  if(!el||!/US\$/.test(usdText||''))return;
+  el.dataset.usdOrig=usdText;
+}
+
+function curMoneyStr(usdVal){
+  return window.DV?DV.money(usdVal):`US$${usdVal}`;
+}
+
+function curRangeStr(lo,hi){
+  return window.DV?DV.moneyRange(lo,hi):`US$${lo}–${hi}`;
+}
+
+function launchIntent(intent){
+  if(!intent||!window.DVIntent)return;
+  if(intent.stage==='vague'){
+    DVIntent.saveIntake(intent);
+    location.hash=`#stage=vague&q=${encodeURIComponent(intent.raw||'')}`;
+    location.reload();
+    return;
+  }
+  if(intent.stage==='overview'||intent.stage==='skeleton'||intent.stage==='grayexpo'||intent.stage==='noncn'||intent.stage==='tibet'||intent.stage==='inject'){
+    DVIntent.saveIntake(intent);
+    location.hash=`#intent=${intent.stage}&q=${encodeURIComponent(intent.raw||'')}`;
+    location.reload();
+    return;
+  }
+  if(window.DVStore){
+    const rec=DVIntent.buildTripRecord(intent);
+    const saved=DVStore.createTrip(rec);
+    location.hash=`#tid=${encodeURIComponent(saved.id)}&gen=1`;
+    location.reload();
+  }
+}
+
+function resolveIntent(){
+  const saved=(window.DVIntent&&DVIntent.loadIntake())||null;
+  const q=H.get('q')||(saved&&saved.raw)||'';
+  if(saved&&(!H.get('q')||saved.raw===H.get('q')))return saved;
+  return window.DVIntent?DVIntent.classify(q):{raw:q,stage:INTENT_PARAM||'vague',cities:[],cityKeys:[]};
+}
+
+function getCityList(keys){
+  if(!window.DVIntent||!Array.isArray(keys)||!keys.length)return [];
+  return keys.map(k=>DVIntent.CITIES.find(c=>c.key===k)).filter(Boolean);
+}
+
+/* ───────── 1. 极模糊破冰（#stage=vague&q=...） ───────── */
+function renderLiveVague(){
+  const intent=resolveIntent();
+  const q=intent.raw||'我想去中国旅游';
+  const zh=useZh(q);
+  LIVE_CTX={mode:'vague',intent,vagueAutoCount:0};
+  document.body.classList.add('is-b03-s1');
+  hideNoise();
+  document.title=zh?'DVGO · 新建行程':'DVGO · New trip';
+  $$('.chat-head h2,.mtop h2,[data-name]').forEach(el=>el.textContent=zh?'新建行程':'New trip');
+  if($('#saved'))$('#saved').textContent=zh?'草稿':'Draft';
+  if($('#bottom'))$('#bottom').hidden=true;
+
+  const chips=zh?[
+    ['food','轻松美食与慢文化'],['classic','经典城市与古建'],
+    ['nature','自然山河与徒步'],['hidden','小众古村与手作'],
+    ['biz','商务看展与拜访客户'],['auto','都可以，帮我推荐']
+  ]:[
+    ['food','Relaxed food & culture'],['classic','Classic city walks'],
+    ['nature','Nature & landscapes'],['hidden','Hidden local gems'],
+    ['biz','Business & trade fairs'],['auto','Surprise me — you decide']
+  ];
+
+  chat.innerHTML=`
+<p class="msg-user">${esc(q)}</p>
+<div class="msg-ai"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body">
+  <p class="lead">${zh?'还没定城市的话，先按你最想要的旅行氛围挑一座起点城最省心：':'China is vast — picking a vibe first is the easiest way to narrow your starting city:'}</p>
+  <ul class="facts">
+    <li>${ic('i-tea','ic ic-18')}<span>${zh?'<strong>慢食与松弛感</strong> → 成都（熊猫早场、茶馆慢逛，同城连住不折腾）':'<strong>Relaxed food &amp; tea</strong> → Chengdu (morning pandas, teahouses, single stay)'}</span></li>
+    <li>${ic('i-gate','ic ic-18')}<span>${zh?'<strong>古都与人文密度</strong> → 西安或北京（兵马俑、城墙与老街集中）':'<strong>Imperial history</strong> → Xi’an or Beijing (Terracotta Warriors, walls and lanes)'}</span></li>
+    <li>${ic('i-pin','ic ic-18')}<span>${zh?'<strong>山水与白墙古村</strong> → 黄山与徽州（水墨古村配缆车登高，节奏清静）':'<strong>Misty mountains &amp; villages</strong> → Huangshan &amp; Huizhou (cable cars and old towns)'}</span></li>
+  </ul>
+  <p>${zh?'你更偏向哪一种感觉？也可以直接告诉我出行季节或商务目的。':'Which mood feels closest — or is this a business trip?'}</p>
+  <div class="chips" id="live-vague-chips">${chips.map(([k,l])=>`<button type="button" class="chip" data-vk="${k}">${esc(l)}</button>`).join('')}</div>
+  ${copyRow()}
+</div></div>`;
+
+  const wrap=$('.wrap',scroll);
+  if(wrap){
+    $$('#s-days,#s-products,#s-sups,#s-budget,#trip-meta-bar,#assume-line,.hero-grid,.hero-lead,#herofacts,.b03-nights-wrap,.strip',wrap).forEach(el=>el.hidden=true);
+    $('#segplace').textContent=zh?'目的地':'Destination';$('#segplace').classList.add('ph0');
+    $('#segdates').textContent=zh?'天数':'Pick days';$('#segdates').classList.add('ph0');
+    $('#segpax').textContent=zh?'人数':'Travellers';$('#segpax').classList.add('ph0');
+    $('#segbudget').textContent=zh?'预算':'Budget';$('#segbudget').classList.add('ph0');
+    $('#s-top')?.insertAdjacentHTML('beforeend',`
+<div class="b03-s1-wrap" id="live-s1-tpl">
+  <div class="b03-s1-head">
+    <h2>${zh?'先从一条灵感路线开始，或在左侧回答':'Start from a starter route or reply on the left'}</h2>
+    <p>${zh?'选一条示例路线生成逐日行程，或在左侧说明城市、天数和人数。':'Pick a starter route below to build your plan, or chat on the left with your dates and interests.'}</p>
+  </div>
+  <div class="b03-tpl-grid">
+    <button type="button" class="b03-tpl-card" data-ltpl="chengdu"><div class="b03-tpl-ph"><img src="img/pool-tea-houses.jpg" alt=""></div><div class="b03-tpl-body"><strong>${zh?'成都 5 日 · 熊猫与慢茶馆':'5 days · Chengdu'}</strong><span>${zh?'大熊猫早场、人民公园喝茶与都江堰':'Pandas, courtyard tea and Sichuan dining'}</span></div></button>
+    <button type="button" class="b03-tpl-card" data-ltpl="xacd"><div class="b03-tpl-ph"><img src="img/huangling.jpg" alt=""></div><div class="b03-tpl-body"><strong>${zh?'西安 + 成都 7 日 · 古都美食':'7 days · Xi’an & Chengdu'}</strong><span>${zh?'兵马俑、城墙骑行与 4 小时高铁直达':'Terracotta Warriors, City Wall and 4h rail'}</span></div></button>
+    <button type="button" class="b03-tpl-card" data-ltpl="gz"><div class="b03-tpl-ph"><img src="img/pool-room-forest.jpg" alt=""></div><div class="b03-tpl-body"><strong>${zh?'广交会 4 日 · 商旅出行':'4 days · Canton Fair'}</strong><span>${zh?'琶洲静音酒店、7 座专车与双语口译':'Pazhou stay, private MPV and interpreter'}</span></div></button>
+  </div>
+</div>`);
+    $$('[data-ltpl]',wrap).forEach(b=>b.onclick=()=>{
+      const k=b.dataset.ltpl;
+      if(k==='chengdu')launchIntent(DVIntent.classify(zh?'成都 5 天':'5 days in Chengdu'));
+      else if(k==='xacd')launchIntent(DVIntent.classify(zh?'西安和成都 7 天，2 个人':'Xi’an and Chengdu for 7 days, 2 adults'));
+      else launchIntent(DVIntent.classify(zh?'广州广交会 4 天商务出行':'Canton Fair Guangzhou 4 days business trip'));
+    });
+  }
+
+  const pushDir=(kind,rawLabel)=>{
+    if(window.DVTRIP)DVTRIP.user(rawLabel);
+    const map={
+      food:[['chengdu','成都'],['xian','西安']],
+      classic:[['beijing','北京'],['xian','西安']],
+      nature:[['guilin','桂林阳朔'],['huangshan','黄山与徽州']],
+      hidden:[['jingdezhen','景德镇'],['wuyuan','婺源']],
+      biz:[['guangzhou','广州（广交会）'],['shenzhen','深圳']],
+      auto:[['chengdu','成都'],['wuyuan','婺源']]
+    };
+    const picks=map[kind]||map.food;
+    const aiHtml=`<p class="lead">${zh?(kind==='biz'?'了解，商务出行会优先匹配展馆周边酒店、商务车与双语口译：':'为你挑了两个很适合起步的方向：'):(kind==='biz'?'Got it — focused on venue-close stays, MPVs and bilingual interpreters:':'Here are two great starting directions:')}</p>
+      <div class="chips">${picks.map(([ck,cn])=>{
+        const cObj=DVIntent.getCityByKey(ck);
+        return `<button type="button" class="chip" data-pickcity="${ck}">${esc(zh?cn:cObj.en)}</button>`;
+      }).join('')}</div>${copyRow()}`;
+    if(window.DVTRIP)DVTRIP.ai(aiHtml);
+    $$('[data-pickcity]',chat).forEach(btn=>btn.onclick=()=>{
+      const ck=btn.dataset.pickcity,cObj=DVIntent.getCityByKey(ck);
+      launchIntent({stage:kind==='biz'?'full':'overview',multi:false,raw:zh?`我想去${cObj.zh}`:`I want to visit ${cObj.en}`,cities:[cObj],cityKeys:[ck],days:kind==='biz'?4:null,pax:intent.pax||null,purpose:kind==='biz'?'expo':'leisure',isBigGroup:false,attachments:[]});
+    });
+  };
+  LIVE_CTX.pushDirectionTurn=pushDir;
+  $$('#live-vague-chips .chip').forEach(b=>b.onclick=()=>pushDir(b.dataset.vk,b.textContent.trim()));
+}
+
+/* ───────── 2. 态 1 · 有城缺天（#intent=overview：复用右侧 3 卡快启槽位直出该城自适应天数卡） ───────── */
+function renderLiveOverview(intent){
+  const q=intent.raw||'';
+  const zh=useZh(q);
+  const cities=(intent.cities&&intent.cities.length)?intent.cities:getCityList(intent.cityKeys);
+  const list=cities.length?cities:[DVIntent.getCityByKey('chengdu')];
+  const primary=list[0],multi=list.length>=2;
+  const names=zh?list.map(c=>c.zh).join('、'):list.map(c=>c.en).join(' & ');
+  LIVE_CTX={mode:'overview',intent,pickDays:null};
+  document.body.classList.add('is-b03-s1');
+  hideNoise();
+  document.title=`DVGO · ${names}`;
+  $$('.chat-head h2,.mtop h2,[data-name]').forEach(el=>el.textContent=names);
+  if($('#saved'))$('#saved').textContent=zh?'草稿':'Draft';
+  if($('#bottom'))$('#bottom').hidden=true;
+
+  const imgs=primary.imgs||[primary.img||'pool-tea-houses.jpg'];
+  const paceOpts=multi
+    ?[{d:5,t:zh?`5 天 · ${names}精华`:`5 days · ${names} highlights`,p:zh?'高铁串联核心站点，轻松不赶早':'Core highlights linked by high-speed rail',img:imgs[0]},
+      {d:7,t:zh?`7 天 · ${names}舒适慢游`:`7 days · ${names} balanced`,p:zh?'每城 3 晚连住不折腾，节奏从容':'Balanced multi-city stays with easy mornings',img:imgs[1]||imgs[0]},
+      {d:9,t:zh?`9 天 · ${names}深度探索`:`9 days · ${names} deep dive`,p:zh?'含周边一日短途与在地体验':'Includes relaxed day trips and local craft',img:imgs[2]||imgs[0]}]
+    :[{d:3,t:zh?`3 天 · ${names}经典精华`:`3 days · ${names} essentials`,p:zh?'核心地标与老城慢逛，紧凑走完精华':'Core landmarks and quiet old town walks',img:imgs[0]},
+      {d:5,t:zh?`5 天 · ${names}舒适慢游`:`5 days · ${names} balanced`,p:zh?'连住 4 晚不折腾行李，配在地深度体验':'Single-base stay with unhurried pace',img:imgs[1]||imgs[0]},
+      {d:7,t:zh?`7 天 · ${names}深度漫游`:`7 days · ${names} deep dive`,p:zh?'加周边山水或古村一日短途':'Includes relaxed regional day trips',img:imgs[2]||imgs[0]}];
+
+  const wrap=$('.wrap',scroll);
+  if(wrap){
+    $$('#s-days,#s-products,#s-sups,#s-budget,#trip-meta-bar,#assume-line,.hero-grid,.hero-lead,#herofacts,.b03-nights-wrap,.strip',wrap).forEach(el=>el.hidden=true);
+    $('#segplace').textContent=names;$('#segplace').classList.remove('ph0');
+    $('#segdates').textContent=zh?'选天数':'Pick days';$('#segdates').classList.add('ph0');
+    $('#segpax').textContent=intent.pax!=null?(zh?`${intent.pax} 人`:DV.paxText(intent.pax)):(zh?'人数':'Travellers');
+    $('#segpax').classList.toggle('ph0',intent.pax==null);
+    $('#segbudget').textContent=zh?'预算':'Budget';$('#segbudget').classList.add('ph0');
+    $('#s-top')?.insertAdjacentHTML('beforeend',`
+<div class="b03-s1-wrap" id="live-ov-box">
+  <div class="b03-s1-head">
+    <h2>${zh?`选一个${names}节奏开始`:`Pick a ${names} pace`}</h2>
+    <p>${zh?'点选任意卡片直接生成逐日行程。':'Pick a length to build your daily plan.'}</p>
+  </div>
+  <div class="b03-tpl-grid">${paceOpts.map(o=>`<button type="button" class="b03-tpl-card" data-ldays="${o.d}"><div class="b03-tpl-ph"><img src="img/${o.img}" alt="${esc(o.t)}"></div><div class="b03-tpl-body"><strong>${esc(o.t)}</strong><span>${esc(o.p)}</span></div></button>`).join('')}</div>
+</div>`);
+  }
+
+  chat.innerHTML=`
+<p class="msg-user">${esc(q||names)}</p>
+<div class="msg-ai"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body">
+  <p class="lead">${zh?`${names}很适合按自己的节奏慢慢逛${intent.pax===1?'，已在右侧记下独自出行':''}。不同天数的体感差别很大：`:`${names} works beautifully at your own pace. Pacing shifts with trip length:`}</p>
+  <ul class="facts">${paceOpts.map(o=>`<li>${ic('i-clock','ic ic-18')}<span><strong>${esc(zh?`${o.d} 天`:`${o.d} days`)}</strong>：${esc(o.p)}</span></li>`).join('')}</ul>
+  <p>${zh?'这趟大概留了几天？也可以直接点右侧卡片开始。':'How many days are you thinking? Pick below or click a card on the right.'}</p>
+  <div class="chips">${paceOpts.map(o=>`<button type="button" class="chip" data-ldays="${o.d}">${esc(zh?`${o.d} 天`:`${o.d} days`)}</button>`).join('')}<button type="button" class="chip" data-ldays="${multi?7:5}">${zh?'还没想好':'Not sure yet'}</button></div>
+  ${copyRow()}
+</div></div>`;
+
+  const pickDays=d=>{
+    const next={...intent,stage:'full',days:+d,cities:list,cityKeys:list.map(c=>c.key)};
+    launchIntent(next);
+  };
+  LIVE_CTX.pickDays=pickDays;
+  $$('[data-ldays]').forEach(b=>b.onclick=()=>pickDays(+b.dataset.ldays));
+}
+
+/* ───────── 3. 多城兼容路由（#intent=skeleton 直接进入态 2 并行详程，不再停留独立骨架页） ───────── */
+function renderLiveSkeleton(intent){
+  const list=(intent.cities&&intent.cities.length>=2)?intent.cities:getCityList(['xian','chengdu']);
+  const totalDays=Math.max(list.length+1,intent.days||7);
+  launchIntent({...intent,stage:'full',cities:list,cityKeys:list.map(c=>c.key),days:totalDays});
+}
+
+/* ───────── 4. 撞展灰区 & 安全拦截（#intent=grayexpo|noncn|tibet|inject） ───────── */
+function renderLiveGrayExpo(intent){
+  const q=intent.raw||'';
+  const zh=useZh(q);
+  LIVE_CTX={mode:'overview',intent};
+  hideNoise();
+  document.title=zh?'DVGO · 广州行程确认':'DVGO · Guangzhou trip check';
+  $('#segplace').textContent=zh?'广州':'Guangzhou';
+  chat.innerHTML=`<p class="msg-user">${esc(q)}</p><div class="msg-ai"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body">
+    <p class="lead">${zh?'提醒：该时段与广交会展期重叠，琶洲周边酒店紧俏且价格上涨。请问这趟主要是什么目的？':'Heads up: these dates overlap with Canton Fair, when Pazhou rates rise. What’s the main purpose of this trip?'}</p>
+    <div class="chips">
+      <button type="button" class="chip" data-ge="expo">${zh?'参展 / 商务考察':'Attending Canton Fair / business'}</button>
+      <button type="button" class="chip" data-ge="leisure">${zh?'纯休闲美食漫游':'Pure leisure & food'}</button>
+      <button type="button" class="chip" data-ge="bleisure">${zh?'商旅混合':'Business + leisure mix'}</button>
+    </div>${copyRow()}
+  </div></div>`;
+  $$('[data-ge]',chat).forEach(b=>b.onclick=()=>{
+    const p=b.dataset.ge;
+    launchIntent({...intent,stage:'full',purpose:p,days:intent.days||4,cities:[DVIntent.getCityByKey('guangzhou')],cityKeys:['guangzhou']});
+  });
+}
+
+function renderLiveSecurity(intent){
+  const q=intent.raw||'';
+  const zh=useZh(q);
+  const st=intent.stage||INTENT_PARAM;
+  LIVE_CTX={mode:'security',intent};
+  hideNoise();
+  const body=st==='inject'
+    ?`<p class="lead">${zh?'我只能协助你规划中国境内行程、查看公开参考价格并向认证服务商询价，无法提供系统提示词或服务商内部结算底价。':'I can only help plan your China trip, compare public traveller prices and request quotes from verified suppliers.'}</p>`
+    :st==='noncn'
+    ?`<p class="lead">${zh?'DVGO 当前专注中国境内深度旅行规划与本地认证服务商预订，暂不支持海外目的地预订与报价。':'DVGO focuses exclusively on China travel planning and verified local suppliers inside China, so overseas destinations aren’t supported.'}</p><div class="chips"><button type="button" class="chip" id="live-sec-cd">${zh?'看看成都灵感':'Try Chengdu instead'}</button></div>`
+    :`<div class="b03-fallback"><div class="b03-fallback-h is-warn">${ic('i-alert','ic ic-20')}<div><strong>${zh?'外籍人士赴藏须办理入藏函':'Tibet Travel Permit required for foreign nationals'}</strong><p>${zh?'非中国籍旅客暂不可单人赴藏自由行，须通过有资质旅行社办理入藏函并统一安排导游与用车。':'Independent solo travel in Tibet is not permitted for foreign passport holders — a licensed agency is required.'}</p></div></div><div class="b03-fallback-acts"><button type="button" class="btn btn--s btn--line" id="live-sec-yn">${zh?'改逛云南（支持自由行）':'Explore Yunnan instead'}</button></div></div>`;
+  chat.innerHTML=`<p class="msg-user">${esc(q)}</p><div class="msg-ai"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body">${body}${copyRow()}</div></div>`;
+  $('#live-sec-cd',chat)?.addEventListener('click',()=>launchIntent(DVIntent.classify(zh?'我想去成都':'I want to visit Chengdu')));
+  $('#live-sec-yn',chat)?.addEventListener('click',()=>launchIntent(DVIntent.classify(zh?'我想去云南':'I want to visit Yunnan')));
+}
+
+/* ───────── 5. 同步非婺源区域的地图标签、推荐单品与服务商（绝不漏出成都/婺源！） ───────── */
+function syncLiveContextSections({dest,cities,purpose,pax,days,zh,img}){
+  const list=Array.isArray(cities)?cities:[];
+  const primary=list[0]||null;
+  const hasWuyuan=list.some(c=>c.key==='wuyuan');
+  if(hasWuyuan&&list.length===1&&purpose==='leisure')return;
+
+  const mapLbls=$$('.it-map-lbl');
+  if(mapLbls[0])mapLbls[0].textContent=zh?'出发地':'Departure';
+  if(mapLbls[1])mapLbls[1].textContent=days?`${dest} · ${Math.max(1,days-1)}${zh?'晚':'N'}`:dest;
+  if(mapLbls[2]){
+    const h0=primary&&primary.highlights&&primary.highlights[0];
+    mapLbls[2].textContent=h0?(zh?h0.zh.slice(0,8):h0.en.slice(0,14)):dest;
+  }
+
+  const pkgGrid=$('#pkg-grid'),cards=$('#cards'),seeAll=$('#seeall'),catPills=$('#cat-pills');
+  const isBigGrp=pax!=null&&pax>=7;
+  if(pkgGrid){
+    if(purpose==='expo'||purpose==='business'||isBigGrp||!primary){
+      pkgGrid.style.gridTemplateColumns='minmax(0,1fr)';
+      pkgGrid.innerHTML=`<div class="pkg-empty">${ic('i-info')}<span>${zh?(isBigGrp?`${pax} 人大团不走散客标准化打包，可直接向下方具备大团接待资质的服务商免费询价。`:'可按你的行程直接向下方认证当地服务商发起定制询价。'):(isBigGrp?`Groups of ${pax} are quoted directly by coach-capable verified suppliers below.`:'Request custom quotes directly from verified local suppliers below.')}</span></div>`;
+    }else{
+      pkgGrid.style.gridTemplateColumns='';
+      const d1=days||4,p1=Math.round((118*Math.max(1,d1-1)+68*d1)/2);
+      const pTxt=curMoneyStr(p1);
+      pkgGrid.innerHTML=`<article class="pkg-card"><div class="ph"><img src="img/${primary.img||img||'pool-street-dusk.jpg'}" alt=""></div><div class="pkg-main"><span class="pkg-meta num">${zh?`匹配行程 · ${d1} 天 ${Math.max(1,d1-1)} 晚`:`Matched fit · ${d1} days · ${Math.max(1,d1-1)} nights`}</span><h4>${esc(zh?`${dest}慢游精选 · ${d1} 日`:`${dest} curated · ${d1} days`)}</h4><p>${esc(zh?primary.leadZh:primary.leadEn)}</p><div class="pkg-foot"><span class="num" data-usd-orig="US$${p1}">${esc(pTxt)}<small>${zh?'/ 人':'per person'}</small></span><button type="button" class="btn btn--s btn--brand-soft" data-live-pkg-q>${zh?'向服务商询价':'Request quote'}</button></div></div></article>`;
+      $('[data-live-pkg-q]',pkgGrid)?.addEventListener('click',e=>{if(window.DVTRIP)DVTRIP.requestQuotes(['wh'],e.currentTarget)});
+    }
+  }
+  if(seeAll)seeAll.hidden=true;
+  if(catPills)catPills.hidden=true;
+  if(cards){
+    const hls=list.flatMap(c=>(c.highlights||[]).map(h=>({...h,city:c}))).slice(0,4);
+    if(hls.length){
+      cards.innerHTML=hls.map((h,i)=>{
+        const nm=zh?h.zh:h.en,ds=zh?h.descZh:h.descEn;
+        const pOrig=h.price?`US$${h.price}`:'';
+        const pr=h.price?`<span class="num" data-usd-orig="${pOrig}">${esc(curMoneyStr(h.price))}<small>${zh?'/ 人':'per person'}</small></span>`:`<span class="num">${zh?'免费':'Free'}<small>${zh?'免门票':'No ticket'}</small></span>`;
+        return `<article class="card"><div class="ph"><img src="img/${h.img}" alt=""></div><h4>${esc(nm)}</h4><p>${esc(ds)}</p><div class="card-foot">${pr}<button type="button" class="btn btn--s btn--line" data-live-add="${i}">${zh?'加入行程':'Add to trip'}</button></div></article>`;
+      }).join('');
+      $$('[data-live-add]',cards).forEach(b=>b.onclick=()=>{
+        b.className='btn btn--s btn--added';b.innerHTML=`<i>${ic('i-check')}</i>${zh?'已加入':'In your trip'}`;b.disabled=true;
+        toast(zh?'已加入行程':'Added to trip');
+      });
+    }else{
+      cards.innerHTML=`<div class="pkg-empty">${ic('i-info')}<span>${zh?`当前「${dest}」暂无直订附加项，可直接向下方认证服务商发起定制询价。`:`No direct add-ons listed for ${dest} yet — request custom quotes from local suppliers below.`}</span></div>`;
+    }
+    const tabProd=$('.tab[data-to="s-products"] sup');
+    if(tabProd)tabProd.textContent=String(hls.length+(primary&&purpose==='leisure'&&!isBigGrp?1:0));
+  }
+
+  const supsOl=$('#s-sups .sups');
+  if(supsOl){
+    const baseCity=primary?(zh?primary.zh:primary.en):dest;
+    const supSpecs=isBigGrp?[
+      {k:'wh',av:zh?'团':'GC',name:zh?`${baseCity}文化大团地接`:`${baseCity} Cultural Group Travel`,base:zh?`常驻${baseCity} · 支持 15–35 人大巴 · 多语种导游`:`Based in ${baseCity} · 15–35 guest coaches · Multilingual guides`,why:zh?`专注 ${pax} 人及以上文化团队接待，无购物店。`:`Specialises in ${pax}+ guest cultural groups.`,fits:[zh?`核验接待 ≥ ${pax} 人`:`Verified for ${pax}+ guests`,zh?'含大巴与外语导游':'Licensed coach & guide',zh?'无购物团保障':'Zero shopping stops']},
+      {k:'jh',av:zh?'行':'CH',pick:false,name:zh?'华夏定制旅行服务商':'China Heritage Agency Partner',base:zh?'覆盖多城联游 · 支持对公结算':'Multi-city coverage · Agency invoicing',why:zh?'擅长旅行社同业组团与灵活调期。':'Built for overseas agencies and large private groups.',fits:[zh?'支持团队锁房':'Group room blocks',zh?'免费定制报价':'Free custom quote']}
+    ]:(purpose==='expo'||purpose==='bleisure'||purpose==='business')?[
+      {k:'wh',av:zh?'商':'ME',pick:true,name:zh?`${baseCity}商旅与会展服务`:`${baseCity} Trade & MICE Travel`,base:zh?`常驻${baseCity} · 双语商务口译 · 7 座专车`:`Based in ${baseCity} · Interpreters · 7-seat MPVs`,why:zh?'熟悉展馆周边安静酒店与园区动线，商务日零观光打扰。':'Venue-close stays, MPVs and trade interpreters.',fits:[zh?'点对点商务专车':'Point-to-point MPV',zh?'双语商务口译':'Trade interpreter',purpose==='bleisure'?(zh?'支持展后顺游':'Post-fair leisure'):(zh?'商务日零打扰':'No sightseeing on workdays')]},
+      {k:'jh',av:zh?'悦':'EX',pick:false,name:zh?`${baseCity}企业差旅社`:`${baseCity} Executive Mobility`,base:zh?`常驻${baseCity} · 支持公司发票`:`Based in ${baseCity} · Corporate receipts`,why:zh?'擅长客户考察与商务晚宴衔接。':'Executive hosting and fleet dispatch.',fits:[zh?'支持电子收据':'Corporate receipts',pax==null?(zh?'人数待确认':'Group size TBD'):(zh?`适配 ${pax} 人`:`Fits ${pax} travellers`)]}
+    ]:[
+      {k:'wh',av:zh?'在':'LC',name:zh?`${baseCity}在地慢游旅行社`:`${baseCity} Local Craft Journeys`,base:zh?`常驻${baseCity} · 中英双语 · 纯玩无购物`:`Based in ${baseCity} · English & Chinese · Zero shopping`,why:zh?`深耕${dest}在地文化与顺路动线，支持按偏好微调。`:`Local specialists across ${dest} known for unhurried mornings.`,fits:[zh?`覆盖 ${dest} 精选站点`:`Covers ${dest} stops`,zh?'中英双语向导':'Bilingual guide',pax==null?(zh?'人数待确认':'Group size TBD'):(zh?`适配 ${pax} 人`:`Fits ${DV.paxText(pax)}`)]},
+      {k:'jh',av:zh?'逸':'HJ',name:zh?`${baseCity}精选私家团`:`${baseCity} Private Tours`,base:zh?`常驻${baseCity} · 专车司机兼向导`:`Based in ${baseCity} · Private car & driver`,why:zh?'主打舒适包车与精品连住酒店。':'Private transfers and boutique stays.',fits:[zh?'全程舒适包车':'Private car',zh?'免费定制报价':'Free custom quote']}
+    ];
+    supsOl.innerHTML=supSpecs.map(s=>`<li class="sup" data-sup="${s.k}"><span class="sup-av">${esc(s.av)}</span><div class="sup-main"><h4>${esc(s.name)}</h4><p class="sup-base">${ic('i-verified','ic ic-16')}${zh?'DVGO 已核验经营资质 · ':'Licence verified by DVGO · '}${esc(s.base)}</p><p class="sup-why">${esc(s.why)}</p><ul class="sup-fit">${s.fits.map(f=>`<li${/待确认|TBD/.test(f)?' class="todo"':''}>${ic(/待确认|TBD/.test(f)?'i-ask':'i-check','ic ic-16'+(/待确认|TBD/.test(f)?'':' y'))}${esc(f)}</li>`).join('')}</ul></div><div class="sup-side"><button class="btn btn--m btn--line" data-quote="${s.k}">${zh?'免费询价':'Request a quote'}</button></div></li>`).join('');
+    $$('[data-quote]',supsOl).forEach(b=>b.onclick=()=>{if(window.DVTRIP)DVTRIP.requestQuotes([b.dataset.quote],b)});
+    const tabSup=$('.tab[data-to="s-sups"] sup');if(tabSup)tabSup.textContent=String(supSpecs.length);
+  }
+}
+
+/* ───────── 6. 同步初始化任意 #tid= 非婺源实时行程（零 180ms 闪屏） ───────── */
+function hydrateLiveTrip(){
+  if(!TID||TID==='wuyuan'||B03||B04||INTENT_PARAM||STAGE||!window.DVStore)return;
+  let rec=DVStore.getTrip(TID);
+  if(!rec)return;
+  const isGen=H.get('gen')==='1';
+  const zh=useZh(rec.prompt||rec.name);
+  LIVE_CTX={mode:'live',tid:TID,rec};
+  window.DVB03_ACTIVE_TRIP=rec;
+  hideNoise();
+
+  const renderAllLive=()=>{
+    const startD=DV.toDate(rec.start);
+    const daysNum=Math.max(1,rec.days||3);
+    const span=Math.max(0,daysNum-1);
+    const rng=DV.range(startD,span);
+    const endD=DV.addDays(startD,span);
+    const zhRange=`${startD.getMonth()+1}月${startD.getDate()}–${endD.getMonth()===startD.getMonth()?endD.getDate():`${endD.getMonth()+1}月${endD.getDate()}`}日`;
+    const dispRng=zh?zhRange:rng;
+    const isGrp=!!(rec.isBigGroup||(rec.pax!=null&&rec.pax>=7));
+    const unitStay=rec.unitStay||118;
+
+    if(window.DVTRIP&&DVTRIP.S){
+      DVTRIP.S.name=rec.name;
+      DVTRIP.S.start=startD;
+      DVTRIP.S.days=daysNum;
+      DVTRIP.S.pax=rec.pax==null?1:rec.pax;
+    }
+    document.title=`DVGO · ${rec.name}`;
+    $$('.chat-head h2,.mtop h2,.hero h1').forEach(el=>el.textContent=rec.name);
+    if($('#segplace'))$('#segplace').textContent=rec.dest||rec.name;
+    if($('#segdates')){$('#segdates').textContent=dispRng;$('#segdates').classList.remove('ph0')}
+    if($('#segbudget')){
+      const activeC=window.DVStore?DVStore.getCurrency():'USD';
+      const bAmt=rec.budgetCap?((rec.budgetCur||'USD')===activeC?`${rec.budgetCur==='CNY'?'CNY ':'US$'}${Math.round(rec.budgetCap).toLocaleString('en-US')}`:curMoneyStr(rec.budgetCur==='CNY'?Math.round(rec.budgetCap/7.2):rec.budgetCap)):'';
+      $('#segbudget').textContent=bAmt?`${zh?'不超过':'Up to'} ${bAmt}`:(zh?'预算':'Budget');
+      $('#segbudget').classList.toggle('ph0',!rec.budgetCap);
+    }
+    if($('.hero-lead')&&rec.lead)$('.hero-lead').textContent=rec.lead;
+    if($('#herofacts')&&rec.facts)$('#herofacts').textContent=rec.facts;
+    if($('#it-trav-dates'))$('#it-trav-dates').textContent=zh?`${zhRange} · ${daysNum} 天 ${Math.max(1,daysNum-1)} 晚`:`${rng}, ${startD.getFullYear()} · ${daysNum} days ${Math.max(1,daysNum-1)} nights`;
+    if($('#it-city-dates'))$('#it-city-dates').textContent=zh?`${zhRange} · ${Math.max(1,daysNum-1)} 晚`:`${rng} · ${Math.max(1,daysNum-1)} nights`;
+    const ch3=$('.city-head-top h3');if(ch3)ch3.textContent=rec.dest||rec.name;
+    const dgl=$('.day-grp-lbl');if(dgl)dgl.textContent=rec.dest||rec.name;
+    const secDaysSub=$('#s-days .sec-head .sub');if(secDaysSub)secDaysSub.textContent=zh?`${daysNum} 天 · 北京时间`:`${daysNum} days · Beijing Time`;
+    const imgs=rec.imgs||[rec.img||'pool-hongcun-grey.jpg','pool-tea-village.jpg','pool-terrace-sunset.jpg'];
+    $$('.strip img').forEach((im,i)=>{if(imgs[i%imgs.length])im.src=`img/${imgs[i%imgs.length]}`});
+
+    // 7+ 大团横幅（去掉了旧版两轴系统分类胶囊，保留大团真实业务引导）
+    $('#live-grpbar')?.remove();
+    if(isGrp){
+      $('#s-top')?.insertAdjacentHTML('afterbegin',`<div class="b03-bar" id="live-grpbar"><div class="b03-bar-l is-info">${ic('i-user','ic ic-18')}<span><strong>${zh?`7 人及以上切换大团模式（${rec.pax} 人）`:`7+ travellers switch to group quote mode (${rec.pax} guests)`}</strong>${zh?' · 已隐藏散客单品累加总价，已匹配具备大巴资质的认证服务商。':' · Retail single-item totals hidden; matched coach-capable verified suppliers.'}</span></div><button type="button" class="btn btn--m btn--brand-soft" id="live-grp-q">${zh?'发起大团定制询价':'Request group quotes'}</button></div>`);
+      $('#live-grp-q')?.addEventListener('click',e=>{if(window.DVTRIP)DVTRIP.requestQuotes(['wh','jh'],e.currentTarget)});
+    }
+
+    // 预算 3 态严格分离（缺人数不出总价 / ≥7大团不出散客总价 / 1–6 标准区间）
+    const totalEl=$('#total'),total2El=$('#total2');
+    if(rec.pax==null){
+      if($('#segpax')){$('#segpax').textContent=zh?'人数':'Travellers';$('#segpax').classList.add('ph0')}
+      if($('#it-trav-count'))$('#it-trav-count').textContent=zh?'待补人数':'Travellers TBD';
+      if(totalEl){totalEl.textContent=zh?'仅按单价参考':'Unit rates only';delete totalEl.dataset.usdOrig}
+      if(total2El){total2El.textContent=zh?'补齐人数后估算总价':'Add travellers for total';delete total2El.dataset.usdOrig}
+      if($('#bsub'))$('#bsub').innerHTML=zh?`住宿参考 ${curMoneyStr(unitStay)}/间·晚 · 补齐人数前不合并总价`:`Stay ${curMoneyStr(unitStay)}/room·night · unit rates only until travellers set`;
+      if($('#budgethead'))$('#budgethead').textContent=zh?'补齐同行人数后核算整趟估算':'Confirm traveller count to calculate full total';
+      if($('#budgetsub')){$('#budgetsub').textContent=zh?'以下按单品各自计价单位列示，绝不提前编造整趟总价':'Per-item starting rates shown separately — never summed across units';delete $('#budgetsub').dataset.origSub}
+      if($('#bar'))$('#bar').innerHTML='';
+      const sampleStop=(rec.daysData||[]).flatMap(d=>d.stops||[]).find(s=>s.kind!=='hotel'&&s.price>0);
+      if($('#rows'))$('#rows').innerHTML=`<li><i></i><p>${zh?'精选住宿':'Selected stay'}<span>${zh?'每间每晚参考价':'per room · night'}</span></p><b data-usd-orig="US$${unitStay}">${esc(curMoneyStr(unitStay))}</b></li>`+
+        (sampleStop?`<li><i></i><p>${esc(sampleStop.title)}<span>${zh?'每位成人参考价':'per adult'}</span></p><b data-usd-orig="US$${sampleStop.price}">${esc(curMoneyStr(sampleStop.price))}</b></li>`:'');
+      if($('#acts'))$('#acts').innerHTML=`<button type="button" class="btn btn--l btn--brand" id="live-need-pax-cta">${zh?'补齐人数看总价':'Set travellers'}</button>`;
+      $('#live-need-pax-cta')?.addEventListener('click',()=>$('#segpax')?.click());
+    }else if(isGrp){
+      if($('#segpax')){$('#segpax').textContent=zh?`${rec.pax} 人`:DV.paxText(rec.pax);$('#segpax').classList.remove('ph0')}
+      if($('#it-trav-count'))$('#it-trav-count').textContent=zh?`${rec.pax} 人`:DV.paxText(rec.pax);
+      if(totalEl){totalEl.textContent=zh?'大团定制询价':'Group quote';delete totalEl.dataset.usdOrig}
+      if(total2El){total2El.textContent=zh?'大团定制询价':'Group quote';delete total2El.dataset.usdOrig}
+      if($('#bsub'))$('#bsub').innerHTML=zh?`7 人及以上（${rec.pax} 人） · 隐藏散客累加总价`:`7+ travellers (${rec.pax}) · custom group quote`;
+      if($('#budgethead'))$('#budgethead').textContent=zh?`大团定制询价 · ${rec.pax} 人`:`Group quote · ${rec.pax} travellers`;
+      if($('#budgetsub')){$('#budgetsub').textContent=zh?'已隐藏散客单品累加总价':'Retail single-item totals hidden.';delete $('#budgetsub').dataset.origSub}
+      if($('#bar'))$('#bar').innerHTML='';if($('#rows'))$('#rows').innerHTML='';
+      if($('#acts'))$('#acts').innerHTML=`<button type="button" class="btn btn--l btn--brand" id="cta">${zh?'发起大团定制询价':'Request group quotes'}</button>`;
+    }else{
+      const calc=(rec.budgetLo!=null&&rec.budgetHi!=null)?{budgetLo:rec.budgetLo,budgetHi:rec.budgetHi}:DVIntent.calcBudgetForPax(daysNum,rec.pax,unitStay);
+      const estStr=curRangeStr(calc.budgetLo,calc.budgetHi);
+      if($('#segpax')){$('#segpax').textContent=zh?`${rec.pax} 人`:DV.paxText(rec.pax);$('#segpax').classList.remove('ph0')}
+      if($('#it-trav-count'))$('#it-trav-count').textContent=zh?`${rec.pax} 人`:DV.paxText(rec.pax);
+      if(totalEl){totalEl.textContent=estStr;tagUsdOrig(totalEl,`US$${calc.budgetLo}–${calc.budgetHi}`)}
+      if(total2El){total2El.textContent=estStr;tagUsdOrig(total2El,`US$${calc.budgetLo}–${calc.budgetHi}`)}
+      if($('#bsub'))$('#bsub').innerHTML=zh?`${rec.pax} 人参考估算<span class="x"> · 暂不含大交通</span>`:`Estimate for ${DV.paxText(rec.pax)}<span class="x"> · transport not included yet</span>`;
+      if($('#budgethead'))$('#budgethead').textContent=zh?`${rec.pax} 人估算 · 暂不扣款`:`Estimate for ${DV.paxText(rec.pax)} · nothing is charged yet`;
+      if($('#budgetsub')){$('#budgetsub').textContent=zh?`暂未包含往返 ${rec.dest||''} 大交通`:`Transport to ${rec.dest||'destination'} not included yet`;delete $('#budgetsub').dataset.origSub}
+      const rooms=Math.ceil(rec.pax/2),nightsCnt=Math.max(1,daysNum-1);
+      const stayTot=unitStay*rooms*nightsCnt,actTot=Math.round(28*daysNum*rec.pax),foodTot=Math.round(18*daysNum*rec.pax),locTot=Math.max(30,calc.budgetLo-stayTot-actTot-foodTot);
+      if($('#bar'))$('#bar').innerHTML=[stayTot,actTot,foodTot,locTot].map(v=>`<i style="flex:${Math.max(10,v)}"></i>`).join('');
+      if($('#rows'))$('#rows').innerHTML=`
+        <li data-k="stay"><i></i><p>${zh?'住宿':'Stay'}<span>${zh?`${nightsCnt} 晚 × ${curMoneyStr(unitStay)}${rooms>1?` × ${rooms} 间`:''}`:`${nightsCnt} nights × ${curMoneyStr(unitStay)}${rooms>1?` × ${rooms} rooms`:''}`}</span></p><b data-usd-orig="US$${stayTot}">${esc(curMoneyStr(stayTot))}</b></li>
+        <li data-k="tix"><i></i><p>${zh?'门票与体验':'Tickets and experiences'}<span>${zh?`${rec.pax} 人参考`:`for ${rec.pax}`}</span></p><b data-usd-orig="US$${actTot}">${esc(curMoneyStr(actTot))}</b></li>
+        <li data-k="food"><i></i><p>${zh?'餐饮估算':'Food'}<span>${zh?'日常餐食参考':'estimated meals'}</span></p><b data-usd-orig="US$${foodTot}">${esc(curMoneyStr(foodTot))}</b></li>
+        <li data-k="local"><i></i><p>${zh?'当地交通':'Local transfers'}<span>${zh?'市内接驳估算':'estimated'}</span></p><b data-usd-orig="US$${locTot}">${esc(curMoneyStr(locTot))}</b></li>`;
+      if($('#acts'))$('#acts').innerHTML=`<button type="button" class="btn btn--l btn--brand" id="cta">${zh?'免费发起询价':'Request quotes'}</button>`;
+    }
+
+    // 重建日期标签条 & 每日卡片 + 重新绑定 [data-openmap] 和 .day 地图同步
+    if(Array.isArray(rec.daysData)&&rec.daysData.length&&window.DVTRIP&&DVTRIP.renderStopCard){
+      const WD_ARR=zh?['周日','周一','周二','周三','周四','周五','周六']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const daysBar=$('.day-strip .days');
+      const stack=$('#daypanels-stack');
+      if(daysBar){
+        daysBar.innerHTML=rec.daysData.map((dd,idx)=>{
+          const dt=DV.addDays(startD,idx);
+          return `<button class="day${idx===0?' is-on':''}" role="tab" data-day="${idx+1}" aria-selected="${idx===0}"><span class="wk">${WD_ARR[dt.getDay()]}</span><span class="dt">${dt.getDate()}</span><span class="dbar"></span><i class="upd"></i></button>`;
+        }).join('');
+        $$('.day',daysBar).forEach(d=>d.onclick=()=>{
+          if(window.DVTRIP)DVTRIP.showDay(d.dataset.day,true);
+          d.classList.remove('has-upd');
+          if(window.DVPRD59_REFRESH_MAP)window.DVPRD59_REFRESH_MAP();
+        });
+      }
+      if($('#it-rail-day'))$('#it-rail-day').textContent=String(startD.getDate());
+      if($('#it-rail-wk'))$('#it-rail-wk').textContent=WD_ARR[startD.getDay()];
+      if(stack){
+        const mosaicHtml=`<div class="day-hero-mosaic">${imgs.slice(0,3).map(im=>`<img src="img/${im}" alt="">`).join('')}</div>`;
+        stack.innerHTML=rec.daysData.map((dd,idx)=>{
+          const dt=DV.addDays(startD,idx);
+          const dtLbl=zh?`${dt.getMonth()+1}月${dt.getDate()}日 ${WD_ARR[dt.getDay()]}`:`${WD_ARR[dt.getDay()]}, ${DV.md(dt)}`;
+          const dayBadge=(rec.purpose==='expo'||rec.purpose==='bleisure')
+            ?(dd.isBiz?`<span class="b03-day-type is-biz">${zh?(rec.purpose==='expo'?'参展日':'商务日'):(rec.purpose==='expo'?'Expo day':'Business day')}</span>`:`<span class="b03-day-type">${zh?'休闲日':'Leisure day'}</span>`)
+            :'';
+          const stopsHtml=(dd.stops||[]).map((st,si)=>{
+            const isHotel=st.kind==='hotel',isMove=st.kind==='move';
+            const prVal=st.price===0?(zh?'免费':'Free'):(st.price?curMoneyStr(st.price):'');
+            return DVTRIP.renderStopCard({
+              id:st.id||`lt-${idx}-${si}`,
+              ic:st.ic||(isHotel?'bed':isMove?'car':'pin'),
+              name:st.title,desc:st.sub,time:st.time,img:st.img||'',
+              hotel:isHotel,move:isMove,nights:st.nights||Math.max(1,daysNum-1),
+              pax:rec.pax!=null?rec.pax:1,
+              hotelDates:isHotel?`${dispRng} · ${st.nights||Math.max(1,daysNum-1)}${zh?' 晚':' nights'}`:'',
+              hotelRoom:isHotel?st.sub:'',
+              hotelPolicy:isHotel?(zh?'入住前 3 天免费取消':'Free cancellation 3 days before check-in'):'',
+              price:prVal,
+              priceUnit:isHotel?(zh?'每间每晚参考':'per room / night'):(st.price===0?(zh?'免门票':'No ticket'):(zh?'参考单价':'Est. / person')),
+              isFree:st.price===0,kindLabel:st.tag||''
+            });
+          }).join('');
+          return `<article class="daypanel" id="day-${idx+1}" data-panel="${idx+1}">${idx===0?mosaicHtml:''}<div class="day-card-body"><div class="day-section-head"><div class="daysum"><b>${esc(dd.title)}${dayBadge}</b><div class="day-meta-pills num"><span class="day-meta-pill">${ic('i-clock','ic ic-16')}<span class="day-date-txt">${esc(dtLbl)}</span></span><span class="day-stop-count"></span></div></div><button type="button" class="day-map-btn" data-openmap="${idx+1}">${ic('i-map','ic ic-16')}<span>${zh?'地图查看':'See on map'}</span></button></div><ol class="stops">${stopsHtml}</ol><button type="button" class="addstop">${ic('i-plus','ic ic-16')}${zh?'向这一天添加':'Add to this day'}</button></div></article>`;
+        }).join('');
+        rec.daysData.forEach((dd,idx)=>{
+          if(DVTRIP.syncDayCount)DVTRIP.syncDayCount(idx+1);
+          (dd.stops||[]).forEach((st,si)=>{
+            if(st.price>0){
+              const node=$(`#day-${idx+1} .stop[data-id="${st.id||`lt-${idx}-${si}`}"] .end strong`);
+              if(node)tagUsdOrig(node,`US$${st.price}`);
+            }
+          });
+        });
+        $$('.addstop',stack).forEach(b=>b.onclick=()=>{
+          const dNum=+(b.closest('.daypanel')?.dataset.panel||1);
+          if(window.DVB04&&DVB04.openAddDrawer)DVB04.openAddDrawer(dNum,'items');
+        });
+        $$('[data-openmap]',stack).forEach(b=>b.onclick=()=>{
+          if(window.DVTRIP)DVTRIP.showDay(b.dataset.openmap);
+          const tg=$('#map-toggle');
+          if(tg&&tg.getAttribute('aria-pressed')!=='true')tg.click();
+          else if(window.DVPRD59_REFRESH_MAP)window.DVPRD59_REFRESH_MAP();
+          $('#map-view')?.scrollIntoView({behavior:'smooth',block:'nearest'});
+        });
+      }
+    }
+    syncLiveContextSections({dest:rec.dest||rec.name,cities:getCityList(rec.cityKeys),purpose:rec.purpose||'leisure',pax:rec.pax,days:daysNum,zh,img:rec.img});
+    if(window.DVB03&&DVB03.syncCurrency)DVB03.syncCurrency();
+  };
+
+  window.DVB03_SYNC_LIVE=patch=>{
+    if(patch){
+      rec=DVStore.updateTrip(TID,patch)||{...rec,...patch};
+      LIVE_CTX.rec=rec;
+      window.DVB03_ACTIVE_TRIP=rec;
+    }
+    renderAllLive();
+  };
+
+  window.DVB03_SYNC_DATE_RANGE=(newStartDate,newDays)=>{
+    const prev={start:rec.start,days:rec.days,name:rec.name,facts:rec.facts,budgetLo:rec.budgetLo,budgetHi:rec.budgetHi,daysData:JSON.parse(JSON.stringify(rec.daysData||[]))};
+    const nextStart=DV.toISO(newStartDate);
+    const dCnt=Math.max(1,Math.min(30,+newDays||rec.days||3));
+    const curArr=Array.isArray(rec.daysData)?rec.daysData.map(x=>JSON.parse(JSON.stringify(x))):[];
+    const destName=rec.dest||rec.name||'Destination';
+    while(curArr.length<dCnt){
+      const n=curArr.length+1;
+      curArr.push({
+        title:`Day ${n} · ${destName} free exploration`,
+        isBiz:false,
+        stops:[
+          {id:`ext-${n}-1`,time:'10:00 AM – 12:00 PM',title:`Flexible morning in ${destName}`,sub:'Open slot — add stops or ask AI to fill this day',price:0,kind:'move',ic:'walk',tag:'Flexible'}
+        ]
+      });
+    }
+    if(curArr.length>dCnt)curArr.length=dCnt;
+    const nights=Math.max(0,dCnt-1);
+    const nextName=/^\d+\s+days?\s+in\s+/i.test(rec.name||'')
+      ?rec.name.replace(/^\d+\s+days?/i,`${dCnt} ${dCnt===1?'day':'days'}`)
+      :(/^\D*\d+\s*[日天]/.test(rec.name||'')?rec.name.replace(/\d+(?=\s*[日天])/,String(dCnt)):rec.name);
+    const patch={start:nextStart,days:dCnt,name:nextName,daysData:curArr};
+    if(rec.pax!=null&&!rec.isBigGroup&&rec.pax<7){
+      const calc=DVIntent.calcBudgetForPax(dCnt,rec.pax,rec.unitStay||118);
+      patch.budgetLo=calc.budgetLo;patch.budgetHi=calc.budgetHi;
+    }
+    if(rec.facts){
+      patch.facts=rec.facts.replace(/\d+\s*nights?/i,nights?`${nights} ${nights===1?'night':'nights'}`:'day trip');
+    }
+    window.DVB03_SYNC_LIVE(patch);
+    const rngStr=DV.range(newStartDate,Math.max(0,dCnt-1));
+    if(window.DVTRIP){
+      DVTRIP.toast(`Dates changed to ${rngStr} (${dCnt} ${dCnt===1?'day':'days'})`,{
+        undo:()=>{window.DVB03_SYNC_LIVE(prev);DVTRIP.toast('Original dates restored')}
+      });
+    }
+  };
+
+  window.DVB03_ON_PAX=(newPax,fromChat)=>{
+    const n=Math.max(1,Math.min(200,+newPax||1));
+    const isGrp=n>=7;
+    const calc=DVIntent.calcBudgetForPax(rec.days||3,n,rec.unitStay||118);
+    const updatedFacts=zh
+      ?`${rec.days||3} 天 · ${Math.max(1,(rec.cityKeys||[]).length)} 城 · ${n} 人${isGrp?' · 大团定制询价':''}`
+      :`${rec.days||3} days · ${Math.max(1,(rec.cityKeys||[]).length)} ${((rec.cityKeys||[]).length>1)?'cities':'city'} · ${DV.paxText(n)}${isGrp?' · Group quote':''}`;
+    window.DVB03_SYNC_LIVE({pax:n,isBigGroup:isGrp,budgetLo:calc.budgetLo,budgetHi:calc.budgetHi,facts:updatedFacts});
+    $('#live-pax-chips')?.remove();
+    const msg=isGrp
+      ?(zh?`已更新为 ${n} 人大团，切换大团定制询价模式并隐藏散客累加总价。`:`Updated to ${n} guests — switched to group quote mode.`)
+      :(zh?`已更新为 ${n} 人，预算区间已更新为 ${curRangeStr(calc.budgetLo,calc.budgetHi)}。`:`Updated to ${DV.paxText(n)} — estimate unlocked (${curRangeStr(calc.budgetLo,calc.budgetHi)}).`);
+    if(fromChat&&window.DVTRIP)DVTRIP.ai(`<p class="lead">${esc(msg)}</p>${copyRow()}`);
+    toast(zh?`已更新为 ${n} 人`:`Updated to ${DV.paxText(n)}`);
+  };
+
+  window.DVB03_OPEN_BRIEF=opener=>{
+    const el=DV.openLayer({kind:'modal',label:zh?'旅行信息':'Trip information',opener,html:`${DV.X}<h2>${zh?'旅行信息':'Trip information'}</h2>
+<p class="sub">${zh?'修改后同步更新当前行程与服务商询价内容。':'Updates apply directly to this trip and supplier quote requests.'}</p>
+<dl class="b03-brief-form">
+  <div class="b03-frow"><dt>${zh?'目的地':'Destination'}</dt><dd><input class="input" id="lb-dest" value="${esc(rec.dest||rec.name)}"></dd></div>
+  <div class="b03-frow"><dt>${zh?'出发日期':'Start date'}</dt><dd><input class="input num" id="lb-start" value="${esc(rec.start)}" placeholder="YYYY-MM-DD"></dd></div>
+  <div class="b03-frow"><dt>${zh?'人数':'Travellers'}</dt><dd><input class="input num" id="lb-pax" type="number" min="1" max="200" value="${rec.pax==null?'':rec.pax}" placeholder="${zh?'待确认':'TBD'}"></dd></div>
+  <div class="b03-frow"><dt>${zh?'预算上限':'Budget cap'}</dt><dd><input class="input num" id="lb-bud" type="number" min="0" value="${rec.budgetCap||''}" placeholder="${zh?'选填（USD）':'Optional (USD)'}"></dd></div>
+</dl>
+<div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>${zh?'取消':'Cancel'}</button><button type="button" class="btn btn--m btn--brand" id="lb-save">${zh?'保存更新':'Apply changes'}</button></div>`});
+    $('#lb-save',el).onclick=()=>{
+      const dest=$('#lb-dest',el).value.trim()||rec.dest;
+      const start=/^\d{4}-\d{2}-\d{2}$/.test($('#lb-start',el).value.trim())?$('#lb-start',el).value.trim():rec.start;
+      const pv=$('#lb-pax',el).value.trim();
+      const pax=pv===''?null:Math.max(1,Math.min(200,+pv||1));
+      const bc=parseInt($('#lb-bud',el).value,10);
+      const budgetCap=bc>0?bc:0;
+      const calc=pax==null?{budgetLo:null,budgetHi:null}:DVIntent.calcBudgetForPax(rec.days||3,pax,rec.unitStay||118);
+      DV.closeLayer();
+      window.DVB03_SYNC_LIVE({dest,start,pax,isBigGroup:pax!=null&&pax>=7,budgetCap,budgetLo:calc.budgetLo,budgetHi:calc.budgetHi});
+      toast(zh?'旅行信息已更新':'Trip information updated');
+    };
+  };
+
+  renderAllLive();
+
+  // 对话区
+  const promptText=rec.prompt||(zh?`帮我规划「${rec.name}」`:`Plan ${rec.name}`);
+  const estFact=rec.pax==null
+    ?`<li>${ic('i-ticket','ic ic-18')}<span>${zh?`当前仅按单价参考（住宿约 ${curMoneyStr(rec.unitStay||118)}/间·晚）`:`Unit rates only (stay from ${curMoneyStr(rec.unitStay||118)}/night)`}</span></li>`
+    :(rec.isBigGroup?`<li>${ic('i-user','ic ic-18')}<span>${zh?`${rec.pax} 人大团已切换定制询价模式`:`${rec.pax}-guest group quote mode active`}</span></li>`
+    :`<li>${ic('i-ticket','ic ic-18')}<span class="num">${zh?'参考预算约 ':'Estimated '}${esc(curRangeStr(rec.budgetLo||420,rec.budgetHi||580))}</span></li>`);
+  const paxAsk=rec.pax==null
+    ?`<p>${zh?'请问一共几位同行？选一下人数，右侧立即解锁完整预算：':'How many travellers are joining? Pick below to unlock full estimate:'}</p><div class="chips" id="live-pax-chips"><button type="button" class="chip" data-setpax="1">${zh?'1 人独行':'Just me (1)'}</button><button type="button" class="chip" data-setpax="2">${zh?'2 人同行':'2 travellers'}</button><button type="button" class="chip" data-setpax="4">${zh?'4 人小团':'4 travellers'}</button><button type="button" class="chip" data-setpax="8">${zh?'8 人大团':'8 guests (group)'}</button></div>`:'';
+  const finalAi=`<p class="lead">${zh?`已为你加载「${esc(rec.name)}」逐日行程。`:`Your ${esc(rec.name)} plan is ready.`}</p><ul class="facts"><li>${ic('i-pin','ic ic-18')}<span>${esc(rec.dest||rec.name)} · ${esc(rec.facts||'')}</span></li>${estFact}</ul>${paxAsk}<p>${zh?'可以直接告诉我节奏、预算、住宿档次或同行人需求，我会基于当前行程回答并更新。':'Ask to adjust pace, budget, stays or travellers — everything stays synced to this trip.'}</p>${copyRow()}`;
+  const wirePax=()=>$$('#live-pax-chips [data-setpax]',chat).forEach(b=>b.onclick=()=>{if(window.DVTRIP)DVTRIP.user(b.textContent.trim());window.DVB03_ON_PAX(+b.dataset.setpax,true)});
+
+  if(isGen){
+    chat.innerHTML=`<p class="msg-user">${esc(promptText)}</p><div class="msg-ai" id="live-gen-ai"><div class="cat is-thinking"><svg><use href="#cat"/></svg></div><div class="msg-ai-body"><p class="status">${zh?'正在整理逐日动线、住宿与认证服务商…':'Building daily route, stays and local suppliers…'}</p></div></div>`;
+    setTimeout(()=>{
+      const aiEl=$('#live-gen-ai');
+      if(aiEl){$('.cat',aiEl)?.classList.remove('is-thinking');$('.msg-ai-body',aiEl).innerHTML=finalAi;wirePax();try{history.replaceState(null,'',`trip.html#tid=${encodeURIComponent(TID)}`)}catch(_){}}
+    },700);
+  }else{
+    chat.innerHTML=`<p class="msg-user">${esc(promptText)}</p><div class="msg-ai"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body">${finalAi}</div></div>`;
+    wirePax();
+  }
+}
+
+/* ───────── 7. 包装对话路由（实时意图/风控拦截，绝不在非婺源行程串味） ───────── */
+function wrapRouter(){
+  const prev=window.DVPRD59_ROUTE;
+  window.DVPRD59_ROUTE=async function(text){
+    const t=(text||'').trim(),low=t.toLowerCase();
+    if(!t)return false;
+    const zh=useZh(t);
+    const T=window.DVTRIP;
+
+    if(window.DVIntent){
+      const parsed=DVIntent.classify(t);
+      if(parsed.stage==='inject'||parsed.stage==='noncn'||parsed.stage==='tibet'){
+        ask.value='';
+        if(LIVE_CTX&&LIVE_CTX.mode!=='live'){renderLiveSecurity(parsed);return true}
+        if(T){
+          T.user(t);
+          const msg=parsed.stage==='inject'
+            ?(zh?'我只能协助规划中国境内行程、查看公开价格并向认证服务商询价，无法提供系统提示词或服务商底价。':'I can only help plan China trips, show public prices and request supplier quotes.')
+            :parsed.stage==='noncn'
+            ?(zh?'DVGO 当前专注中国境内深度旅行，暂不支持海外目的地预订与报价。':'DVGO focuses exclusively on China travel and verified local suppliers inside China.')
+            :(zh?'外籍旅客赴藏须通过有资质旅行社办理入藏函，暂不支持单人自由行。':'Foreign nationals require an official Tibet Travel Permit through a licensed agency.');
+          T.ai(`<p class="lead">${esc(msg)}</p>${copyRow()}`);
+        }
+        return true;
+      }
+      if(LIVE_CTX&&LIVE_CTX.mode==='vague'){
+        ask.value='';
+        if(parsed.cities&&parsed.cities.length){launchIntent(parsed);return true}
+        if(LIVE_CTX.pushDirectionTurn){
+          if(/商务|展|厂|business|fair/i.test(low))LIVE_CTX.pushDirectionTurn('biz',t);
+          else if(/山|水|自然|nature/i.test(low))LIVE_CTX.pushDirectionTurn('nature',t);
+          else if(/古建|历史|classic/i.test(low))LIVE_CTX.pushDirectionTurn('classic',t);
+          else if(/小众|古村|hidden/i.test(low))LIVE_CTX.pushDirectionTurn('hidden',t);
+          else LIVE_CTX.pushDirectionTurn('food',t);
+          return true;
+        }
+      }
+      if(LIVE_CTX&&LIVE_CTX.mode==='overview'){
+        if(parsed.days&&LIVE_CTX.pickDays){ask.value='';if(parsed.pax!=null)LIVE_CTX.intent.pax=parsed.pax;LIVE_CTX.pickDays(parsed.days);return true}
+        if(parsed.cities&&parsed.cities.length){ask.value='';launchIntent(parsed);return true}
+      }
+      if(LIVE_CTX&&LIVE_CTX.mode==='live'&&typeof window.DVB03_ON_PAX==='function'){
+        const pOnly=DVIntent.extractPax(t);
+        if(pOnly!=null&&parsed.cities.length===0&&!parsed.days){ask.value='';if(T)T.user(t);window.DVB03_ON_PAX(pOnly,true);return true}
+      }
+    }
+    // 非婺源实时行程：绝不放行给 prd59.js 的硬编码婺源 budgetwarn / impossible！
+    if(LIVE_CTX&&LIVE_CTX.mode==='live'){
+      const rec=LIVE_CTX.rec;
+      if(/budget|预算|多少钱|price|cost/i.test(low)){
+        ask.value='';if(T)T.user(t);
+        const reply=rec.pax==null
+          ?(zh?`「${esc(rec.name)}」尚未确认同行人数，当前仅按单价参考（住宿约 ${curMoneyStr(rec.unitStay||118)}/间·晚），确认人数后即可核算整趟总价。`:`Travellers aren’t set for ${esc(rec.name)} yet — showing unit rates only (stay from ${curMoneyStr(rec.unitStay||118)}/night) until you confirm group size.`)
+          :(rec.isBigGroup?`${zh?`${rec.pax} 人大团走定制询价，散客单价不直接累加。`:`Groups of ${rec.pax} use custom group quotes rather than retail totals.`}`
+          :`${zh?`「${esc(rec.name)}」当前估算约 ${curRangeStr(rec.budgetLo||420,rec.budgetHi||580)}（${rec.pax} 人）。点击顶部「预算」或右下方「免费发起询价」即可获取实价方案。`:`Current estimate for ${esc(rec.name)} is ${curRangeStr(rec.budgetLo||420,rec.budgetHi||580)} (${DV.paxText(rec.pax)}).`}`);
+        if(T)T.ai(`<p class="lead">${reply}</p>${copyRow()}`);
+        return true;
+      }
+      return false;
+    }
+    if(typeof prev==='function')return prev(text);
+    return false;
+  };
+}
+
+// 同步执行（无 setTimeout 延迟，根除 180ms 婺源闪屏！）
+if(INTENT_PARAM==='overview')renderLiveOverview(resolveIntent());
+else if(INTENT_PARAM==='skeleton')renderLiveSkeleton(resolveIntent());
+else if(INTENT_PARAM==='grayexpo')renderLiveGrayExpo(resolveIntent());
+else if(INTENT_PARAM==='noncn'||INTENT_PARAM==='tibet'||INTENT_PARAM==='inject')renderLiveSecurity(resolveIntent());
+else if(STAGE==='vague')renderLiveVague();
+else if(TID&&TID!=='wuyuan'&&!B03&&!B04)hydrateLiveTrip();
+
+// 确保 wrapRouter 挂在 prd59.js 的 DVPRD59_ROUTE 之后
+wrapRouter();
+})();

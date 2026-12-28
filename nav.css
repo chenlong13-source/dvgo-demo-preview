@@ -1,0 +1,131 @@
+/* DVGO 前台左侧导航（v0.12，2026-12-13；v0.13 加 Inbox 和未读数）。设计稿和技能组件库 assets/dvgo-kit/nav/ 用同一份，改了两边同步。
+   依赖的变量：--bg --fill --line --ink --ink-2 --ink-3 --brand --sh-float --ease-std --ease-out；时长、层级、圆角都带后备值，设计稿里没有这些变量也能用。
+   网格：外层 .app 的第一列写 auto，导航自己决定宽度；浏览类页面 .app--page 两列，干活的页面三列。 */
+.rail .ic{width:22px;height:22px;fill:none;stroke:none}
+.rail .ic-20{width:20px;height:20px}.rail .ic-18{width:18px;height:18px}.rail .ic-16{width:16px;height:16px}
+/* 导航（v0.12）：展开 264、收起 72。外层 .rail 占网格第一列，里面的 .rail-in 才是看得见的那条；
+   浮起模式（干活的页面、窄于 1600）下 .rail 仍占 72，.rail-in 变宽盖在内容上。
+   两种排法：展开时一行一项（图标左、字右，行高 44）；收起时图标在上、11 号小字在下（60×56）。导航项始终带字（技能 dvgo.md 12-10 的规矩）。
+   切换的顺序（nav.js 控制）：字和底块先淡出（is-quiet，100ms）→ 换排法、宽度过渡 250ms，图标从旧位置滑到新位置 → 再淡入 150ms。 */
+.rail{position:relative;z-index:var(--z-nav,40);width:72px}
+.app.nav-open:not(.nav-float)>.rail{width:264px}
+.rail-in{position:absolute;inset:0 auto 0 0;display:flex;flex-direction:column;width:72px;padding:14px;background:var(--bg);overflow:hidden;
+ transition:width var(--dur-3,250ms) var(--ease-std),box-shadow var(--dur-3,250ms) var(--ease-std),border-radius var(--dur-3,250ms) var(--ease-std)}
+.app.nav-open>.rail .rail-in{width:264px}
+.app.nav-float>.rail .rail-in{box-shadow:var(--sh-float);border-radius:0 var(--r-l,28px) var(--r-l,28px) 0}
+.app>.rail{transition:width var(--dur-3,250ms) var(--ease-std)}
+.app.nav-still>.rail,.app.nav-still>.rail .rail-in{transition:none!important}
+.rail-top{position:relative;display:flex;align-items:center;justify-content:space-between;height:44px;flex:none}
+.rail-brand{display:flex;align-items:center;height:44px;padding:0 6px}
+.rail-logo{width:32px;height:32px;fill:var(--brand)}
+.rail-word{width:58px;height:15px;fill:var(--ink)}
+.rail-toggle{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--ink-3)}
+.rail-toggle:hover{background:var(--surface-soft);color:var(--ink)}
+.rail-toggle-cat{display:none}
+/* 一行一项：平时深灰字线框图标；指上去最浅的灰底；当前所在是更深的灰底（--line，和悬停拉开差距）、黑字 600、实心图标。
+   文字起点统一在 x=59：主入口、New trip、最近行程、账户、字标都对齐这一条线 */
+.rail-brand{gap:7px}
+.rail-new,.rail-item,.rail-me{display:flex;align-items:center;gap:12px;height:44px;padding:0 11px;border-radius:12px;font-size:15px;line-height:20px;color:var(--ink-2);white-space:nowrap;flex:none}
+.rail-ic{display:grid;place-items:center;width:22px;height:22px;flex:none;transition:color var(--dur-2,150ms) var(--ease-std)}
+.rail-label{overflow:hidden;text-overflow:ellipsis}
+.rail-item:hover,.rail-me:hover,.rail-trip:hover{background:var(--surface-soft);color:var(--ink)}
+.rail-item:hover .rail-ic,.rail-me:hover .rail-ic{color:var(--ink)}
+.rail-item.is-on,.rail-me.is-on,.rail-trip.is-on{background:var(--surface-soft);color:var(--ink);font-weight:600}
+.rail-item.is-on .rail-ic,.rail-item.is-in .rail-ic,.rail-item.is-on:hover .rail-ic,.rail-item.is-in:hover .rail-ic{color:var(--brand)}
+.rail-item.is-in{color:var(--ink);font-weight:600}
+.rail-new{margin:18px 0 10px;padding:0 10px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-weight:600}   /* 白底细边：和「当前所在」的灰底分开；少 1px 内边距，图标中心仍在 x=36 */
+.rail-new svg{margin:0 1px}
+.rail-new:hover{background:var(--surface-soft)}
+.rail-nav{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;margin-top:16px}   /* 不让藏起来的字撑宽，过渡时灰底跟着变窄 */
+/* Inbox（通知入口）：位于首页正下方、标志性品牌上方，归入顶部主导航区；展开与收起顺序一致，收起时未读数挂图标右上角 */
+.rail-inbox{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.rail-inbox[aria-expanded=true]{background:var(--surface-soft);color:var(--ink)}
+.rail-badge{flex:none;margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--danger);color:var(--bg);font-size:12px;line-height:20px;font-weight:600;text-align:center}
+.rail-brands{display:flex;flex-direction:column;margin-top:16px;flex:none}
+.rail-brands ul{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.rail-recent{display:flex;flex-direction:column;min-height:0;margin-top:14px}
+.rail-recent-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-right:4px}
+.rail-expand{font-size:12px;line-height:18px;color:var(--ink-3);padding:0 4px;border-radius:var(--r-xs,6px)}
+.rail-expand:hover{color:var(--ink);background:var(--surface-soft)}
+.rail-trip-row{position:relative;display:flex;align-items:center}
+.rail-trip-row .rail-trip{flex:1;min-width:0;padding-right:34px}
+.rail-trip-row.is-extra{display:none}
+.rail-recent.is-expanded .rail-trip-row.is-extra{display:flex}
+.rail-rmore{position:absolute;right:4px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:var(--ink-3);opacity:0;transition:opacity var(--dur-1,100ms),background-color var(--dur-1,100ms)}
+.rail-trip-row:hover .rail-rmore,.rail-trip-row:focus-within .rail-rmore,.rail-rmore[aria-expanded=true]{opacity:1}
+.rail-rmore:hover{background:var(--surface-soft);color:var(--ink)}
+.rail-sup{display:flex;align-items:center;gap:12px;height:40px;margin-top:8px;padding:0 11px;border-radius:12px;font-size:14px;line-height:20px;color:var(--ink-2);white-space:nowrap;flex:none}
+.rail-sup:hover{background:var(--surface-soft);color:var(--ink)}
+.rail [hidden]{display:none!important}   /* 不靠页面的全局 [hidden] 规则，搬到别处也能藏住 */
+.rail-recent-h{padding:0 8px 6px;font-size:13px;line-height:18px;color:var(--ink-3)}   /* 和下面的缩略图左边对齐（x=22）；不用 h2，免得排在页面 h1 前面 */
+.rail-recent ul{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;overflow-y:auto;min-height:0;padding:3px;margin:-3px -3px 0}   /* 留 3px 给焦点环，不被滚动区裁掉 */
+.rail-recent ul.is-overflow{-webkit-mask-image:linear-gradient(var(--ink) calc(100% - 32px),transparent);mask-image:linear-gradient(var(--ink) calc(100% - 32px),transparent)}   /* 矮屏放不下：底部渐隐，不拦腰截断 */
+.rail-trip{display:flex;align-items:center;gap:9px;height:40px;padding:0 8px;border-radius:12px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.rail-thumb{width:28px;height:28px;border-radius:var(--r-xs,6px);overflow:hidden;flex:none;background:var(--fill)}
+.rail-bmark{display:grid;place-items:center;width:28px;height:28px;flex:none}
+.rail-bmark img{width:22px;height:22px;object-fit:contain;display:block}
+.rail-bmark--word{font-family:"Figtree",sans-serif;font-size:12px;line-height:1;font-weight:600;color:var(--ink)}
+.rail-tname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail-me{margin-top:auto;height:52px;padding:0 6px;gap:7px;width:100%;text-align:left}
+.rail-me[aria-expanded=true]{background:var(--surface-soft);color:var(--ink)}
+.rail-me-chev{margin-left:auto;color:var(--ink-3);flex:none}
+.rail.is-collapsed .rail-me-chev{display:none}
+.rail.is-quiet .rail-me-chev{opacity:0!important;transition-duration:var(--dur-1,100ms)}
+.rail.is-collapsed .rail-nav{margin-top:12px}
+/* 个人中心浮层菜单（收口订单、全部行程、服务商工作台、5语切换、帮助与条款、退出） */
+.account-pop{position:fixed;z-index:var(--z-layer,41);width:264px;padding:6px;border-radius:var(--r-menu,16px);background:var(--bg);box-shadow:var(--sh-float);animation:drop var(--dur-2,150ms) var(--ease-out)}
+.account-pop[hidden]{display:none}
+.acc-head{display:flex;align-items:center;gap:10px;padding:10px 12px 12px;border-radius:var(--r-s,12px);color:var(--ink);text-decoration:none;transition:background-color var(--dur-2,150ms) var(--ease-std)}
+.acc-head:hover,.acc-head:focus-visible{background:var(--surface-soft);outline:0;box-shadow:none}
+.acc-head .rail-av{width:38px;height:38px;font-size:14px}
+.acc-head-info{min-width:0;flex:1;display:grid}
+.acc-head-info strong{font-size:15px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-head-info span{font-size:13px;line-height:18px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-head .ic{color:var(--ink-3);flex:none}
+.account-pop .menu-item-val{margin-left:auto;font-size:13px;line-height:18px;color:var(--ink-3)}
+.rail-av{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--brand);color:var(--ink);font-size:13px;font-weight:600;flex:none}
+.rail-av.is-guest{background:var(--fill-2,var(--line));color:var(--ink-2)}
+.rail-me.is-on .rail-av{background:var(--brand);color:var(--ink)}
+.rail-me.is-on .rail-av.is-guest{background:var(--bg)}
+.rail-av svg{color:var(--ink)}
+.rail-av.is-guest svg{color:var(--ink-2)}
+/* 跳到正文：键盘专用。平时裁成看不见、点不到（仍在屏幕内，不撑出横向滚动），聚焦时出现在左上角 */
+.rail-skip{position:fixed;left:12px;top:12px;z-index:2;clip-path:inset(50%);pointer-events:none;padding:10px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:15px;line-height:20px;color:var(--ink);white-space:nowrap}
+.rail-skip:focus{clip-path:none;pointer-events:auto}
+/* 切换途中（is-quiet）：字、字标、最近行程、底块、描边、收起按钮的侧栏图标先藏起来；图标和品牌猫留着，图标由 nav.js 从旧位置滑到新位置 */
+.rail .rail-label,.rail .rail-word,.rail .rail-recent,.rail .rail-toggle-ic,.rail .rail-badge{transition:opacity var(--dur-2,150ms) var(--ease-std)}
+.rail .rail-new,.rail .rail-item,.rail .rail-lang,.rail .rail-me,.rail .rail-toggle{transition:background-color var(--dur-2,150ms) var(--ease-std),border-color var(--dur-2,150ms) var(--ease-std),color var(--dur-2,150ms) var(--ease-std)}
+.rail.is-quiet .rail-label,.rail.is-quiet .rail-word,.rail.is-quiet .rail-recent,.rail.is-quiet .rail-brands,.rail.is-quiet .rail-sup,.rail.is-quiet .rail-toggle-ic,.rail.is-quiet .rail-badge{opacity:0!important;transition-duration:var(--dur-1,100ms)}
+.rail.is-quiet .rail-new,.rail.is-quiet .rail-item,.rail.is-quiet .rail-lang,.rail.is-quiet .rail-me,.rail.is-quiet .rail-toggle{background:transparent!important;border-color:transparent!important;transition-duration:var(--dur-1,100ms)}
+.rail.is-quiet .rail-toggle-cat{opacity:1!important}
+/* 收起后的排法：图标在上、字在下，每块 60×56 */
+.rail.is-collapsed .rail-in{padding:14px 6px}
+.rail.is-collapsed .rail-top{justify-content:center}
+.rail.is-collapsed .rail-brand{display:none}
+.rail.is-collapsed .rail-toggle{width:44px;height:44px}
+.rail.is-collapsed .rail-toggle-cat{display:block}
+.rail.is-collapsed .rail-toggle-ic{position:absolute;opacity:0}
+.rail.is-collapsed .rail-toggle:hover .rail-toggle-cat,.rail.is-collapsed .rail-toggle:focus-visible .rail-toggle-cat{opacity:0}
+.rail.is-collapsed .rail-toggle:hover .rail-toggle-ic,.rail.is-collapsed .rail-toggle:focus-visible .rail-toggle-ic{opacity:1}
+.rail.is-collapsed .rail-new,.rail.is-collapsed .rail-item,.rail.is-collapsed .rail-lang{flex-direction:column;justify-content:center;gap:3px;width:60px;height:56px;padding:0;border-radius:12px;font-size:12px;line-height:15px}
+.rail.is-collapsed .rail-new{margin:14px 0 8px}
+.rail.is-collapsed .rail-new svg{margin:0}
+.rail.is-collapsed .rail-label{max-width:56px}
+.rail.is-collapsed .rail-inbox{position:relative}
+.rail.is-collapsed .rail-badge{position:absolute;top:4px;left:calc(50% + 2px);margin:0;min-width:18px;height:18px;padding:0 5px;border-radius:999px;font-size:12px;line-height:18px;box-shadow:0 0 0 2px var(--bg)}
+.rail.is-collapsed .rail-item.is-in{background:var(--surface-soft)}   /* 收起时最近行程看不见，所在的大类补上清瓷浅底 */
+.rail.is-collapsed .rail-recent,.rail.is-collapsed .rail-brands,.rail.is-collapsed .rail-sup{display:none}
+.rail.is-collapsed .rail-me{justify-content:center;width:60px;height:56px;padding:0}   /* 和上面几块同样大小 */
+.rail.is-collapsed .rail-me .rail-label{display:none}
+/* 语言菜单（i18n.js）：白底、圆角 16、悬浮阴影，条目高 44，当前语言打勾。手机页头和目录页的地球按钮（.langbtn）也用它 */
+.langmenu{position:fixed;z-index:var(--z-tip,90);display:grid;min-width:200px;padding:6px;border-radius:var(--r-menu,16px);background:var(--bg);box-shadow:var(--sh-float)}
+.langmenu-i{display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;padding:0 12px;border:0;border-radius:var(--r-s,12px);background:none;font:inherit;font-size:15px;color:var(--ink);text-align:left;cursor:pointer}
+.langmenu-i:hover,.langmenu-i:focus-visible{background:var(--surface-soft);box-shadow:none;outline:0}
+.langbtn{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 12px 0 10px;border:0;border-radius:999px;background:none;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.langbtn:hover,.langbtn[aria-expanded=true]{background:var(--surface-soft)}
+.langbtn .ic{width:20px;height:20px;fill:none;stroke:none}
+/* 名称提示：只给没有字的两处（收起按钮、收起时的头像）。和轻提示同一种白底细边悬浮样子，右侧出现 */
+.navtip{position:fixed;z-index:var(--z-tip,90);display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line);box-shadow:var(--sh-float);
+ font-size:13px;line-height:18px;color:var(--ink);white-space:nowrap;pointer-events:none;opacity:0;transform:translateX(-4px);transition:opacity var(--dur-2,150ms) var(--ease-out),transform var(--dur-2,150ms) var(--ease-out)}
+.navtip.is-on{opacity:1;transform:none}
+.navtip kbd{font:inherit;color:var(--ink-3)}

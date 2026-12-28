@@ -1,0 +1,620 @@
+/* DVGO 每日行程 v3.3 正式版模块样式（作用域限定在 #s-days）
+   视觉结构严格对齐 20261223-v3.3旧版归档/15-DVGO全流程原子拼装旗舰交互稿：
+   头部迷你地图+旅客卡 → 城市日期条+「每日卡片/日历排期」切换 → 左侧日期竖轴+图标节点 → 一卡一天（首日3图拼贴 + 柔灰交通条 + 投影酒店卡 + 竖绿线景点/体验卡）
+   数据诚实底线：不虚构未核实酒店评分（如 9.4），保持中性住宿晚数与取消政策信息。 */
+
+#s-days .it-header-row{
+  display:grid;
+  grid-template-columns:1.35fr 1fr;
+  gap:16px;
+  margin-bottom:16px;
+}
+#s-days .it-map-card{
+  position:relative;
+  height:132px;
+  border-radius:18px;
+  background:var(--bg);
+  box-shadow:var(--sh);
+  overflow:hidden;
+  cursor:pointer;
+  display:block;
+  width:100%;
+  text-align:left;
+  padding:0;
+  border:0;
+}
+#s-days .it-map-card:hover{box-shadow:var(--sh-2)}
+#s-days .it-map-svg{display:block;width:100%;height:100%}
+#s-days .it-map-lbl{
+  position:absolute;
+  padding:2px 8px;
+  border-radius:var(--r-pill);
+  background:var(--bg);
+  font-size:12px;
+  line-height:16px;
+  font-weight:600;
+  color:var(--ink);
+  white-space:nowrap;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+  box-shadow:var(--sh);
+}
+#s-days .it-map-lbl--dep{color:var(--ink-2);font-weight:400}
+#s-days .it-map-corner{
+  position:absolute;
+  right:12px;
+  bottom:12px;
+  display:grid;
+  place-items:center;
+  width:34px;
+  height:34px;
+  border-radius:10px;
+  background:var(--bg);
+  border:1px solid var(--line);
+  color:var(--ink);
+  pointer-events:none;
+}
+#s-days .trav-card{
+  border-radius:18px;
+  padding:16px 18px;
+  background:var(--bg);
+  box-shadow:var(--sh);
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:12px;
+  min-width:0;
+}
+#s-days .trav-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#s-days .trav-top strong{font-size:15px;line-height:20px;font-weight:600;color:var(--ink)}
+#s-days .trav-person{display:inline-flex;align-items:center;gap:8px;font-size:14px;line-height:20px;color:var(--ink)}
+#s-days .trav-av{
+  display:grid;
+  place-items:center;
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  background:var(--ink);
+  color:var(--bg);
+  font-size:12px;
+  font-weight:600;
+  flex:none;
+}
+#s-days .trav-dates{font-size:13px;line-height:18px;color:var(--ink-3)}
+
+/* 城市日期条 + 右侧「每日卡片 / 日历排期」白滑块分段 */
+#s-days .day-strip{
+  border-radius:16px;
+  padding:12px 16px;
+  background:var(--bg);
+  box-shadow:var(--sh);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px 16px;
+  flex-wrap:wrap;
+  margin-bottom:24px;
+}
+#s-days .day-strip-left{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;min-width:0}
+#s-days .day-grp-lbl{font-size:12px;line-height:16px;color:var(--ink-3);margin-bottom:4px}
+#s-days .day-strip .days{
+  display:inline-flex;
+  height:auto;
+  padding:0;
+  border-radius:0;
+  background:transparent;
+  gap:6px;
+}
+#s-days .day-strip .day{
+  position:relative;
+  flex-direction:column;
+  justify-content:center;
+  gap:2px;
+  height:auto;
+  min-width:44px;
+  padding:6px 10px 8px;
+  border-radius:10px;
+  background:transparent;
+  color:var(--ink-2);
+  font-size:13px;
+  line-height:16px;
+}
+#s-days .day-strip .day:hover{background:var(--fill);color:var(--ink)}
+#s-days .day-strip .day .wk{font-size:12px;line-height:16px;color:var(--ink-3);font-weight:400}
+#s-days .day-strip .day .dt{font-size:14px;line-height:18px;font-weight:600;color:var(--ink)}
+#s-days .day-strip .day .dbar{
+  width:22px;
+  height:3px;
+  margin-top:2px;
+  border-radius:var(--r-pill);
+  background:var(--line);
+  transition:background-color var(--dur-2) var(--ease-std);
+}
+#s-days .day-strip .day.is-on{
+  background:transparent;
+  color:var(--ink);
+  font-weight:600;
+}
+#s-days .day-strip .day.is-on .dbar{background:var(--brand)}
+#s-days .day-strip .day .upd{
+  position:absolute;
+  top:5px;
+  right:5px;
+}
+#s-days .day-strip-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+#s-days .it-seg{
+  display:inline-flex;
+  padding:4px;
+  border-radius:var(--r-pill);
+  background:var(--fill-2);
+  gap:2px;
+}
+#s-days .it-seg button{
+  height:34px;
+  padding:0 14px;
+  border-radius:var(--r-pill);
+  font-size:13px;
+  line-height:18px;
+  font-weight:400;
+  color:var(--ink-2);
+  white-space:nowrap;
+  transition:background-color var(--dur-2) var(--ease-std),color var(--dur-2) var(--ease-std);
+}
+#s-days .it-seg button:hover{color:var(--ink)}
+#s-days .it-seg button.is-active{
+  background:var(--bg);
+  color:var(--ink);
+  font-weight:600;
+}
+
+/* 城市区块与左侧竖向日期时间轴 */
+#s-days .city-block{margin-top:8px}
+#s-days .city-block-grid{
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr);
+  gap:16px;
+  align-items:stretch;
+}
+#s-days .city-rail{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  position:relative;
+}
+#s-days .city-rail::after{
+  content:"";
+  position:absolute;
+  top:42px;
+  bottom:28px;
+  left:50%;
+  width:1px;
+  background:var(--line);
+  transform:translateX(-50%);
+  z-index:0;
+}
+#s-days .city-rail-date{
+  text-align:center;
+  background:var(--canvas-mint);
+  padding:0 2px 8px;
+  position:relative;
+  z-index:1;
+}
+#s-days .city-rail-date strong{display:block;font-size:16px;line-height:20px;font-weight:600;color:var(--ink)}
+#s-days .city-rail-date span{display:block;font-size:12px;line-height:16px;font-weight:600;color:var(--ink-3)}
+#s-days .city-main-col{min-width:0}
+
+#s-days .city-head{margin-bottom:16px}
+#s-days .city-head-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#s-days .city-head h3{margin:0;font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+#s-days .city-head .dates{font-size:14px;line-height:20px;color:var(--ink-2)}
+#s-days .city-weather-btn{
+  margin-top:4px;
+  padding:4px 8px 4px 0;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:13px;
+  line-height:18px;
+  color:var(--ink-2);
+  border-radius:8px;
+}
+#s-days .city-weather-btn:hover{color:var(--ink)}
+#s-days .weather-forecast{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:16px;
+}
+#s-days .weather-chip{
+  padding:8px 14px;
+  border-radius:12px;
+  background:var(--bg);
+  box-shadow:var(--sh);
+  font-size:13px;
+  line-height:18px;
+  color:var(--ink-2);
+}
+#s-days .weather-chip strong{color:var(--ink);font-weight:600}
+
+/* 一卡一天容器（Pure Shadow Elevation，无描边） */
+#s-days .daypanels-stack{display:flex;flex-direction:column;gap:24px}
+#s-days .daypanel{
+  margin-top:0;
+  border-radius:22px;
+  background:var(--bg);
+  box-shadow:var(--sh);
+  overflow:visible;
+}
+#s-days .daypanel[hidden]{display:none}
+#s-days .day-hero-mosaic{
+  display:grid;
+  grid-template-columns:1.62fr 1fr;
+  grid-template-rows:112px 112px;
+  gap:4px;
+  background:var(--bg);
+  border-radius:22px 22px 0 0;
+  overflow:hidden;
+}
+#s-days .day-hero-mosaic img{width:100%;height:100%;object-fit:cover;display:block}
+#s-days .day-hero-mosaic img:first-child{grid-row:1 / span 2}
+
+#s-days .day-card-body{padding:22px 24px 24px}
+#s-days .day-section-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:16px;
+  flex-wrap:wrap;
+}
+#s-days .day-section-head .daysum{display:grid;gap:8px;margin-bottom:0;min-width:0}
+#s-days .day-section-head .daysum b{font-size:20px;line-height:26px;font-weight:600;color:var(--ink)}
+#s-days .day-meta-pills{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#s-days .day-meta-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 12px;
+  border-radius:var(--r-pill);
+  background:var(--fill);
+  color:var(--ink);
+  font-size:13px;
+  line-height:18px;
+  font-weight:600;
+}
+#s-days .day-meta-pill svg{color:var(--ink-2)}
+#s-days .day-meta-temp{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font-size:13px;
+  line-height:18px;
+  color:var(--ink-2);
+}
+#s-days .day-stop-count{font-size:13px;line-height:18px;color:var(--ink-3);font-weight:400}
+#s-days .day-map-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 10px;
+  border-radius:10px;
+  font-size:13px;
+  line-height:18px;
+  font-weight:600;
+  color:var(--ink);
+  white-space:nowrap;
+}
+#s-days .day-map-btn:hover{background:var(--fill)}
+#s-days .day-map-btn svg{color:var(--ink-2)}
+
+/* 卡片内部竖排条目栈 + 左侧时间轴节点圆点 */
+#s-days .stops{display:flex;flex-direction:column;gap:14px}
+#s-days .stop{
+  position:relative;
+  display:grid;
+  align-items:center;
+  border-radius:18px;
+  box-shadow:none;
+  padding:0;
+  gap:0;
+  background:transparent;
+  transition:background-color var(--dur-2) var(--ease-std),box-shadow var(--dur-2) var(--ease-std);
+}
+#s-days .rail-node-dot{
+  position:absolute;
+  left:-62px;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  background:var(--bg);
+  color:var(--ink-2);
+  display:grid;
+  place-items:center;
+  box-shadow:var(--sh);
+  z-index:2;
+  pointer-events:none;
+}
+#s-days .rail-node-dot svg{width:14px;height:14px}
+
+/* 路程衔接轻量提示行 */
+#s-days .leg{
+  height:auto;
+  min-height:20px;
+  margin:-4px 0 -4px 12px;
+  padding:2px 0 2px 14px;
+  border-left:1.5px dashed var(--line-2);
+  font-size:12px;
+  line-height:18px;
+  color:var(--ink-3);
+}
+
+/* 原型 A：交通条 / 紧凑无图节点（中性浅灰柔面 r16；用于城际交通、外部航班、商务锚点、已付接站与无图自定义站） */
+#s-days .stop.stop--move{
+  background:var(--fill);
+  border-radius:16px;
+  padding:14px 16px;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:14px;
+}
+#s-days .stop.stop--move:hover{background:var(--fill-2)}
+#s-days .stop.stop--move .dc-move-info{min-width:0;display:grid;gap:4px}
+#s-days .stop.stop--move h4{font-size:16px;line-height:22px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px}
+#s-days .stop.stop--move .stop-meta-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:2px}
+#s-days .stop.stop--move.is-custom .stop-meta-row{padding-left:9px;border-left:2.5px solid var(--brand)}
+#s-days .stop.stop--move .time{font-size:13px;line-height:18px;color:var(--ink-2);margin-top:0}
+#s-days .stop.stop--move .time-t{color:var(--ink);font-weight:600}
+#s-days .stop.stop--move .note,#s-days .stop.stop--place .note{display:flex;align-items:flex-start;gap:6px;margin-top:4px;font-size:13px;line-height:18px;color:var(--ink-2)}
+#s-days .stop.stop--move .note svg,#s-days .stop.stop--place .note svg{flex:none;width:15px;height:15px;margin-top:2px;color:var(--warn)}
+#s-days .stop.stop--move.is-conflict .note svg{color:var(--danger)}
+#s-days .stop.stop--move .end{display:flex;align-items:center;gap:10px;text-align:right;white-space:nowrap}
+#s-days .dc-price-col{display:grid;justify-items:end;text-align:right;line-height:1.2}
+#s-days .dc-price-col strong{font-size:16px;line-height:20px;font-weight:600;color:var(--ink)}
+#s-days .dc-price-col small{font-size:12px;line-height:16px;color:var(--ink-3);font-weight:400;margin-top:2px}
+
+/* 原型 B：酒店入住卡（纯白阴影抬升子卡，左图铁锁 204×136 3:2，零描边，诚实无假评分） */
+#s-days .stop.stop--hotel{
+  background:var(--bg);
+  border-radius:18px;
+  overflow:visible;
+  grid-template-columns:204px minmax(0,1fr);
+  grid-template-rows:100%;
+  min-height:136px;
+  height:136px;
+  box-shadow:var(--sh-elev);
+}
+#s-days .stop.stop--hotel:hover{box-shadow:var(--sh-2);background:var(--bg)}
+#s-days .stop.stop--hotel .ph{
+  position:relative;
+  width:100%;
+  height:100%;
+  border-radius:18px 0 0 18px;
+  overflow:hidden;
+  background:var(--fill);
+}
+#s-days .stop.stop--hotel .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#s-days .stop.stop--hotel .dc-card-body{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:8px;
+  padding:14px 16px;
+  min-width:0;
+  height:100%;
+}
+#s-days .dc-hotel-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#s-days .dc-hotel-top>div:first-child{min-width:0;flex:1}
+#s-days .stop.stop--hotel h4{
+  font-size:16px;
+  line-height:22px;
+  font-weight:600;
+  color:var(--ink);
+  display:flex;
+  align-items:center;
+  gap:6px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#s-days .dc-hotel-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:3px 9px;
+  border-radius:8px;
+  background:var(--fill);
+  color:var(--ink-2);
+  font-size:12px;
+  line-height:16px;
+  font-weight:600;
+  white-space:nowrap;
+  flex:none;
+}
+#s-days .dc-hotel-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+#s-days .dc-hotel-room{font-size:13px;line-height:18px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#s-days .stop.stop--hotel .end{display:flex;align-items:center;gap:8px;flex:none}
+#s-days .dc-hotel-price strong{font-size:19px;line-height:22px}
+
+/* 原型 C：景点 / 直订体验 / 餐饮卡（中性浅灰柔面 r18，左图铁锁 204×136 3:2 + 2.5px 品牌绿竖线 Meta） */
+#s-days .stop.stop--place{
+  background:var(--fill);
+  border-radius:18px;
+  overflow:visible;
+  grid-template-columns:204px minmax(0,1fr);
+  grid-template-rows:100%;
+  min-height:136px;
+  height:136px;
+}
+#s-days .stop.stop--place:hover{background:var(--fill-2)}
+#s-days .stop.stop--place .ph{
+  position:relative;
+  width:100%;
+  height:100%;
+  border-radius:18px 0 0 18px;
+  overflow:hidden;
+  background:var(--fill-2);
+}
+#s-days .stop.stop--place .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#s-days .stop.stop--place .dc-card-body{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  padding:14px 16px;
+  min-width:0;
+  height:100%;
+}
+#s-days .dc-place-info{min-width:0;flex:1;display:grid;gap:4px}
+#s-days .stop.stop--place h4{
+  font-size:16px;
+  line-height:22px;
+  font-weight:600;
+  color:var(--ink);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  display:block;
+}
+#s-days .dc-place-sub{
+  font-size:13px;
+  line-height:18px;
+  color:var(--ink-2);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#s-days .stop.stop--place .stop-meta-row{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:4px 10px;
+  padding-left:9px;
+  border-left:2.5px solid var(--brand);
+  margin-top:2px;
+}
+#s-days .stop.stop--place .time{
+  font-size:13px;
+  line-height:18px;
+  color:var(--ink-2);
+  margin-top:0;
+  gap:6px;
+  flex-wrap:wrap;
+}
+#s-days .stop.stop--place .time-t{color:var(--ink);font-weight:600}
+#s-days .stop-kind{color:var(--ink-2);font-weight:400}
+#s-days .time-t+.stop-kind::before{content:"·";margin-right:6px;color:var(--line-2)}
+#s-days .stop-pick{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:var(--r-xs);background:var(--fill-2);font-size:12px;line-height:16px;color:var(--ink);font-weight:600}
+#s-days .stop.stop--place .end{display:flex;align-items:center;gap:8px;flex:none}
+#s-days .stop.is-flash{animation:flash 2.4s var(--ease-std)}
+#s-days .stop.is-gone .ph img{filter:grayscale(1);opacity:.55}
+#s-days .stop .struck{text-decoration:line-through;color:var(--ink-3)}
+#s-days .stop-more{z-index:2;position:relative}
+#s-days .driver-btn{z-index:2;position:relative}
+#s-days .golink::after{border-radius:18px;z-index:1}
+
+/* 「添加到今天」胶囊按钮 */
+#s-days .addstop{
+  margin-top:16px;
+  height:36px;
+  padding:0 16px;
+  border-radius:var(--r-pill);
+  border:1px solid var(--line-2);
+  background:var(--bg);
+  color:var(--ink);
+  font-size:13px;
+  line-height:18px;
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+#s-days .addstop:hover{background:var(--fill)}
+
+/* 日历排期视图 */
+#s-days .cal-view{
+  padding:20px;
+  border-radius:22px;
+  background:var(--bg);
+  box-shadow:var(--sh);
+}
+#s-days .cal-view[hidden]{display:none}
+#s-days .cal-head-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+#s-days .cal-head-row h4{font-size:17px;line-height:22px;font-weight:600;color:var(--ink)}
+#s-days .cal-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#s-days .cal-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+#s-days .cal-col-head{text-align:center;font-size:13px;line-height:18px;font-weight:600;color:var(--ink);padding-bottom:6px;border-bottom:1px solid var(--line)}
+#s-days .cal-stay{
+  padding:6px 10px;
+  border-radius:10px;
+  background:var(--bubble-user);
+  font-size:12px;
+  line-height:16px;
+  font-weight:600;
+  color:var(--ink);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#s-days .cal-item{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  width:100%;
+  text-align:left;
+  padding:10px 12px;
+  border-radius:12px;
+  background:var(--fill);
+  color:var(--ink);
+  transition:background-color var(--dur-2) var(--ease-std);
+}
+#s-days .cal-item:hover{background:var(--fill-2)}
+#s-days .cal-item.is-hotel{background:var(--bubble-user)}
+#s-days .cal-item .tm{font-size:12px;line-height:16px;font-weight:600;color:var(--ink-2)}
+#s-days .cal-item .nm{font-size:13px;line-height:18px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+
+/* 响应式：按右侧面板容器宽度自适应（拖拽分栏时丝滑缩放） */
+@container trip (max-width:720px){
+  #s-days .stop.stop--hotel,#s-days .stop.stop--place{grid-template-columns:168px minmax(0,1fr)}
+  #s-days .city-block-grid{grid-template-columns:34px minmax(0,1fr);gap:10px}
+  #s-days .rail-node-dot{left:-48px;width:26px;height:26px}
+}
+@container trip (max-width:600px){
+  #s-days .it-header-row{grid-template-columns:minmax(0,1fr)}
+  #s-days .city-block-grid{grid-template-columns:minmax(0,1fr)}
+  #s-days .city-rail,#s-days .rail-node-dot{display:none}
+  #s-days .day-hero-mosaic{grid-template-rows:92px 92px}
+  #s-days .day-card-body{padding:16px}
+  #s-days .stop.stop--hotel,#s-days .stop.stop--place{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:148px auto;
+    height:auto;
+    min-height:0;
+  }
+  #s-days .stop.stop--hotel .ph,#s-days .stop.stop--place .ph{border-radius:18px 18px 0 0}
+  #s-days .stop.stop--place .dc-card-body{flex-direction:column;align-items:flex-start;gap:10px}
+  #s-days .dc-hotel-bottom{flex-wrap:wrap}
+  #s-days .cal-cols{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:767px){
+  #s-days .it-header-row{grid-template-columns:minmax(0,1fr)}
+  #s-days .city-block-grid{grid-template-columns:minmax(0,1fr)}
+  #s-days .city-rail,#s-days .rail-node-dot{display:none}
+  #s-days .day-hero-mosaic{grid-template-rows:84px 84px}
+  #s-days .day-card-body{padding:16px}
+  #s-days .stop.stop--hotel,#s-days .stop.stop--place{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:148px auto;
+    height:auto;
+    min-height:0;
+  }
+  #s-days .stop.stop--hotel .ph,#s-days .stop.stop--place .ph{border-radius:18px 18px 0 0}
+  #s-days .stop.stop--place .dc-card-body{flex-direction:column;align-items:flex-start;gap:10px}
+  #s-days .dc-hotel-bottom{flex-wrap:wrap}
+  #s-days .addstop,
+  #s-days .it-seg button,
+  #s-days .city-weather-btn,
+  #s-days .day-map-btn{min-height:44px}
+  #s-days .it-seg button{height:auto}
+  #s-days .cal-cols{grid-template-columns:minmax(0,1fr)}
+}

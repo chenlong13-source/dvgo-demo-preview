@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2344B885%22/><circle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%231F1F1F%22/></svg>"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DVGO · 3 days in Wuyuan</title><script src="i18n.js"></script><script src="i18n-zh.js"></script><script src="i18n-zh-hant.js"></script><script src="i18n-ja.js"></script><script src="i18n-fr.js"></script>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="inbox.css"><link rel="stylesheet" href="trip.css"><link rel="stylesheet" href="prd59.css"><link rel="stylesheet" href="itinerary-v33.css"><link rel="stylesheet" href="b03-chat.css"><link rel="stylesheet" href="b04-itinerary.css"></head>
+<body data-view="trip">
+<script src="icons.js"></script><script src="nav-icons.js"></script><script src="trip-icons.js"></script><script src="shared.js"></script><script src="b02-auth.js"></script><script src="dvgo-intent.js"></script>
+<div class="app">
+<aside class="rail" data-cur="trip"></aside><script src="nav.js"></script>
+<header class="mtop"><div class="mtop-row"><a class="iconbtn" href="trips.html" aria-label="Back to Trips"><svg class="ic"><use href="#i-back"/></svg></a><h2 data-name>3 days in Wuyuan</h2><button class="iconbtn" id="mmore" aria-label="More" aria-haspopup="menu"><svg class="ic"><use href="#i-more"/></svg></button></div>
+<div class="vseg" role="tablist" aria-label="View"><button role="tab" data-view="chat" aria-selected="false">Chat</button><button role="tab" data-view="trip" class="is-on" aria-selected="true">Trip<i class="upd"></i></button></div></header>
+<section class="chat" aria-label="Chat">
+<header class="chat-head"><h2 data-name>3 days in Wuyuan</h2><button type="button" class="iconbtn iconbtn--sm" id="chat-rename" aria-label="Rename trip"><svg class="ic ic-16" aria-hidden="true"><use href="#i-pencil"/></svg></button><span class="saved" id="saved">Saved</span></header>
+<div class="chat-body" id="chat" aria-live="polite">
+<p class="msg-user">3 days in Wuyuan in January, just me. I like old villages and want it slow.</p>
+<div class="msg-ai" id="first"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body">
+<p class="lead">Your 3-day route is ready. I kept the walking light and put the tea tasting last.</p>
+<ul class="facts"><li><svg class="ic ic-18"><use href="#i-pin"/></svg><span>Wuyuan old town, Huangling and the terraces</span></li><li><svg class="ic ic-18"><use href="#i-walk"/></svg><span id="factstops">2–4 stops a day, nothing before 9 AM</span></li><li><svg class="ic ic-18"><use href="#i-ticket"/></svg><span class="num" id="factcost">About US$310–390 for one</span></li></ul>
+<button class="tripcard" data-go="top"><span class="ph"><img src="img/hero.jpg" alt=""></span><span><strong data-name>3 days in Wuyuan</strong><span class="num" id="tcmeta">Dec 9–11 · 1 traveller</span></span><span class="go"><svg class="ic ic-18"><use href="#i-chev"/></svg></span></button>
+<p id="askcity">Where are you starting from? I’ll add how to get there and back.</p>
+<div class="chips" id="citychips"><button class="chip" data-city="Shanghai">Shanghai</button><button class="chip" data-city="Hangzhou">Hangzhou</button><button class="chip" data-city="Nanchang">Nanchang</button><button class="chip" data-city="">Somewhere else</button><button type="button" class="chip" id="look-first">Look around first</button></div>
+<div class="fb"><button type="button" class="msg-act" data-b03-copy><svg class="ic ic-16" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+</div></div></div>
+<footer class="chat-foot">
+<button type="button" class="jump-end" id="jump-end" hidden aria-label="Jump to latest"><svg class="ic ic-16" aria-hidden="true"><use href="#i-down"/></svg><span>Latest</span></button>
+<div class="composer-ctx" id="composer-ctx" hidden></div>
+<div class="composer-attach" id="composer-attach" hidden></div>
+<div class="composer"><textarea id="ask" rows="1" placeholder="Try “Make Day 2 lighter” or “Find a cheaper stay”" aria-label="Message DVGO"></textarea>
+<input type="file" id="chat-file" hidden accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png">
+<div class="composer-bar"><button type="button" class="tool" id="chat-tools" aria-label="Attach file"><svg class="ic ic-18" aria-hidden="true"><use href="#i-plus"/></svg></button><span class="char-cnt num" id="chat-cnt" hidden></span><button id="send" aria-label="Send"><svg class="ic"><use href="#i-up"/></svg></button></div></div>
+<p class="legal">AI assistant. Prices are confirmed before you pay. <button class="u" data-how aria-haspopup="dialog">How it works</button> · <a class="u" href="you.html#demo=terms">Terms</a></p></footer></section>
+<main class="trip" id="trip">
+<div class="banner" id="banner" role="status" hidden><svg class="ic ic-18"><use href="#i-offline"/></svg><span>You’re offline. Your trip is saved on this device.</span><button class="u" id="retry">Try again</button></div>
+<div class="tabs"><div class="tabs-nav"><button class="tab is-on" data-to="s-top">Overview</button><button class="tab" data-to="s-days">Itinerary</button><button class="tab" data-to="s-products">Book &amp; add<sup>11</sup></button><button class="tab" data-to="s-sups">Suppliers<sup>3</sup></button><button class="tab" data-to="s-budget">Budget</button></div>
+<div class="tabs-acts"><button class="iconbtn" id="share" aria-label="Share" aria-haspopup="menu"><svg class="ic ic-18"><use href="#i-share"/></svg></button><button class="iconbtn" id="more" aria-label="More" aria-haspopup="menu"><svg class="ic ic-18"><use href="#i-more"/></svg></button></div></div>
+<div class="scroll" id="scroll"><div class="trip-empty"><div class="empty-cat empty-cat--lg" data-empty-cat="trips" aria-hidden="true"><span class="empty-cat-fx-trail" aria-hidden="true"><span class="empty-cat-dash is-1"></span><span class="empty-cat-dash is-2"></span><span class="empty-cat-dash is-3"></span></span><div class="empty-cat-motion is-settle"><img class="empty-cat-img" src="img/empty-cats/trips.png" alt="" decoding="async"></div></div><b>No trip yet</b><p class="sub">Your plan will show up here once it’s built.</p></div><div class="wrap">
+<section class="hero" id="s-top"><h1 data-name tabindex="-1">3 days in Wuyuan</h1>
+<div class="seg num"><button id="segplace" aria-haspopup="dialog">Wuyuan</button><button id="segdates" aria-haspopup="dialog">Dec 9–11</button><button id="segpax" aria-haspopup="dialog">1 traveller</button><button class="ph0" id="segbudget" aria-haspopup="dialog">Budget</button></div>
+<p class="hero-lead">Hill villages, old streets and a slow tea morning. You stay in the old town for both nights, so there is no repacking.</p>
+<p class="hero-facts num" id="herofacts">8 places · 2 nights in one stay · nothing before 9 AM</p>
+<div class="strip"><figure class="reveal"><img src="img/hero.jpg" alt="White-walled village on the water"></figure><figure class="reveal"><img src="img/huangling.jpg" alt="Stepped white gables and tiled roofs"></figure><figure class="reveal"><img src="img/terraces.jpg" alt="Golden terraced fields"></figure></div>
+<div class="confirm" id="confirm"><svg class="ic"><use href="#i-pin"/></svg><div><strong>Where are you starting from?</strong><p>I’ll add transport there and back to the estimate.</p></div><div class="confirm-form"><div class="combo"><input class="input" id="city" placeholder="Departure city" aria-label="Departure city" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="citylist"><ul class="combo-list" id="citylist" role="listbox" aria-label="Common departure cities" hidden><li class="cap" role="presentation">Common departure cities</li><li role="option" data-city="Shanghai">Shanghai</li><li role="option" data-city="Hangzhou">Hangzhou</li><li role="option" data-city="Nanchang">Nanchang</li></ul></div><button class="go btn btn--brand-soft" id="cityadd">Add</button></div><p class="field-err" id="cityerr" role="alert" hidden></p></div>
+</section>
+<section class="sec" id="s-days">
+<div class="sec-head"><h2>Itinerary</h2><span class="sub">3 days · Beijing Time</span><button type="button" class="btn btn--s btn--line map-toggle" id="map-toggle" aria-pressed="false"><svg class="ic ic-16" aria-hidden="true"><use href="#i-map"/></svg><span>Map view</span></button></div>
+<div class="it-header-row">
+  <button type="button" class="it-map-card" id="it-map-open" aria-label="Open route map">
+    <svg class="it-map-svg" viewBox="0 0 760 132" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="760" height="132" fill="#F2F4F3"/>
+      <path d="M0 104 C170 90, 310 116, 470 80 C595 52, 680 60, 760 36" fill="none" stroke="#E2E7E4" stroke-width="12"/>
+      <path d="M130 56 Q 280 86, 418 70 T 624 58" fill="none" stroke="#6B726E" stroke-width="1.6" stroke-dasharray="5 5"/>
+      <circle cx="130" cy="56" r="4.5" fill="#FFFFFF" stroke="#6B726E" stroke-width="1.6"/>
+      <circle cx="418" cy="70" r="11" fill="#1F1F1F"/>
+      <text x="418" y="74" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF" font-family="Figtree,sans-serif">1</text>
+      <circle cx="624" cy="58" r="11" fill="#44B885"/>
+      <text x="624" y="62" text-anchor="middle" font-size="11" font-weight="600" fill="#1F1F1F" font-family="Figtree,sans-serif">2</text>
+    </svg>
+    <span class="it-map-lbl it-map-lbl--dep" style="left:17%;top:22%">Departure</span>
+    <span class="it-map-lbl" style="left:55%;top:79%">Wuyuan · 2N</span>
+    <span class="it-map-lbl" style="left:82%;top:22%">Huangling</span>
+    <span class="it-map-corner" aria-hidden="true"><svg class="ic ic-16"><use href="#i-map"/></svg></span>
+  </button>
+  <div class="trav-card">
+    <div class="trav-top"><strong id="it-trav-count">1 traveller</strong><button type="button" class="btn btn--s btn--line" id="it-trav-edit">Edit</button></div>
+    <span class="trav-person"><span class="trav-av" aria-hidden="true">KL</span><span>Kai Lin</span></span>
+    <span class="trav-dates num" id="it-trav-dates">Dec 9–11, 2026 · 3 days 2 nights</span>
+  </div>
+</div>
+<div class="day-strip">
+  <div class="day-strip-left">
+    <div>
+      <div class="day-grp-lbl">Wuyuan</div>
+      <div class="days num" role="tablist" aria-label="Days"><button class="day is-on" role="tab" data-day="1" aria-selected="true"><span class="wk">Wed</span><span class="dt">9</span><span class="dbar"></span><i class="upd"></i></button><button class="day" role="tab" data-day="2" aria-selected="false"><span class="wk">Thu</span><span class="dt">10</span><span class="dbar"></span><i class="upd"></i></button><button class="day" role="tab" data-day="3" aria-selected="false"><span class="wk">Fri</span><span class="dt">11</span><span class="dbar"></span><i class="upd"></i></button></div>
+    </div>
+  </div>
+  <div class="day-strip-right">
+    <div class="it-seg" role="tablist" aria-label="Itinerary view">
+      <button type="button" class="is-active" role="tab" aria-selected="true" id="it-mode-cards" data-itmode="cards">Day cards</button>
+      <button type="button" role="tab" aria-selected="false" id="it-mode-cal" data-itmode="calendar">Calendar</button>
+    </div>
+    <button type="button" class="iconbtn iconbtn--sm day-more" id="day-more" aria-label="Day options" aria-haspopup="menu"><svg class="ic ic-16" aria-hidden="true"><use href="#i-more"/></svg></button>
+  </div>
+</div>
+<div class="map-view" id="map-view" hidden></div>
+<div class="cal-view" id="cal-view" hidden></div>
+<div class="city-block" id="it-city-block">
+  <div class="city-block-grid">
+    <div class="city-rail" aria-hidden="true">
+      <div class="city-rail-date num"><strong id="it-rail-day">9</strong><span id="it-rail-wk">Wed</span></div>
+    </div>
+    <div class="city-main-col">
+      <div class="city-head">
+        <div class="city-head-top"><h3>Wuyuan</h3><span class="dates num" id="it-city-dates">Dec 9–11 · 2 nights</span></div>
+        <button type="button" class="city-weather-btn" id="it-weather-btn" aria-expanded="false" aria-controls="it-forecast">
+          <svg class="ic ic-16" aria-hidden="true"><use href="#i-info"/></svg>
+          <span>Typically 8–15°C · Light mist &amp; cloud</span>
+          <svg class="ic ic-16" aria-hidden="true"><use href="#i-down"/></svg>
+        </button>
+      </div>
+      <div class="weather-forecast" id="it-forecast" hidden>
+        <div class="weather-chip num"><strong>Wed 9</strong> · 14°/8°C · Cloudy</div>
+        <div class="weather-chip num"><strong>Thu 10</strong> · 15°/9°C · Morning mist</div>
+        <div class="weather-chip num"><strong>Fri 11</strong> · 13°/7°C · Sunny</div>
+      </div>
+      <div class="daypanels-stack" id="daypanels-stack">
+        <article class="daypanel" id="day-1" data-panel="1">
+          <div class="day-hero-mosaic"><img src="img/hero.jpg" alt="White-walled Wuyuan village on the water"><img src="img/huangling.jpg" alt="Stepped gables in Huangling"><img src="img/terraces.jpg" alt="Golden terraced fields"></div>
+          <div class="day-card-body">
+            <div class="day-section-head">
+              <div class="daysum"><b>Day 1 · Wuyuan</b><div class="day-meta-pills num"><span class="day-meta-pill"><svg class="ic ic-16" aria-hidden="true"><use href="#i-clock"/></svg><span class="day-date-txt">Wed, Dec 9</span></span><span class="day-meta-temp">14°C</span><span class="day-stop-count"></span></div></div>
+              <button type="button" class="day-map-btn" data-openmap="1"><svg class="ic ic-16" aria-hidden="true"><use href="#i-map"/></svg><span>See on map</span></button>
+            </div>
+            <ol class="stops"></ol>
+            <button type="button" class="addstop"><svg class="ic ic-16" aria-hidden="true"><use href="#i-plus"/></svg>Add to this day</button>
+          </div>
+        </article>
+        <article class="daypanel" id="day-2" data-panel="2">
+          <div class="day-card-body">
+            <div class="day-section-head">
+              <div class="daysum"><b>Day 2 · Huangling &amp; terraces</b><div class="day-meta-pills num"><span class="day-meta-pill"><svg class="ic ic-16" aria-hidden="true"><use href="#i-clock"/></svg><span class="day-date-txt">Thu, Dec 10</span></span><span class="day-meta-pill day-clock-txt">09:00</span><span class="day-meta-temp">15°C</span><span class="day-stop-count"></span></div></div>
+              <button type="button" class="day-map-btn" data-openmap="2"><svg class="ic ic-16" aria-hidden="true"><use href="#i-map"/></svg><span>See on map</span></button>
+            </div>
+            <ol class="stops" id="d2"></ol>
+            <button type="button" class="addstop"><svg class="ic ic-16" aria-hidden="true"><use href="#i-plus"/></svg>Add to this day</button>
+          </div>
+        </article>
+        <article class="daypanel" id="day-3" data-panel="3">
+          <div class="day-card-body">
+            <div class="day-section-head">
+              <div class="daysum"><b>Day 3 · Tea, then home</b><div class="day-meta-pills num"><span class="day-meta-pill"><svg class="ic ic-16" aria-hidden="true"><use href="#i-clock"/></svg><span class="day-date-txt">Fri, Dec 11</span></span><span class="day-meta-pill day-clock-txt">09:30</span><span class="day-meta-temp">13°C</span><span class="day-stop-count"></span></div></div>
+              <button type="button" class="day-map-btn" data-openmap="3"><svg class="ic ic-16" aria-hidden="true"><use href="#i-map"/></svg><span>See on map</span></button>
+            </div>
+            <ol class="stops"></ol>
+            <button type="button" class="addstop"><svg class="ic ic-16" aria-hidden="true"><use href="#i-plus"/></svg>Add to this day</button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="sec" id="s-products"><div class="sec-head"><h2>Book and add</h2><button type="button" class="u" id="open-custom-list" hidden>Custom quote list (<span id="custom-cnt">0</span>)</button></div>
+<div class="prod-group" id="pkg-group">
+<div class="prod-group-h"><h3>Whole-trip packages</h3><span class="sub">One booking · local host coordinates</span></div>
+<div class="pkg-grid" id="pkg-grid"></div>
+</div>
+<div class="prod-group" id="item-group">
+<div class="prod-group-h"><h3>Book by item</h3><span class="sub" id="item-stage-note" hidden></span><button class="u" id="seeall" aria-expanded="false" aria-controls="cards">See all 9</button></div>
+<div class="cat-pills" id="cat-pills" role="tablist" aria-label="Item categories"></div>
+<div class="inline-err fail" role="alert"><svg class="ic"><use href="#i-alert"/></svg><div><strong>Add-ons didn’t load</strong><p>Your trip is fine. This part just needs another try.</p></div><button class="btn btn--m btn--line" id="retryproducts">Try again</button></div>
+<div class="zero-slot" id="zero-slot" hidden></div>
+<div class="cards" id="cards"></div>
+</div></section>
+<section class="sec" id="s-sups"><div class="sec-head"><h2>Local suppliers</h2><span class="sub">Verified local partners · quotes are free</span><button type="button" class="btn btn--s btn--line" id="view-quotes-btn">View quotes</button></div>
+<ol class="sups"><li class="sup" data-sup="wh"><span class="sup-av">WH</span><div class="sup-main">
+<h4>Wuyuan Hillside Travel<span class="pick">DVGO’s pick</span></h4>
+<p class="sup-base"><svg class="ic ic-16"><use href="#i-verified"/></svg>Licence verified by DVGO · Based in Wuyuan · English, Chinese</p>
+<p class="sup-why" id="whywh">Runs slow village walks for solo travellers, which is what you asked for.</p>
+<ul class="sup-fit"><li><svg class="ic ic-16 y"><use href="#i-check"/></svg><span data-places>All 8 places</span></li><li><svg class="ic ic-16 y"><use href="#i-check"/></svg>English-speaking guide</li><li><svg class="ic ic-16 y"><use href="#i-check"/></svg>Solo travellers</li></ul>
+</div><div class="sup-side"><button class="btn btn--m btn--line" data-quote="wh">Request a quote</button></div></li><li class="sup" data-sup="jh"><span class="sup-av">JH</span><div class="sup-main">
+<h4>Jiangxi Heritage Tours</h4>
+<p class="sup-base"><svg class="ic ic-16"><use href="#i-verified"/></svg>Licence verified by DVGO · Based in Nanchang · English, Chinese, Japanese</p>
+<p class="sup-why">Private-car trips across northeast Jiangxi, good if you want a driver throughout.</p>
+<ul class="sup-fit"><li><svg class="ic ic-16 y"><use href="#i-check"/></svg><span data-places>All 8 places</span></li><li><svg class="ic ic-16 y"><use href="#i-check"/></svg>English-speaking guide</li><li class="todo"><svg class="ic ic-16"><use href="#i-ask"/></svg><span id="teadate">Tea tasting on Dec 11</span></li></ul>
+</div><div class="sup-side"><button class="btn btn--m btn--line" data-quote="jh">Request a quote</button></div></li><li class="sup" data-sup="hs"><span class="sup-av">HS</span><div class="sup-main">
+<h4>Huizhou Slow Journeys</h4>
+<p class="sup-base"><svg class="ic ic-16"><use href="#i-verified"/></svg>Licence verified by DVGO · Based in Wuyuan · Chinese</p>
+<p class="sup-why">Family-run, known for home dinners and farm stays.</p>
+<ul class="sup-fit"><li><svg class="ic ic-16 y"><use href="#i-check"/></svg><span data-places>All 8 places</span></li><li><svg class="ic ic-16 y"><use href="#i-check"/></svg>Solo travellers</li><li class="todo"><svg class="ic ic-16"><use href="#i-ask"/></svg>English-speaking guide</li></ul>
+</div><div class="sup-side"><button class="btn btn--m btn--line" data-quote="hs">Request a quote</button></div></li></ol>
+<p class="sups-foot">Not sure which one? <button class="u" id="askall" style="color:var(--ink)">Ask all 3 for quotes</button> · Quotes are free and you only pay after you accept one.</p></section>
+<section class="sec" id="s-budget"><div class="sec-head"><h2>Budget</h2><span class="sub" id="budgethead">Estimate for one · nothing is charged yet</span><button type="button" class="btn btn--s btn--line" id="edit-budget-btn">Edit budget</button></div>
+<div class="budget num"><p class="total" id="total2">US$310–390</p><p class="sub" id="budgetsub">Transport to Wuyuan not included yet</p><div class="bar" id="bar"></div>
+<ul class="rows" id="rows"></ul>
+<div class="budget-meta" id="budget-meta"></div></div></section>
+</div></div>
+<div class="bottom" id="bottom"><div class="p"><span><b class="num" id="total">US$310–390</b><span class="was num" id="was" hidden>US$310–390</span></span><p class="sub" id="bsub">Estimate for 1 traveller<span class="x"> · transport not included yet</span></p></div><div class="acts" id="acts"><button class="btn btn--l btn--brand" id="cta">Request quotes</button></div></div>
+</main></div>
+<div id="layers"></div><div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script src="trip.js"></script><script src="prd59.js"></script><script src="b03-chat.js"></script><script src="dvgo-live.js"></script><script src="b04-itinerary.js"></script><script src="orders-data.js"></script><script src="inbox.js"></script>
+</body></html>

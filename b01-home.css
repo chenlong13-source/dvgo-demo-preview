@@ -1,0 +1,276 @@
+/* ============================================================================
+ * B01 Incremental Home & Global Navigation Styles (100% DVGO v4.0 base.css tokens)
+ * Zero stray hex colors, zero shadows on controls, zero colored body text.
+ * ============================================================================ */
+
+/* 1. Multimodal Composer Drag Highlight & Attachment Status Chips */
+:lang(zh) .home,
+:lang(zh-Hant) .home,
+:lang(ja) .home {
+  line-break: strict;
+}
+.home-lead {
+  text-wrap: balance;
+}
+.composer--home.is-drag {
+  box-shadow: var(--sh-2), 0 0 0 1.5px var(--brand);
+}
+.attach-chip {
+  border-radius: var(--r-s);
+  border: 1px solid transparent;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.attach-chip.is-err {
+  border-radius: var(--r-s);
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+.attach-chip.is-err .attach-ic {
+  color: var(--danger);
+}
+.attach-chip.is-warn {
+  background: var(--bg);
+  border-color: var(--warn);
+}
+.attach-chip.is-warn .attach-ic {
+  color: var(--warn);
+}
+.attach-chip .attach-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-2);
+  flex: none;
+  max-width: none;
+  overflow: visible;
+}
+.attach-chip .attach-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.attach-chip .attach-sub {
+  flex: none;
+  max-width: none;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.attach-chip .attach-retry {
+  flex: none;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-left: 4px;
+}
+.composer--home .attach-chip button.attach-x {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-3);
+  flex: none;
+}
+.composer--home .attach-chip button.attach-x:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+.composer--home .char-cnt.is-max {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* 1B. Home Upload Guidance White Floating Tooltip (.navtip, pure circular + button) */
+.navtip.b01-utooltip {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: max-content;
+  max-width: min(380px, calc(100vw - 24px));
+  padding: 12px;
+  white-space: normal;
+  transform: translateY(4px);
+}
+.navtip.b01-utooltip.is-on {
+  transform: none;
+}
+.navtip.b01-utooltip strong {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.navtip.b01-utooltip span {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-3);
+}
+.b01-guest-drafts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-2);
+}
+.b01-guest-drafts[hidden] {
+  display: none;
+}
+
+/* Account single-line label column unified across all 5 cards on desktop */
+@media (min-width: 768px) {
+  body[data-page="you"] .fields .field {
+    grid-template-columns: minmax(168px, 196px) minmax(0, 1fr) auto;
+  }
+}
+
+/* 2. Equal-Weight GDPR Cookie Preference Bar (Pure White Elevated Card + Zero-Shadow Equal Buttons) */
+.cookie-bar {
+  margin-top: 28px;
+  padding: 16px 20px;
+  border-radius: var(--r-card);
+  background: var(--bg);
+  box-shadow: var(--sh-elev);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.cookie-copy {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.cookie-copy strong {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--ink);
+}
+.cookie-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cookie-acts .btn {
+  min-width: 104px;
+}
+
+/* 3. Account Preference Compact Select Trigger (Reuses base.css .select-btn + DV.ui.openSelectMenu) */
+.field--select .field-select {
+  width: auto;
+  min-width: 188px;
+  max-width: 248px;
+  justify-self: end;
+}
+
+/* 4. B01 v4.0.4 Paid-Order Delete Warning, Email Tag, Recent Footer & Signed-out Guest Card */
+.b01-del-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: var(--r-s);
+  background: var(--danger-soft);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink);
+}
+.b01-del-warn svg {
+  color: var(--danger);
+  flex: none;
+  margin-top: 2px;
+}
+.b01-field-val-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.b01-recent-all {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  margin-top: 4px;
+  border-radius: var(--r-s);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.rail-recent.is-expanded .b01-recent-all {
+  display: flex;
+}
+.b01-recent-all:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+.b01-guest-head {
+  padding-top: 80px;
+  padding-bottom: 12px;
+}
+.b01-guest-head p {
+  margin-top: 8px;
+  color: var(--ink-3);
+  max-width: 560px;
+}
+.b01-guest-head .state-act {
+  margin-top: 20px;
+}
+.switch:disabled {
+  opacity: .56;
+  cursor: wait;
+}
+
+@media (max-width: 767px) {
+  .field--select .field-name,
+  .field--select .field-val {
+    grid-column: 1 / -1;
+  }
+  .field--select .field-select {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin-top: 8px;
+    justify-self: stretch;
+  }
+  .b01-guest-head {
+    padding-top: 28px;
+  }
+  .attach-chip .attach-sub {
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cookie-bar {
+    padding: 16px;
+  }
+  .cookie-acts {
+    width: 100%;
+  }
+  .cookie-acts .btn {
+    flex: 1;
+    min-height: 44px;
+  }
+}
