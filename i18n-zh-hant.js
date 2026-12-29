@@ -448,7 +448,16 @@ const RULES=[
   [/^Not sure yet\? Try:$/,'還沒想法？試試：'],
   [/^Chengdu · 5 days$/,'成都 5 天'],[/^Xi’an \+ Chengdu · 7 days$/,'西安+成都 7 天'],[/^Wuyuan · 3 days$/,'婺源 3 天'],
   [/^Chengdu$/,'成都'],[/^Xi’an$/,'西安'],[/^Guangzhou$/,'廣州'],[/^Guilin$/,'桂林'],[/^Huangshan$/,'黃山'],[/^Lijiang$/,'麗江'],
-  [/^(\d+) days?$/,m=>`${m[1]} 天`]
+  [/^(\d+) days?$/,m=>`${m[1]} 天`],
+  [/^Export itinerary PDF$/,'匯出行程 PDF'],
+  [/^Updates this transport leg timing only$/,'僅更新該段交通的發車與抵達時刻'],
+  [/^Chinese address \(optional\)$/,'中文地址（選填）'],
+  [/^Save a clean price-free A4 PDF copy$/,'可匯出隱價純淨版圖文 A4 PDF'],
+  [/^Paid package order$/,'已購整程訂單'],
+  [/^You have a paid package covering these dates$/,'你已預訂涵蓋此日期的整程套裝'],
+  [/^Your planning canvas stays editable for custom quotes\. Paid package details are automatically attached when you request quotes\.$/,'目前規劃畫布仍可自由調整並用於客製詢價，發起詢價時系統會自動附帶已付訂單摘要供服務商核減。'],
+  [/^View order$/,'查看訂單'],
+  [/^Budget currency$/,'預算幣種']
 ];
 
 const KEEP=/\S+\.(?:pdf|docx|xlsx|jpg|png)|Kiln Lane Studio|\d+\s?MB|\b(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|CNY|EUR|GBP|JPY|GMT|UTC|PDF|DOCX|XLSX|JPG|PNG|Word|Excel|MB|KB|AF116|PVG|Visa|Apple|Google|Facebook|Stripe|English|简体中文|繁體中文|日本語|Français|Kai|Lin|QR|AI|Cookie|EN|ZH|JA|FR)\b|[\w.*-]+@[\w.-]+|(?:US\$|CNY )[\d,.–]+|\bB-\d+|\bQ-\d+|\bDVG-[\w-]+|GMT[+-]\d+|\+?\d+/g;

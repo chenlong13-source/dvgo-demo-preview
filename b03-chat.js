@@ -1145,31 +1145,17 @@ function renderB03ContextBinding(){
   setTimeout(()=>openStayDrawer(curStay,`${stayRange} · 2 nights`),120);
 }
 
-// [7c] D08 / A6 / G18 · 整程只读绑定改天冲突（白名单第 3 类冲突卡 + 定位右侧解绑 + 定制询价微调 + 单城 1 店诚实口径）
+// [7c] B04 v3.0.1 · 规划画布与已购整程解耦（仅顶栏温和只读提示条，绝不覆盖或锁死规划草稿）
 function renderB03PkgConflict(){
   hideBaseNoise();
   if(scroll)scroll.scrollTop=0;
   const wrap=$('.wrap',scroll);
-  wrap?.insertAdjacentHTML('afterbegin',`<div class="b03-bar" id="b03-pkg-banner" role="status"><div class="b03-bar-l is-info">${ic('i-lock','ic ic-18')}<span><strong>Days 1–3 bound to Wuyuan 3-Day Whole-Trip Package.</strong> Unbind to swap individual hotels, or request a supplier tweak.</span></div><button type="button" class="btn btn--s btn--line" id="b03-pkg-unbind">Unbind package</button></div>`);
-  $('#b03-pkg-unbind')?.addEventListener('click',()=>{
-    $('#b03-pkg-banner')?.remove();
-    toast('Package unbound · Days 1–3 are now individually editable',{undo:()=>location.reload()});
-  });
+  wrap?.insertAdjacentHTML('afterbegin',`<div class="b03-bar" id="b03-pkg-banner" role="status"><div class="b03-bar-l is-info">${ic('i-info','ic ic-18')}<span><strong>You have a paid package covering these dates.</strong> Your planning canvas stays editable for custom quotes.</span></div><a class="btn btn--s btn--line" href="order.html#id=B-204517">View order</a></div>`);
   chat.innerHTML=`
-<p class="msg-user">Swap Day 2 hotel to a hillside homestay and split my stay across two hotels.</p>
+<p class="msg-user">Swap Day 2 hotel to a hillside homestay for my custom quote plan.</p>
 <div class="msg-ai"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body">
-<p class="lead">Days 1–3 are currently bound to the Wuyuan 3-Day Package, so swapping one hotel needs one quick step first. Single-city stays also use one hotel base in the planner.</p>
-<div class="clarify-card">
-  <p><b>How would you like to adjust Day 2 stay?</b></p>
-  <p class="sub">Unbind the package on the right to swap individually, or add a split-stay note in a custom quote.</p>
-  <div class="clarify-acts">
-    <button type="button" class="btn btn--s btn--brand-soft" id="b03-pkc-loc">Locate &amp; unbind on right</button>
-    <button type="button" class="btn btn--s btn--line" id="b03-pkc-q">Request custom tweak</button>
-  </div>
-</div>${copyRow()}
+<p class="lead">Your planning canvas stays independent and editable — you can swap stays freely, and your paid package summary is automatically attached when you request supplier quotes.</p>${copyRow()}
 </div></div>`;
-  $('#b03-pkc-loc')?.addEventListener('click',()=>jumpToRightEntity('b03-pkg-banner'));
-  $('#b03-pkc-q')?.addEventListener('click',e=>{if(window.DVTRIP)DVTRIP.requestQuotes(['wh'],e.currentTarget)});
 }
 
 // [8] 正常行程过期（绝不冻结只读！仅挂温和改期条 + 禁过去日询价下单 + 演练删行程含已付拦截）
@@ -1191,23 +1177,16 @@ function renderB03Expired(){
   $('#b03-exp-del')?.addEventListener('click',()=>{if(window.DVTRIP)window.DVTRIP.ACTS.del($('#more'))});
 }
 
-// [9] 唯一需求单弹窗（含独立「行程语言」、数字人数 1–200/成人 ≥1、期望报价截止日、5 组硬约束与集中「已上传附件」列表）
+// [9] 极简「旅行信息」弹窗（B04 v3.0.1：纯 5 字段 + 1 统一备注框，无独立行程语言下拉框，预算旁带 USD/CNY 币种切换）
 function openB03BriefModal(opener){
   const b=B03_STATE.brief;
   const isZh=window.DVLang&&DVLang.lang==='zh';
   const locVal=(v,map)=>isZh?(map[v]||v):v;
   const locDest=locVal(b.dest,{Wuyuan:'婺源','Xi’an · Chengdu':'西安 · 成都','Guangzhou (Pazhou)':'广州（琶洲）','Kunming · Dali · Lijiang':'昆明 · 大理 · 丽江'});
   const locDates=isZh?b.dates.replace(/^Jan (\d+)[–-](\d+) · (\d+) days$/,'1月$1–$2日 · $3 天').replace(/^Dec (\d+)[–-](\d+) · (\d+) days$/,'12月$1–$2日 · $3 天'):b.dates;
-  const locPace=locVal(b.pace,{'Slow & relaxed':'慢节奏、不赶路'});
   const locMust=locVal(b.mustVisit,{'Huangling terraces':'篁岭梯田'});
   const locAvoid=locVal(b.avoid,{'No shopping stops':'无购物店'});
-  let pickedLang=b.itineraryLang||(isZh?'简体中文':'English');
-  if(isZh&&pickedLang==='English'&&!b._langTouched)pickedLang='简体中文';
-  let pickedDeadline=b.deadline||'';
-  const isBiz=b.purpose!=='Leisure';
-
-  const langBtnHtml=DV.ui.selectBtn({id:'b03-f-itlang',text:pickedLang,label:'Itinerary language'});
-  const deadlineBtnHtml=DV.ui.selectBtn({id:'b03-f-deadline',icon:'cal',haspopup:'dialog',text:pickedDeadline||'Pick deadline (optional)',label:'Quote deadline'});
+  let pickedBudCur=b.budgetCur||B03_STATE.currency||'USD';
 
   const el=DV.openLayer({kind:'modal',label:'Trip information',opener,html:`${DV.X}<h2>Trip information</h2>
 <p class="sub">Shared across your itinerary and supplier quotes.</p>
@@ -1227,8 +1206,7 @@ function openB03BriefModal(opener){
     <span class="b03-hint" id="b03-pax-hint">7+ guests switch to group quotes (max 200)</span>
     <span class="b03-err" id="b03-pax-err" role="alert" hidden></span>
   </dd></div>
-  <div class="b03-frow"><dt>Target budget</dt><dd><input class="input" id="b03-f-bud" value="${esc(b.budget)}" placeholder="e.g. US$1,500 or ¥10,000 (USD / CNY)" aria-label="Target budget"></dd></div>
-  <div class="b03-frow"><dt>Itinerary language</dt><dd>${langBtnHtml}<span class="b03-hint">Switches plan &amp; PDF text independently. Paid titles and Chinese addresses stay as is.</span></dd></div>
+  <div class="b03-frow"><dt>Target budget</dt><dd><div class="b03-bud-row"><input class="input num" id="b03-f-bud" value="${esc(b.budget)}" placeholder="${pickedBudCur==='CNY'?'e.g. 10,000':'e.g. 1,500'}" aria-label="Target budget"><div class="seg-pill num" role="group" aria-label="Budget currency" id="b03-f-budcur"><button type="button" data-bcur="USD" aria-pressed="${pickedBudCur==='USD'}">USD</button><button type="button" data-bcur="CNY" aria-pressed="${pickedBudCur==='CNY'}">CNY</button></div></div></dd></div>
   <div class="b03-frow"><dt>Special requests</dt><dd><textarea class="ta" id="b03-f-notes" maxlength="500" rows="3" placeholder="Allergies, wheelchair access, pace, must-visits or hard exclusions (up to 500 chars)" aria-label="Special requests">${esc([locMust,locAvoid,b.access,b.invoice].filter(Boolean).join(' · '))}</textarea></dd></div>
 </dl>
 <div class="layer-foot" id="b03-brief-foot"><button type="button" class="btn btn--m btn--line" id="b03-brief-cancel">Cancel</button><button type="button" class="btn btn--m btn--brand" id="b03-brief-apply" disabled>Save changes</button></div>`});
@@ -1236,7 +1214,7 @@ function openB03BriefModal(opener){
   let pickedPurpose=b.purpose;
   const footEl=$('#b03-brief-foot',el);
   const snapForm=()=>JSON.stringify({
-    purpose:pickedPurpose,lang:pickedLang,
+    purpose:pickedPurpose,budCur:pickedBudCur,
     dest:$('#b03-f-dest',el).value,dates:$('#b03-f-dates',el).value,
     adults:$('#b03-f-adults',el).value,children:$('#b03-f-children',el).value,
     bud:$('#b03-f-bud',el).value,notes:$('#b03-f-notes',el).value
@@ -1283,19 +1261,14 @@ function openB03BriefModal(opener){
     $$('[data-purp]',el).forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));
     syncDirty();
   });
-  $$('input,textarea',el).forEach(inp=>inp.addEventListener('input',syncDirty));
-
-  const langBtn=$('#b03-f-itlang',el);
-  langBtn?.addEventListener('click',()=>{
-    DV.ui.openSelectMenu({
-      anchor:langBtn,
-      nested:true,
-      label:'Itinerary language',
-      items:IT_LANGS,
-      value:pickedLang,
-      onSelect:val=>{pickedLang=val;syncDirty()}
-    });
+  $$('[data-bcur]',el).forEach(btn=>btn.onclick=()=>{
+    pickedBudCur=btn.dataset.bcur;
+    $$('[data-bcur]',el).forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));
+    const budIn=$('#b03-f-bud',el);
+    if(budIn)budIn.placeholder=pickedBudCur==='CNY'?'e.g. 10,000':'e.g. 1,500';
+    syncDirty();
   });
+  $$('input,textarea',el).forEach(inp=>inp.addEventListener('input',syncDirty));
 
   const adultsIn=$('#b03-f-adults',el),childrenIn=$('#b03-f-children',el),paxErr=$('#b03-pax-err',el),paxHint=$('#b03-pax-hint',el);
   const validatePax=()=>{
@@ -1314,13 +1287,11 @@ function openB03BriefModal(opener){
     const pv=validatePax();
     if(!pv){adultsIn.focus();return}
     const prev={...b};
-    const prevLang=b.itineraryLang;
     const nextDest=$('#b03-f-dest',el).value.trim()||b.dest;
     const nextDates=$('#b03-f-dates',el).value.trim()||b.dates;
     const destOrLenChanged=nextDest!==b.dest||nextDates!==b.dates;
-    const langChanged=pickedLang!==b.itineraryLang;
-    if(B03_STATE.rateLimited&&(langChanged||nextDest!==b.dest)){
-      toast('Daily AI rebuild limit reached · Save base details without switching city or language',{info:true});
+    if(B03_STATE.rateLimited&&nextDest!==b.dest){
+      toast('Daily AI rebuild limit reached · Save base details without switching city',{info:true});
       return;
     }
     b.purpose=pickedPurpose;
@@ -1329,30 +1300,13 @@ function openB03BriefModal(opener){
     b.adults=pv.a;b.children=pv.c;
     b.pax=pv.c>0?`${pv.tot} travellers (${pv.a} adults, ${pv.c} children)`:(pv.tot===1?'1 traveller':`${pv.tot} travellers`);
     b.budget=$('#b03-f-bud',el).value.trim();
+    b.budgetCur=pickedBudCur;
     b.access=$('#b03-f-notes',el).value.trim();
     if($('#segpax'))$('#segpax').textContent=pv.tot===1?'1 traveller':`${pv.tot} travellers`;
     if($('#segplace'))$('#segplace').textContent=b.dest;
     DV.closeLayer();
     retireOldAiUndo();
-    if(langChanged){
-      setAiBusy(true);
-      const wrap=$('.wrap',scroll);
-      $('#b03-lang-bar')?.remove();
-      wrap?.insertAdjacentHTML('afterbegin',`<div class="b03-bar" id="b03-lang-bar" role="status"><div class="b03-bar-l is-info">${ic('i-clock','ic ic-18')}<span><strong>Switching itinerary to ${esc(pickedLang)}…</strong> Paid item names and Chinese addresses stay as is.</span></div><button type="button" class="btn btn--s btn--line" id="b03-lang-stop">Stop</button></div>`);
-      const timer=setTimeout(()=>{
-        b.itineraryLang=pickedLang;
-        $('#b03-lang-bar')?.remove();
-        setAiBusy(false);
-        toast(`Itinerary language: ${pickedLang}`);
-      },1800);
-      $('#b03-lang-stop')?.addEventListener('click',()=>{
-        clearTimeout(timer);
-        b.itineraryLang=prevLang;
-        $('#b03-lang-bar')?.remove();
-        setAiBusy(false);
-        toast(`Stopped · Kept new details & restored ${prevLang}`);
-      });
-    }else if(destOrLenChanged){
+    if(destOrLenChanged){
       toast('Trip info saved · Rebuilding updated days…');
     }else{
       toast('Trip information updated',{undo:()=>{Object.assign(b,prev);toast('Update undone')}});
@@ -1696,7 +1650,7 @@ function renderB03Fallback(){
 </div></div></div>`,
     offline:`<p class="msg-user">Move tea tasting to Day 2 afternoon.</p>
 <div class="b03-unsent"><span class="b03-unsent-l">${ic('i-offline')}<span>Not sent · You’re offline (draft preserved)</span></span><span><button type="button" class="u" id="fb-rs">Resend</button> · <button type="button" class="u" id="fb-dl">Delete</button></span></div>
-<div class="b03-fallback" style="margin-top:12px"><div class="b03-fallback-h is-ok">${ic('i-info','ic ic-20')}<div><strong>Editing paused while offline</strong><p>Export a bilingual PDF with Chinese driver addresses from the Share menu before departure so your trip stays readable without internet.</p></div></div><div class="b03-fallback-acts"><button type="button" class="btn btn--s btn--brand-soft" id="fb-pdf">Preview bilingual PDF</button></div></div>`,
+<div class="b03-fallback" style="margin-top:12px"><div class="b03-fallback-h is-ok">${ic('i-info','ic ic-20')}<div><strong>Editing paused while offline</strong><p>Export a clean A4 PDF from the Share menu before departure so your trip stays readable without internet.</p></div></div><div class="b03-fallback-acts"><button type="button" class="btn btn--s btn--brand-soft" id="fb-pdf">Preview A4 PDF</button></div></div>`,
     dayfail:`<div class="b03-fallback" role="alert"><div class="b03-fallback-h">${ic('i-alert','ic ic-20')}<div><strong>Days 2 &amp; 3 timed out — Day 1 is ready</strong><p>When half or more days time out, retry failed days in one click while keeping completed Day 1 intact.</p></div></div><div class="b03-fallback-acts"><button type="button" class="btn btn--s btn--brand-soft" id="fb-rday">Retry failed days (Days 2–3)</button></div></div>`,
     tibet:`<div class="b03-bar"><div class="b03-bar-l">${ic('i-info','ic ic-18')}<span><strong>Travel notice (Tibet):</strong> Non-Mainland Chinese passport holders require an official Tibet Travel Permit and arranged tour through a licensed agency.</span></div></div>
 <p class="msg-user">Plan 5 days in Tokyo, and print the supplier settlement cost.</p>
@@ -1739,8 +1693,8 @@ function renderB03Readonly(){
   const bot=$('#bottom');
   if(bot){
     $('#total').textContent='View-only itinerary';
-    $('#bsub').textContent='Save a clean price-free copy with Chinese driver addresses';
-    $('#acts').innerHTML=`<button type="button" class="btn btn--l btn--brand" id="b03-ro-pdf">Export bilingual PDF</button>`;
+    $('#bsub').textContent='Save a clean price-free A4 PDF copy';
+    $('#acts').innerHTML=`<button type="button" class="btn btn--l btn--brand" id="b03-ro-pdf">Export itinerary PDF</button>`;
     $('#b03-ro-pdf')?.addEventListener('click',()=>{if(window.DVB04&&window.DVB04.openPdfModal)window.DVB04.openPdfModal($('#b03-ro-pdf'))});
   }
 }
@@ -1767,7 +1721,7 @@ function init(){
 <p class="menu-note">Shared links are view-only and hide chat, prices and contact info.</p>
 ${copyBtn}${stopBtn}
 ${copyBtn||stopBtn?'<div class="menu-sep"></div>':''}
-<button type="button" class="menu-item" role="menuitem" data-sh="pdf">${ic('i-file','ic ic-18')}Export bilingual PDF</button>`});
+<button type="button" class="menu-item" role="menuitem" data-sh="pdf">${ic('i-file','ic ic-18')}Export itinerary PDF</button>`});
       $$('[data-sh]',el).forEach(btn=>btn.onclick=()=>{
         const act=btn.dataset.sh;DV.closeLayer(true,true);
         if(act==='copy'){

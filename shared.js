@@ -1167,31 +1167,31 @@ function mountGlobalFlowMenu(){
       ]}
     ],
     b04:isZh?[
-      {lbl:'B04 v3.0 · 顶栏需求单、日卡与三大纯白抽屉',items:[
-        ['trip.html#b04=cards','1. 一卡一天 (无天气/无日历切换)'],['trip.html#b03=brief','2. 极简旅行信息 (5字段+1备注框)'],
+      {lbl:'B04 v3.0.1 · 顶栏需求单、日卡与三大纯白抽屉',items:[
+        ['trip.html#b04=cards','1. 一卡一天 (无天气/无日历切换)'],['trip.html#b03=brief','2. 极简旅行信息 (纯 5 字段+1 备注)'],
         ['trip.html#b04=add','3. 三合一抽屉 (含显式唤起 AI)'],['trip.html#b04=hotelswap','4. 换同城酒店 (3 履约标/待确认)'],
-        ['trip.html#b04=railswap','5. 换城际交通抽屉'],['trip.html#b04=nodes','6. 同天微调与极简节点菜单'],
+        ['trip.html#b04=railswap','5. 换城际交通抽屉 (仅改本段时刻)'],['trip.html#b04=nodes','6. 同天微调与极简节点菜单'],
         ['trip.html#b03=rfqsync','7. 报价变更顶栏 1 条温和提示']
       ]},
-      {lbl:'B04 v3.0 · 整程替换、保护锁、司机卡与 A4 PDF',items:[
-        ['trip.html#b04=package','8. 整程整包替换与解绑'],['trip.html#b04=pkgedit','9. 整程撞平台已付拦截引询价'],
-        ['trip.html#b04=overload','10. 全人数段车型超载拦截'],['trip.html#b04=gaps','11. 零供给 / 满房 / 下架 / 变价'],
-        ['trip.html#b04=dayfail','12. 单天失败隔离占位卡 + 单天重试'],['trip.html#b04=lifecycle','13. 昨日只读 / 过期改期 / 删单红警'],
-        ['trip.html#b04=pdf','14a. 单版 A4 PDF 导出 + 司机卡'],['trip.html#b04=pdf-preview','14b. 纯白图文 A4 PDF 模板预览'],
+      {lbl:'B04 v3.0.1 · 解耦提示、保护锁与单版 A4 PDF',items:[
+        ['trip.html#b04=package','8. 已购整程只读提示 (不锁规划画布)'],['trip.html#b04=overload','9. 全人数段车型超载拦截'],
+        ['trip.html#b04=gaps','10. 零供给 / 满房 / 下架 / 变价'],['trip.html#b04=dayfail','11. 单天失败隔离占位卡 + 单天重试'],
+        ['trip.html#b03=expired','12. 过期温和改期与底栏置灰'],['trip.html#b04=lifecycle','13. 昨日只读 / 过期 / 会话过期'],
+        ['trip.html#b04=pdf','14a. 单版 A4 PDF 导出弹层'],['trip.html#b04=pdf-preview','14b. 纯净 3 段式 A4 PDF 预览'],
         ['trip.html#b03=readonly','15. 纯只读分享态']
       ]}
     ]:[
-      {lbl:'B04 v3.0 · Brief, Day Cards & Drawers',items:[
+      {lbl:'B04 v3.0.1 · Brief, Day Cards & Drawers',items:[
         ['trip.html#b04=cards','1. Clean day cards (no calendar)'],['trip.html#b03=brief','2. Lean trip info (5 fields + notes)'],
         ['trip.html#b04=add','3. 3-in-1 drawer (Adjust with AI)'],['trip.html#b04=hotelswap','4. Change stay (3 attributes)'],
-        ['trip.html#b04=railswap','5. Change rail drawer'],['trip.html#b04=nodes','6. Same-day edits & lean menus'],
+        ['trip.html#b04=railswap','5. Change rail drawer (leg only)'],['trip.html#b04=nodes','6. Same-day edits & lean menus'],
         ['trip.html#b03=rfqsync','7. Quote changed top banner']
       ]},
-      {lbl:'B04 v3.0 · Package, Guards, Driver & A4 PDF',items:[
-        ['trip.html#b04=package','8. Whole-trip package replace'],['trip.html#b04=pkgedit','9. Paid overlap blocks package'],
-        ['trip.html#b04=overload','10. Vehicle overload guard'],['trip.html#b04=gaps','11. Zero-supply / price change'],
-        ['trip.html#b04=dayfail','12. Isolated failed day + retry'],['trip.html#b04=lifecycle','13. Past / expired / delete guard'],
-        ['trip.html#b04=pdf','14a. A4 PDF modal + driver card'],['trip.html#b04=pdf-preview','14b. A4 Visual PDF template'],
+      {lbl:'B04 v3.0.1 · Decoupled Notice, Guards & A4 PDF',items:[
+        ['trip.html#b04=package','8. Paid package notice (non-locking)'],['trip.html#b04=overload','9. Vehicle overload guard'],
+        ['trip.html#b04=gaps','10. Zero-supply / price change'],['trip.html#b04=dayfail','11. Isolated failed day + retry'],
+        ['trip.html#b03=expired','12. Expired trip redate & CTA lock'],['trip.html#b04=lifecycle','13. Past / expired / session veil'],
+        ['trip.html#b04=pdf','14a. A4 PDF export modal'],['trip.html#b04=pdf-preview','14b. 3-section A4 PDF preview'],
         ['trip.html#b03=readonly','15. View-only share']
       ]}
     ],
@@ -1451,9 +1451,9 @@ const ui=(()=>{
     const t=(tier==='hero'||tier==='bar'||tier==='hotel'||tier==='card')?tier:'card';
     const curHtml=`<span class="dv-price-cur" translate="no" aria-hidden="true">${uEsc(cur)}</span>`;
     const numHtml=splitNum(v1)+(dash&&v2?`<span class="dv-price-dash" translate="no" aria-hidden="true">–</span>${splitNum(v2)}`:'');
-    const preHtml=pre?`<span class="dv-price-pre" aria-hidden="true">${uEsc(pre)}</span>`:'';
+    const preHtml=pre?`<span class="dv-price-pre" translate="no" aria-hidden="true">${uEsc(pre)}</span>`:'';
     const signHtml=sign?`<span class="dv-price-sign" translate="no" aria-hidden="true">${uEsc(sign)}</span>`:'';
-    const sufHtml=suf?`<span class="dv-price-suf" aria-hidden="true">${uEsc(suf)}</span>`:'';
+    const sufHtml=suf?`<span class="dv-price-suf" translate="no" aria-hidden="true">${uEsc(suf)}</span>`:'';
     const body=suffix?(preHtml+signHtml+numHtml+curHtml+sufHtml):(preHtml+signHtml+curHtml+numHtml+sufHtml);
     const origUsd=usdOrig||(/US\$/.test(s)?s:'');
     const clsStr=`dv-price dv-price--${t}${suffix?' dv-price--suffix':''}${cls?' '+uEsc(cls):''}`;
@@ -1493,10 +1493,11 @@ const ui=(()=>{
         else return;
       }
       if(!leadTexts.length)return;
-      const raw=leadTexts.map(n=>n.nodeValue).join('').trim();
+      const raw0=leadTexts.map(n=>n.nodeValue).join('').trim();
+      const raw=(window.DVLang&&DVLang.ready&&typeof DVLang.word==='function')?DVLang.word(raw0):raw0;
       if(!raw||!PRICE_RE.test(raw))return;
-      const usdOrig=/US\$/.test(raw)?raw:(_priceUsdMap.get(el)||'');
-      if(/US\$/.test(raw))_priceUsdMap.set(el,raw);
+      const usdOrig=/US\$/.test(raw0)?raw0:(_priceUsdMap.get(el)||'');
+      if(/US\$/.test(raw0))_priceUsdMap.set(el,raw0);
       const html=price(raw,{tier,usdOrig});
       if(!html||!html.startsWith('<span class="dv-price'))return;
       const tmp=document.createElement('span');tmp.innerHTML=html;
@@ -1506,10 +1507,11 @@ const ui=(()=>{
       return;
     }
     if(el.childElementCount&&!existing)return;
-    const raw=(existing?existing.dataset.dvPriceRaw:el.textContent||'').trim();
+    const raw0=(existing?existing.dataset.dvPriceRaw:el.textContent||'').trim();
+    const raw=(window.DVLang&&DVLang.ready&&typeof DVLang.word==='function')?DVLang.word(raw0):raw0;
     if(!raw||!PRICE_RE.test(raw))return;
-    const usdOrig=/US\$/.test(raw)?raw:(el.dataset.usdOrig||_priceUsdMap.get(el)||'');
-    if(/US\$/.test(raw))_priceUsdMap.set(el,raw);
+    const usdOrig=/US\$/.test(raw0)?raw0:(el.dataset.usdOrig||_priceUsdMap.get(el)||'');
+    if(/US\$/.test(raw0))_priceUsdMap.set(el,raw0);
     const html=price(raw,{tier,usdOrig});
     if(!html||!html.startsWith('<span class="dv-price'))return;
     el.innerHTML=html;

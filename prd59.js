@@ -101,15 +101,7 @@ function flashTarget(id){
   card.classList.remove('is-flash');void card.offsetWidth;card.classList.add('is-flash');
 }
 
-/* ───────── 1. 出示给司机双语卡 ───────── */
-function openDriverCard(key,opener){
-  const d=DRIVER[key]||DRIVER.stayIn;
-  DV.openLayer({kind:'modal',label:'Show to driver',opener,html:`${DV.X}<h2>Show to driver</h2><p class="sub">Hand this screen to your driver or hotel front desk.</p>
-<div class="driver-card" translate="no"><p class="zh-big" lang="zh-CN">${esc(d.zh)}</p><p class="zh-addr" lang="zh-CN">${esc(d.addr)}</p><p class="en-sub">${esc(d.en)}</p></div>
-<div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Close</button></div>`});
-}
-
-/* ───────── 2. 极模糊破冰（#stage=vague / #stage=vague2） ───────── */
+/* ───────── 1. 极模糊破冰（#stage=vague / #stage=vague2） ───────── */
 function renderVague(step,pickedArg){
   document.body.classList.add('is-vague');
   document.body.dataset.view='chat';
@@ -519,17 +511,12 @@ function decorateStops(){
         t.parentNode.insertBefore(row,t);row.append(t);
       }
       const row=$('.stop-meta-row',el);
-      if(row&&DRIVER[id]&&!$('.driver-btn',el)){
-        const b=document.createElement('button');
-        b.type='button';b.className='u driver-btn';b.dataset.driver=id;b.innerHTML=`${ic('i-pin','ic ic-14')}<span>Show to driver</span>`;
-        row.append(b);
-      }
       const hasLock=STATE.lockedStops.has(id);
       const lockEl=$('.stop-lock',el);
       if(row&&hasLock&&!lockEl){
         const lk=document.createElement('span');lk.className='stop-lock';
         lk.innerHTML=`${ic('i-lock')}<span>${el.classList.contains('is-conflict')?'Booked & locked':'Locked'}</span>`;
-        row.insertBefore(lk,$('.driver-btn',row)||null);
+        row.append(lk);
       }else if(!hasLock&&lockEl&&!el.classList.contains('is-conflict')){lockEl.remove()}
       const end=$('.end',el);
       if(end&&!$('.stop-more',el)){
@@ -549,7 +536,6 @@ function openStopMenu(btn){
   const el=DV.openLayer({kind:'pop',cls:'layer--menu',label:'Stop options',anchor:btn,align:'right',html:`
 <button type="button" class="menu-item" role="menuitem" data-sa="chat">${ic('i-pencil','ic ic-18')}Edit in chat</button>
 <button type="button" class="menu-item" role="menuitem" data-sa="lock">${ic('i-lock','ic ic-18')}${locked?'Unlock stop':'Keep locked'}</button>
-${DRIVER[id]?`<button type="button" class="menu-item" role="menuitem" data-sa="driver">${ic('i-pin','ic ic-18')}Show to driver</button>`:''}
 <div class="menu-sep"></div>
 <button type="button" class="menu-item" role="menuitem" data-sa="up">${ic('i-up','ic ic-18')}Move up</button>
 <button type="button" class="menu-item" role="menuitem" data-sa="down">${ic('i-down','ic ic-18')}Move down</button>
@@ -563,7 +549,6 @@ ${DRIVER[id]?`<button type="button" class="menu-item" role="menuitem" data-sa="d
       else{STATE.lockedStops.add(id);toast('Stop locked against auto-edits')}
       decorateStops();return;
     }
-    if(act==='driver'){openDriverCard(id,btn);return}
     const ol=li.closest('.stops');if(!ol)return;
     const allStops=$$('.stop',ol),idx=allStops.indexOf(li);
     if(act==='up'&&idx>0){ol.insertBefore(li,allStops[idx-1]);renderMapView();toast('Moved earlier')}
@@ -826,7 +811,7 @@ function applyConflict(){
   const d3Txt=window.DV?DV.md(new Date(st.getTime()+2*86400000)):'Day 3';
   const rngTxt=window.DV?DV.range(st,2):'current dates';
   if(d1&&!d1.querySelector('[data-id="pickup"]')&&T&&T.renderStopCard){
-    d1.insertAdjacentHTML('afterbegin',T.renderStopCard({id:'pickup',move:true,noChev:true,ic:'car',extraCls:'is-conflict',name:'Station pickup by the hosts',time:`${d1Txt} · 2:10 PM`,metaExtraHtml:`<span class="stop-lock">${ic('i-lock')}<span>Booked &amp; locked</span></span><button type="button" class="u driver-btn" data-driver="pickup">Show to driver</button>`,noteHtml:`${ic('i-alert')}<span>Your new start date (${d3Txt}) clashes with this paid pickup. It stays locked until support helps change it.</span>`,endHtml:'<a class="u" href="order.html#id=B-204517">Contact support</a>'}));
+    d1.insertAdjacentHTML('afterbegin',T.renderStopCard({id:'pickup',move:true,noChev:true,ic:'car',extraCls:'is-conflict',name:'Station pickup by the hosts',time:`${d1Txt} · 2:10 PM`,metaExtraHtml:`<span class="stop-lock">${ic('i-lock')}<span>Booked &amp; locked</span></span>`,noteHtml:`${ic('i-alert')}<span>Your new start date (${d3Txt}) clashes with this paid pickup. It stays locked until support helps change it.</span>`,endHtml:'<a class="u" href="order.html#id=B-204517">Contact support</a>'}));
   }
   const msg=document.createElement('div');msg.className='msg-ai';
   msg.innerHTML=`<div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body">
@@ -1043,8 +1028,8 @@ window.DVPRD59_ROUTE=async function(text){
     if(window.DVB03&&DVB03.setItineraryLang)DVB03.setItineraryLang(langMatch.name);
     toast(isZh?`行程语言已切换为 ${langMatch.name}`:`Itinerary language: ${langMatch.name}`);
     if(T)T.ai(isZh
-      ?`<p class="lead">已将本行程与 PDF 导出语言切换为 ${esc(langMatch.name)}（${langMatch.zh}）。已付款项目名与给司机看的中文地址保持原样。</p>`
-      :`<p class="lead">Switched this itinerary and PDF export language to ${esc(langMatch.name)}. Paid booking titles and Chinese driver addresses stay as is.</p>`);
+      ?`<p class="lead">已将本行程与 PDF 导出语言切换为 ${esc(langMatch.name)}（${langMatch.zh}）。已付款项目原名与中文地名保持不变。</p>`
+      :`<p class="lead">Switched this itinerary and PDF export language to ${esc(langMatch.name)}. Paid booking titles and Chinese place names stay as is.</p>`);
     return true;
   }
 
@@ -1173,8 +1158,6 @@ window.DVPRD59_ROUTE=async function(text){
 
 /* ───────── 16. 全局点击委托 & 监听同步 ───────── */
 document.addEventListener('click',e=>{
-  const dr=e.target.closest('[data-driver]');
-  if(dr){e.preventDefault();openDriverCard(dr.dataset.driver,dr);return}
   const an=e.target.closest('[data-anchor]');
   if(an){e.preventDefault();flashTarget(an.dataset.anchor);return}
   const sm=e.target.closest('[data-stop-more]');
@@ -1229,7 +1212,6 @@ setTimeout(()=>{
   if(DEMO==='nopax')applyNoPax();
   if(DEMO==='qsync')mountQuoteSync();
   if(DEMO==='conflict')applyConflict();
-  if(DEMO==='driver')openDriverCard('stayIn');
   if(DEMO==='outline')applyOutline();
   if(DEMO==='zerosupply'){$('#s-products')?.scrollIntoView({block:'start',behavior:'instant'})}
   if(DEMO==='pkgempty'||DEMO==='nodates'){$('#s-products')?.scrollIntoView({block:'start',behavior:'instant'})}

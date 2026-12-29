@@ -211,6 +211,9 @@ body.is-ai-busy .b03-nights-foot button{opacity:.5;cursor:not-allowed}
 .b03-frow dt{font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2);padding-top:12px}
 .b03-frow dd{min-width:0;position:relative}
 .b03-frow dd .input,.b03-frow dd .select-btn{width:100%}
+.b03-bud-row{display:flex;align-items:center;gap:8px}
+.b03-bud-row .input{flex:1;min-width:0}
+.b03-bud-row .seg-pill{flex:none;height:40px}
 .b03-split-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .b03-num-lbl{display:grid;gap:4px;font-size:12px;line-height:16px;color:var(--ink-3)}
 .b03-hint{display:block;margin-top:4px;font-size:12px;line-height:16px;color:var(--ink-3)}

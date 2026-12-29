@@ -432,7 +432,15 @@ const RULES=[
   [/^Auto-builds once city and days are set\. Add travellers or budget in chat anytime\.$/,'Génération automatique dès que la ville et la durée sont définies. Voyageurs et budget ajustables ensuite dans le chat.'],
   [/^Not sure yet\? Try:$/,'Pas encore décidé ? Essayez :'],
   [/^Chengdu · 5 days$/,'Chengdu · 5 jours'],[/^Xi’an \+ Chengdu · 7 days$/,'Xi’an + Chengdu · 7 jours'],[/^Wuyuan · 3 days$/,'Wuyuan · 3 jours'],
-  [/^(\d+) days?$/,m=>`${m[1]} jour${m[1]>1?'s':''}`]
+  [/^(\d+) days?$/,m=>`${m[1]} jour${m[1]>1?'s':''}`],
+  [/^Export itinerary PDF$/,'Exporter l’itinéraire en PDF'],
+  [/^Updates this transport leg timing only$/,'Met à jour uniquement les horaires de ce trajet'],
+  [/^Chinese address \(optional\)$/,'Adresse en chinois (facultatif)'],
+  [/^Save a clean price-free A4 PDF copy$/,'Enregistrez une copie A4 illustrée sans prix'],
+  [/^Paid package order$/,'Forfait déjà payé'],
+  [/^You have a paid package covering these dates$/,'Vous avez un forfait payé couvrant ces dates'],
+  [/^View order$/,'Voir la commande'],
+  [/^Budget currency$/,'Devise du budget']
 ];
 
 const keep=t=>/^(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|EUR|GBP|CNY|Q-\d+|B-\d+|DVG-[A-Z0-9-]+|GMT[+-]\d+|Stripe|Kai Lin|you@example\.com|English|简体中文|繁體中文|日本語|Français|Wuyuan|Jingdezhen|Huizhou|Shandong|Qilu Journeys|Taishan Trails|Coastal China Tours|\+?\d+)$/.test(t);

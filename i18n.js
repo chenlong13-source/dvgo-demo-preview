@@ -120,6 +120,7 @@ window.DVLangReady=(z,targetLang)=>{
   if(targetLang&&targetLang!==lang)return;
   if(!targetLang&&lang!=='zh')return;
   Z=z;if(z.bind)z.bind(word);
+  window.DVLang.word=word;
   busy=true;try{walk(document.documentElement);title()}finally{busy=false}
   window.DVLang.ready=true;
   if(window.DV&&DV.ui&&DV.ui.schedulePriceEnhance)DV.ui.schedulePriceEnhance();

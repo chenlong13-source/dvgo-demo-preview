@@ -1020,7 +1020,7 @@ function wrapRouter(){
         mutated=true;
         actions.push({
           lbl:zh?`行程语言：${langPick.name}`:`Itinerary language: ${langPick.name}`,
-          txt:zh?`已将本行程内容与 PDF 导出语言切换为 ${langPick.name}（${langPick.zh}）。已付款项目名称与给司机看的中文地址保持原样。`:`Switched this itinerary and PDF export language to ${langPick.name}. Paid booking titles and Chinese driver addresses stay as is.`
+          txt:zh?`已将本行程内容与 PDF 导出语言切换为 ${langPick.name}（${langPick.zh}）。已付款项目名称与中文地名保持原样。`:`Switched this itinerary and PDF export language to ${langPick.name}. Paid booking titles and Chinese place names stay as is.`
         });
       }
 

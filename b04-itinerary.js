@@ -1,5 +1,5 @@
-// B04 v2.0.2 · 每日行程清单、画布内局部 AI 协作、原子级编辑、防机翻五语司机卡与单版纯白图文 A4 PDF 模板
-// 严格遵循 DVGO v4.0 基线 + PRD-B04 v2.0（S01–S26 / T1–T8 / 18 态正交验收 · 100% 复用 DV.ui.* & DVTRIP.renderStopCard）。
+// B04 v3.0.1 · 双栏规划工作台与每日行程重构（发给服务商定制报价的清晰规划依据 · 100% 零模型秒改 · 纯净 3 段式 A4 PDF）
+// 严格遵循 DVGO v4.0 基线 + PRD-B04 v3.0.1（100% 复用 DV.ui.* & DVTRIP.renderStopCard）。
 (function(){
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const H=new URLSearchParams(location.hash.slice(1));
@@ -115,8 +115,6 @@ const B04_STATE={
   curTrain:{id:'g1382',code:'G1382',dep:'10:05',arr:'13:10',dur:'3h 5m',price:38,mode:'High-speed rail',selfBooked:false},
   // S07: 常规休闲行程首次进入随行栏默认留空，不硬塞包车/导游
   companions:{1:[],2:[],3:[]},
-  pkgBound:false,
-  pkgPaid:false,
   biz:false,
   noPax:false,
   demoPax:0,
@@ -128,7 +126,6 @@ const B04_STATE={
   chunk8Expanded:false,
   customAddrs:{},
   pdfIncludePrice:true,
-  pdfIncludeDriver:true,
   pdfPreparedBy:''
 };
 const _savedPdf=loadPdfPrefs();
@@ -225,7 +222,7 @@ function mountCompanionBars(bizOnly=false){
     $(`#b04-ovl-${day}`)?.remove();
     const list=B04_STATE.companions[day]||[];
     const bar=document.createElement('div');
-    bar.id=`b04-comp-${day}`;bar.className='b04-companion-bar'+(B04_STATE.pkgBound&&day<=3?' b04-pkg-hidden':'');
+    bar.id=`b04-comp-${day}`;bar.className='b04-companion-bar';
     const ro=isReadonly()||(B04_STATE.inProgressPastDay1&&day===1);
     const chips=list.map(c=>{
       const over=c.type==='car'&&c.seats&&pax>c.seats;
@@ -242,7 +239,7 @@ function mountCompanionBars(bizOnly=false){
 
     // S08: 检测该天是否存在核载不足的车辆（区分未付 vs L1 已付）
     const overloaded=list.find(c=>c.type==='car'&&c.seats&&pax>c.seats);
-    if(overloaded&&!B04_STATE.pkgBound){
+    if(overloaded){
       const ov=document.createElement('div');
       ov.id=`b04-ovl-${day}`;ov.className='b04-overload-bar';ov.setAttribute('role','alert');
       ov.innerHTML=overloaded.paid
@@ -281,9 +278,9 @@ function mountCompanionBars(bizOnly=false){
       ?'<span class="b04-stay-note">Check-in passed · use custom quote for remaining nights</span>'
       :'<button type="button" class="u" id="b04-swap-from-d2">Change stay</button>');
     d2Stops.insertAdjacentHTML('beforebegin',`
-<div class="b04-stay-cont${B04_STATE.pkgBound?' b04-pkg-hidden':''}" id="b04-stay-cont-2">
+<div class="b04-stay-cont" id="b04-stay-cont-2">
   <div class="b04-stay-cont-l">${ic('i-bed')}<strong>Continuing stay · ${esc(B04_STATE.curStay.name)}</strong><span>${ro?`Night 2 of ${B04_STATE.curStay.nights}`:`Night 2 of ${B04_STATE.curStay.nights} · Price counted on Day 1`}</span></div>
-  <div class="b04-stay-cont-acts"><button type="button" class="u driver-btn" data-driver="stayIn">${ic('i-pin','ic ic-14')}<span>Show to driver</span></button>${swapCtrl}</div>
+  <div class="b04-stay-cont-acts">${swapCtrl}</div>
 </div>`);
     $('#b04-swap-from-d2')?.addEventListener('click',()=>openHotelSwapDrawer());
   }
@@ -320,11 +317,6 @@ function openAddDrawer(day=2,initTab='items'){
     const isDine=/Dining|Kitchen|Fish/i.test((cfg.kindLabel||'')+(cfg.name||''));
     const id=(isDine?'b04-dine-':'b04-add-')+Date.now();
     if(cfg.zhAddr)B04_STATE.customAddrs[id]={en:cfg.name,zh:cfg.name,addr:cfg.zhAddr,phone:B04_STATE.curStay.phone};
-    const isCustomNoAddr=!cfg.img&&!cfg.zhAddr;
-    const driverHtml=cfg.zhAddr
-      ? `<button type="button" class="u driver-btn" data-driver="${id}">${ic('i-pin','ic ic-14')}<span>Show to driver</span></button>`
-      : (isCustomNoAddr?`<button type="button" class="u driver-btn b04-driver-muted" data-driver-empty="${id}">${ic('i-pin','ic ic-14')}<span>Show to driver</span></button>`:'');
-    const extBadge=cfg.selfBooked?`<span class="stop-lock b04-ext-badge">${ic('i-lock')}<span>Self-booked · editable</span></span>`:'';
     const html=window.DVTRIP&&DVTRIP.renderStopCard
       ?DVTRIP.renderStopCard({
         id,
@@ -335,14 +327,13 @@ function openAddDrawer(day=2,initTab='items'){
         time:esc(cfg.time||''),
         kindLabel:cfg.kindLabel?esc(cfg.kindLabel):'',
         pickTag:cfg.isBooked?'Direct book':'',
-        price:cfg.selfBooked?'Self-booked':(cfg.price?esc(cfg.price):''),
-        priceUnit:cfg.selfBooked?'Excluded from total':(cfg.priceUnit?esc(cfg.priceUnit):''),
+        price:cfg.price?esc(cfg.price):'',
+        priceUnit:cfg.priceUnit?esc(cfg.priceUnit):'',
         isFree:cfg.isFree,
         in:!!cfg.isBooked,
         move:!cfg.img,
         noChev:true,
-        attrs:cfg.selfBooked?'data-ext="custom" data-edited="1"':'data-edited="1"',
-        metaExtraHtml:`${extBadge}${driverHtml}`,
+        attrs:'data-edited="1"',
         extraCls:`is-flash${!cfg.img?' is-custom':''}`
       },[id])
       :'';
@@ -375,7 +366,7 @@ function openAddDrawer(day=2,initTab='items'){
   // S07: 随行加车同日防重温和确认
   const addCompanion=item=>{
     const cur=B04_STATE.companions[day]||[];
-    const hasCarToday=cur.some(x=>x.type==='car')||(B04_STATE.pkgBound&&day<=3);
+    const hasCarToday=cur.some(x=>x.type==='car');
     const commit=()=>{
       const prev=[...cur];
       B04_STATE.companions[day]=[...prev,item];
@@ -413,11 +404,10 @@ function openAddDrawer(day=2,initTab='items'){
         {id:'car-7',seats:7,label:'Private 7-seat MPV (8h)',price:'US$120/day',amt:120,sub:'Up to 7 travellers · Replaces taxi estimate'},
         {id:'car-19',seats:19,minPax:7,label:'19-seat Tour Minibus (8h)',price:'US$240/day',amt:240,sub:'Up to 19 travellers · Group coach'}
       ].filter(v=>v.seats>=pax&&(!v.minPax||pax>=v.minPax));
-      const pkgNote=(B04_STATE.pkgBound&&day<=3)?`<div class="b04-overlap-warn" role="status"><span class="b04-overlap-l">${ic('i-info')}<span>Days 1–3 follow your bound package · Stays are already included. Free-time add-ons stay editable.</span></span></div>`:'';
       const busyDis=isAiBusy()?' disabled':'';
       if(rec){
         const hls=(cityObj&&cityObj.highlights||[]).filter(h=>h.price>0).slice(0,3);
-        body.innerHTML=`${pkgNote}<div class="b04-swap-list">
+        body.innerHTML=`<div class="b04-swap-list">
   ${hls.map((h,i)=>`<div class="b04-swap-item"><div class="ph"><img src="img/${h.img}" alt=""></div><div class="b04-swap-info"><strong>${esc(h.en)}</strong><p>${esc(h.descEn)}</p></div><div class="b04-swap-end"><b class="num" data-usd-orig="US$${h.price}">${DV.usd(h.price)}<small>per person</small></b><button type="button" class="btn btn--s btn--brand-soft" data-add-dyn="${i}"${busyDis}>Add to Day ${day}</button></div></div>`).join('')}
   ${vehicles.map(v=>`<div class="b04-swap-item"><div class="b04-swap-ic" aria-hidden="true">${ic('i-car','ic ic-24')}</div><div class="b04-swap-info"><strong>${esc(v.label)}</strong><p>${esc(v.sub)}</p></div><div class="b04-swap-end"><b class="num" data-usd-orig="US$${v.amt}">${DV.usd(v.amt)}<small>per vehicle</small></b><button type="button" class="btn btn--s btn--brand-soft" data-add-veh="${v.id}"${busyDis}>Add day service</button></div></div>`).join('')}
   <div class="b04-swap-item"><div class="b04-swap-ic" aria-hidden="true">${ic('i-lang','ic ic-24')}</div><div class="b04-swap-info"><strong>EN–ZH Business Interpreter (Full day)</strong><p>Trade fair, factory &amp; meeting interpretation</p></div><div class="b04-swap-end"><b class="num" data-usd-orig="US$95">${DV.usd(95)}<small>per day</small></b><button type="button" class="btn btn--s btn--brand-soft" data-add-comp="interpreter"${busyDis}>Add day service</button></div></div>
@@ -428,7 +418,7 @@ function openAddDrawer(day=2,initTab='items'){
           insertStop({name:h.en,desc:h.descEn,img:h.img.replace(/\.(jpg|png|webp)$/i,''),ic:'pin',time:'15:00 – 17:00',kindLabel:h.tagEn||'Activity',price:DV.usd(h.price),priceUnit:'Direct · per person',isBooked:true,leg:'About 15 min transfer'});
         });
       }else{
-        body.innerHTML=`${pkgNote}<div class="b04-swap-list">
+        body.innerHTML=`<div class="b04-swap-list">
   <div class="b04-swap-item"><div class="ph"><img src="img/tea.jpg" alt="Tea class"></div><div class="b04-swap-info"><strong>Courtyard Tea Roasting Class</strong><p>Activity · 2h · English host · Free cancel 48h ahead</p></div><div class="b04-swap-end"><b class="num">US$29<small>per person</small></b><button type="button" class="btn btn--s btn--brand-soft" data-add-item="tea"${busyDis}>Add to Day ${day}</button></div></div>
   <div class="b04-swap-item"><div class="ph"><img src="img/lunch.jpg" alt="Cooking class"></div><div class="b04-swap-info"><strong>Huizhou Farmhouse Cooking Class</strong><p>Activity · 2.5h · Market walk and lunch</p></div><div class="b04-swap-end"><b class="num">US$42<small>per person</small></b><button type="button" class="btn btn--s btn--brand-soft" data-add-item="cook"${busyDis}>Add to Day ${day}</button></div></div>
   ${vehicles.map(v=>`<div class="b04-swap-item"><div class="b04-swap-ic" aria-hidden="true">${ic('i-car','ic ic-24')}</div><div class="b04-swap-info"><strong>${esc(v.label)}</strong><p>${esc(v.sub)}</p></div><div class="b04-swap-end"><b class="num">US$${v.amt}<small>per vehicle</small></b><button type="button" class="btn btn--s btn--brand-soft" data-add-veh="${v.id}"${busyDis}>Add day service</button></div></div>`).join('')}
@@ -483,19 +473,17 @@ function openAddDrawer(day=2,initTab='items'){
       });
       syncCur();
     }else{
-      const chkSelf=DV.ui.checkbox({id:'b04-cf-self',checked:draft.selfBooked});
       body.innerHTML=`<form class="b04-form-grid" id="b04-custom-form">
   <div class="b04-field"><div class="b04-field-head"><label for="b04-cf-name">Stop name</label><span class="b04-cnt num" id="b04-cf-nc">${draft.name.length}/80</span></div><input class="input" id="b04-cf-name" maxlength="90" required placeholder="e.g. Meet ceramics studio partner" value="${esc(draft.name)}"></div>
   <div class="b04-field"><label>Category</label><div class="b04-type-pills">${['Activity','Fixed schedule','Dining','Free time'].map(c=>`<button type="button" class="chip chip--s" aria-pressed="${draft.ctype===c}" data-ctype="${c}">${c}</button>`).join('')}</div></div>
   <div class="b04-field"><label for="b04-cf-time">Time slot</label><input class="input num" id="b04-cf-time" value="${esc(draft.time)}"></div>
-  <div class="b04-field"><div class="b04-field-head"><label for="b04-cf-addr">Chinese address (optional · for driver card)</label><span class="b04-cnt num" id="b04-cf-ac">${draft.zhAddr.length}/150</span></div><input class="input" id="b04-cf-addr" maxlength="160" placeholder="e.g. 江西省上饶市婺源县紫阳镇老街 88 号" value="${esc(draft.zhAddr)}"></div>
+  <div class="b04-field"><div class="b04-field-head"><label for="b04-cf-addr">Chinese address (optional)</label><span class="b04-cnt num" id="b04-cf-ac">${draft.zhAddr.length}/150</span></div><input class="input" id="b04-cf-addr" maxlength="160" placeholder="e.g. 江西省上饶市婺源县紫阳镇老街 88 号" value="${esc(draft.zhAddr)}"></div>
   <div class="b04-field"><div class="b04-field-head"><label for="b04-cf-note">Note (optional)</label><span class="b04-cnt num" id="b04-cf-tc">${draft.note.length}/300</span></div><input class="input" id="b04-cf-note" maxlength="320" placeholder="Contact or dietary note" value="${esc(draft.note)}"></div>
-  <label class="b04-chk-inline">${chkSelf}<span>Mark as self-booked (excluded from DVGO total)</span></label>
   <div><button type="submit" class="btn btn--m btn--brand" id="b04-cf-go"${isAiBusy()?' disabled':''}>Add custom stop to Day ${day}</button></div>
 </form>`;
-      const nmIn=$('#b04-cf-name',body),adIn=$('#b04-cf-addr',body),ntIn=$('#b04-cf-note',body),tmIn=$('#b04-cf-time',body),sfIn=$('#b04-cf-self',body),goBtn=$('#b04-cf-go',body);
+      const nmIn=$('#b04-cf-name',body),adIn=$('#b04-cf-addr',body),ntIn=$('#b04-cf-note',body),tmIn=$('#b04-cf-time',body),goBtn=$('#b04-cf-go',body);
       const syncValid=()=>{
-        draft.name=nmIn.value;draft.zhAddr=adIn.value;draft.note=ntIn.value;draft.time=tmIn.value;draft.selfBooked=sfIn.checked;
+        draft.name=nmIn.value;draft.zhAddr=adIn.value;draft.note=ntIn.value;draft.time=tmIn.value;
         const nLen=nmIn.value.trim().length,aLen=adIn.value.trim().length,tLen=ntIn.value.trim().length;
         const nc=$('#b04-cf-nc',body),ac=$('#b04-cf-ac',body),tc=$('#b04-cf-tc',body);
         nc.textContent=`${nLen}/80`;nc.classList.toggle('is-err',nLen===0||nLen>80);
@@ -504,7 +492,6 @@ function openAddDrawer(day=2,initTab='items'){
         goBtn.disabled=isAiBusy()||nLen===0||nLen>80||aLen>150||tLen>300;
       };
       [nmIn,adIn,ntIn,tmIn].forEach(el=>el.addEventListener('input',()=>{draft.touched=true;syncValid()}));
-      sfIn.addEventListener('change',()=>{draft.touched=true;syncValid()});
       $$('[data-ctype]',body).forEach(p=>p.onclick=()=>{
         draft.ctype=p.dataset.ctype;draft.touched=true;
         $$('[data-ctype]',body).forEach(x=>x.setAttribute('aria-pressed',String(x===p)));
@@ -519,7 +506,6 @@ function openAddDrawer(day=2,initTab='items'){
           name:sNm.text||'Custom stop',
           desc:sNt.text||draft.ctype,
           zhAddr:sAd.text,
-          selfBooked:sfIn.checked,
           ic:/Dining/i.test(draft.ctype)?'fork':/Fixed/i.test(draft.ctype)?'lock':'pin',
           time:tmIn.value.trim()||'2:00 PM',
           kindLabel:draft.ctype,
@@ -663,10 +649,9 @@ function openRailSwapDrawer(){
   ];
   const d=openB04Drawer({
     title:'Change intercity transport · Shanghai to Wuyuan',
-    sub:'Switching departure updates Day 1 arrival',
+    sub:'Updates this transport leg timing only',
     ctxLabel:'Shanghai to Wuyuan rail',
-    bodyHtml:`<div class="b04-swap-list" id="b04-rs-list"></div>
-<div class="b04-gap-card"><div class="b04-gap-l"><strong>Booked your own train or flight?</strong><p>Keep the time fixed and exclude it from the estimate.</p></div><button type="button" class="btn btn--s btn--line" id="b04-mark-self-rail">${B04_STATE.curTrain.selfBooked?'Remove self-booked':'Mark as self-booked'}</button></div>`
+    bodyHtml:`<div class="b04-swap-list" id="b04-rs-list"></div>`
   });
   const list=$('#b04-rs-list',d);
   list.innerHTML=trains.map(tr=>{
@@ -681,7 +666,6 @@ function openRailSwapDrawer(){
     const undo=()=>applyTrain(prev);
     pushReceipt(`Transport updated: ${tr.code} (${tr.dep}–${tr.arr})`,undo);
   });
-  $('#b04-mark-self-rail',d).onclick=()=>{closeB04Drawer(true);markRailSelfBooked(!B04_STATE.curTrain.selfBooked)};
   syncCur();
 }
 function applyTrain(tr){
@@ -693,93 +677,9 @@ function applyTrain(tr){
   c.out=`${to12(tr.dep)} – ${to12(tr.arr)}`;c.dur=tr.durTxt||c.dur;c.fare=tr.price;c.t=h*60+m-(+(tr.durTxt||'3h').match(/(\d+)h/)?.[1]||3)*60;
   t.renderAll();t.renderMoney(true);t.renderDays(['trainOut'],true);
 }
-function setTrainExcluded(on){
-  const t=T();if(!t||!t.setCustomMoney)return;
-  if(!on){t.setCustomMoney(null);t.renderMoney(true);return}
-  const fn=()=>{t.setCustomMoney(null);const m=t.money();t.setCustomMoney(fn);const rows=m.rows.filter(r=>r.k!=='train');const lo=rows.reduce((s,r)=>s+r.lo,0),hi=rows.reduce((s,r)=>s+(r.hi||r.lo),0);return{rows,text:`US$${lo}–${hi}`}};
-  t.setCustomMoney(fn);t.renderMoney(true);
-}
-function markRailSelfBooked(on){
-  if(!on){
-    // S06: 移除外部自购大交通二次确认 + 提醒检查同日接送机与进行中询价单
-    const el=modal('Remove self-booked transport',`<h2>Remove self-booked rail leg?</h2><p class="sub">Your actual ticket isn’t affected. Check same-day station pickup timing and active quotes after removing.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Keep</button><button type="button" class="btn btn--m btn--brand" id="b04-rm-sb-ok">Remove self-booked</button></div>`);
-    $('#b04-rm-sb-ok',el).onclick=()=>{
-      DV.closeLayer();
-      B04_STATE.curTrain.selfBooked=false;setTrainExcluded(false);decorate();
-      const undo=()=>{B04_STATE.curTrain.selfBooked=true;setTrainExcluded(true);decorate()};
-      pushReceipt('Removed self-booked transport · Check pickup & active quotes',undo);
-    };
-    return;
-  }
-  B04_STATE.curTrain.selfBooked=true;
-  setTrainExcluded(true);decorate();
-  const undo=()=>{B04_STATE.curTrain.selfBooked=false;setTrainExcluded(false);decorate()};
-  pushReceipt('Marked rail as self-booked · Excluded from estimate',undo);
-}
 
-/* ───────── 5. 五语防机翻应急司机卡（S17）& 单版纯白图文 A4 PDF 模板（S18） ───────── */
-const B04_DRIVER={
-  stayIn:{en:'Lakeside Guesthouse, Wuyuan old town',zh:'湖畔民宿（婺源古城）',addr:'江西省上饶市婺源县紫阳镇古城东街 18 号',phone:'0793-7368888'},
-  huangling:{en:'Huangling Village Scenic Gate',zh:'篁岭景区游客中心',addr:'江西省上饶市婺源县江湾镇篁岭村索道入口',phone:'0793-7368888'},
-  tea:{en:'Courtyard Teahouse, Old Street',zh:'古街庭院茶馆',addr:'江西省上饶市婺源县紫阳镇老街 42 号',phone:'0793-7368888'},
-  street:{en:'Wuyuan Old Street',zh:'婺源老街',addr:'江西省上饶市婺源县紫阳镇东门老街',phone:'0793-7368888'},
-  terraces:{en:'Jiangling Terraced Fields Deck',zh:'江岭梯田观景台',addr:'江西省上饶市婺源县溪头乡江岭村',phone:'0793-7368888'},
-  pickup:{en:'Wuyuan High-Speed Rail Station',zh:'婺源高铁站（出站口接站）',addr:'江西省上饶市婺源县紫阳镇站前大道',phone:'0793-7368888'},
-  'pkg-p1b':{en:'Likeng Riverside Village',zh:'李坑古村景区入口',addr:'江西省上饶市婺源县秋口镇李坑村',phone:'0793-7368888'},
-  'pkg-p1c':{en:'Likeng Riverside Inn',zh:'李坑临溪客栈',addr:'江西省上饶市婺源县秋口镇李坑主街 12 号',phone:'0793-7369900'}
-};
-function openB04DriverCard(key,opener){
-  const d=B04_STATE.customAddrs[key]||B04_DRIVER[key]||B04_DRIVER.stayIn;
-  const hasPhone=!!d.phone;
-  const el=DV.openLayer({kind:'modal',label:'Show to driver',opener,html:`${DV.X}<h2>Show to driver</h2><p class="sub">Hand this screen to your driver or hotel front desk.</p>
-<div class="b04-drv-box">
-  <p class="b04-drv-zh" translate="no" lang="zh-CN">${esc(d.zh)}</p>
-  <p class="b04-drv-addr" translate="no" lang="zh-CN">${esc(d.addr)}</p>
-  <p class="b04-drv-en">${esc(d.en)}</p>
-  ${hasPhone?`<div class="b04-drv-phone num">${ic('i-info','ic ic-16')}<span>Front desk · <span translate="no">酒店前台：${esc(d.phone)}</span></span></div>`:`<div class="b04-drv-phone"><button type="button" class="u" id="b04-drv-addphone">Add an emergency contact phone</button></div>`}
-</div>
-<div class="b04-drv-phrases">
-  <div class="b04-drv-phrase"><strong translate="no" lang="zh-CN">请送我到正门入口</strong><span>Please drop me at the main entrance</span></div>
-  <div class="b04-drv-phrase"><strong translate="no" lang="zh-CN">请在这里稍等片刻</strong><span>Please wait here for a moment</span></div>
-  ${hasPhone?'<div class="b04-drv-phrase"><strong translate="no" lang="zh-CN">如果找不到入口，请帮我拨打酒店前台电话</strong><span>If you can’t find it, please call the hotel front desk</span></div>':''}
-</div>
-<div class="layer-foot"><button type="button" class="btn btn--m btn--line" id="b04-drv-copy">${ic('i-copy','ic ic-16')}<span>Copy address</span></button><button type="button" class="btn btn--m btn--brand" data-close>Done</button></div>`});
-  $('#b04-drv-addphone',el)?.addEventListener('click',()=>{
-    DV.closeLayer();
-    const pm=modal('Add emergency phone',`<h2>Add emergency contact phone</h2><p class="sub">Shown on this driver card for local directions.</p><div class="b04-form-grid" style="margin-top:16px"><div class="b04-field"><label for="b04-ep-in">Contact phone</label><input class="input num" id="b04-ep-in" maxlength="30" placeholder="e.g. 0793-7368888"></div></div><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="b04-ep-ok">Save phone</button></div>`);
-    $('#b04-ep-ok',pm).onclick=()=>{
-      const pv=$('#b04-ep-in',pm).value.trim();if(!pv){toast('Enter a phone number first',{info:true});return}
-      d.phone=pv;DV.closeLayer();openB04DriverCard(key,opener);
-    };
-  });
-  $('#b04-drv-copy',el).onclick=()=>{
-    navigator.clipboard?.writeText(`${d.zh} ${d.addr}`).catch(()=>{});
-    toast('Chinese address copied');
-  };
-}
-function openAddDriverAddrModal(stopId,opener){
-  toast('No Chinese address yet',{info:true});
-  const el=modal('Add Chinese address',`<h2>Add Chinese address</h2><p class="sub">Add the address so you can show it to your driver.</p><div class="b04-form-grid" style="margin-top:16px"><div class="b04-field"><label for="b04-da-in">Chinese address</label><input class="input" id="b04-da-in" maxlength="150" placeholder="e.g. 江西省上饶市婺源县紫阳镇老街 88 号"></div></div><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="b04-da-save">Save address</button></div>`);
-  $('#b04-da-save',el).onclick=()=>{
-    const v=sanitizeFreeText($('#b04-da-in',el).value.trim());
-    if(!v.text){toast('Enter a Chinese address first',{info:true});return}
-    const li=$(`#daypanels-stack .stop[data-id="${stopId}"]`);
-    const title=li?.querySelector('h4')?.textContent.trim()||'Custom stop';
-    B04_STATE.customAddrs[stopId]={en:title,zh:title,addr:v.text,phone:B04_STATE.curStay.phone};
-    const btn=li?.querySelector('[data-driver-empty]');
-    if(btn){btn.removeAttribute('data-driver-empty');btn.dataset.driver=stopId;btn.classList.remove('b04-driver-muted')}
-    DV.closeLayer();
-    openB04DriverCard(stopId,opener);
-  };
-}
-document.addEventListener('click',e=>{
-  const emp=e.target.closest('[data-driver-empty]');
-  if(emp){e.preventDefault();e.stopImmediatePropagation();openAddDriverAddrModal(emp.dataset.driverEmpty,emp);return}
-  const drv=e.target.closest('[data-driver]');
-  if(drv){e.preventDefault();e.stopImmediatePropagation();openB04DriverCard(drv.dataset.driver,drv)}
-},true);
-
-function buildItineraryPdfData({includePrice,includeDriver,preparedBy}){
+/* ───────── 5. 单版纯白图文 A4 PDF 模板（B04 v3.0.1：纯净 3 段式，已移除司机卡） ───────── */
+function buildItineraryPdfData({includePrice,preparedBy}){
   const isZh=window.DVLang&&DVLang.zh;
   const tripTitle=$('h1')?.textContent.trim()||'3 days in Wuyuan';
   const datesStr=$('#segdates')?.textContent.trim()||'Dec 9–11';
@@ -829,27 +729,8 @@ function buildItineraryPdfData({includePrice,includeDriver,preparedBy}){
     const stayItem=items.find(x=>x.kind==='stay');
     return {dayTag,dayTitle,stayName:stayItem?stayItem.nm:'',items};
   });
-  const unexpanded=document.body.classList.contains('b04-long')
-    ?(B04_STATE.chunk8Expanded
-      ?[{dayTag:'Days 15–20',dayTitle:isZh?'西安 · 成都（骨架已确认，待细化）':'Xi’an · Chengdu (route confirmed, to be detailed)'}]
-      :[{dayTag:'Days 8–14',dayTitle:isZh?'苏州 · 上海（骨架已确认，待细化）':'Suzhou · Shanghai (route confirmed, to be detailed)'},
-        {dayTag:'Days 15–20',dayTitle:isZh?'西安 · 成都（骨架已确认，待细化）':'Xi’an · Chengdu (route confirmed, to be detailed)'}])
-    :[];
-  const rec=activeLiveTrip();
-  const hasWy=!rec||(rec.cityKeys||[]).includes('wuyuan');
-  const driverCards=includeDriver?(hasWy?[
-    {en:'Lakeside Guesthouse',zh:'婺源临水庭院民宿',addr:'江西省上饶市婺源县紫阳镇古城东街 18 号',phone:B04_STATE.curStay.phone||'0793-7368888'},
-    {en:'Huangling Village Cableway',zh:'篁岭古村索道入口',addr:'江西省上饶市婺源县江湾镇篁岭村景区游客中心',phone:''},
-    {en:'Wuyuan Railway Station',zh:'婺源高铁站（进站口）',addr:'江西省上饶市婺源县紫阳镇站前大道',phone:''}
-  ]:[
-    {en:`${rec.dest||tripTitle} Stay`,zh:`${rec.dest||tripTitle} 入住酒店`,addr:`请送至入住酒店正门礼宾处（${rec.dest||tripTitle}）`,phone:''}
-  ]):[];
-  const phrases=[
-    {zh:'请送我到这个地址的正门入口。',en:'Please drop me at the main entrance.'},
-    {zh:'请在这里稍等片刻，谢谢。',en:'Please wait here for a moment, thank you.'},
-    {zh:'如果找不到入口，请帮我拨打酒店前台电话。',en:'If you can’t find it, please call the hotel front desk.'}
-  ];
-  return {isZh,tripTitle,datesStr,paxStr,cityStr,estStr,heroImg,todayStr,days,unexpanded,driverCards,phrases,includePrice,includeDriver,preparedBy};
+  const unexpanded=[];
+  return {isZh,tripTitle,datesStr,paxStr,cityStr,estStr,heroImg,todayStr,days,unexpanded,includePrice,preparedBy};
 }
 
 function renderItineraryPdfHtml(d){
@@ -895,26 +776,6 @@ function renderItineraryPdfHtml(d){
       <ul class="b04-a4-skel-list">${d.unexpanded.map(u=>`<li><strong class="num">${esc(u.dayTag)}</strong><span>${esc(u.dayTitle)}</span></li>`).join('')}</ul>
     </section>
   `:'';
-  const driverPage=d.driverCards.length?`
-    <section class="b04-a4-driver-page">
-      <div class="b04-a4-drv-head">
-        <span class="b04-a4-day-tag">${d.isZh?'双语司机卡':'Show to driver'}</span>
-        <h3>${d.isZh?'请出示给司机 · 中文地址与应急短句':'Show to driver · Chinese addresses &amp; phrases'}</h3>
-      </div>
-      <div class="b04-a4-drv-list">
-        ${d.driverCards.map(c=>`
-          <div class="b04-a4-drv-card">
-            <div class="b04-a4-drv-zh" lang="zh-Hans" translate="no">${esc(c.zh)}</div>
-            <div class="b04-a4-drv-addr" lang="zh-Hans" translate="no">${esc(c.addr)}</div>
-            <div class="b04-a4-drv-sub">${esc(c.en)}${c.phone?` · <strong class="num" translate="no">${d.isZh?'酒店前台 ':'Hotel desk '}${esc(c.phone)}</strong>`:''}</div>
-          </div>
-        `).join('')}
-      </div>
-      <div class="b04-a4-phrases">
-        ${d.phrases.map(ph=>`<div class="b04-a4-phrase"><strong lang="zh-Hans" translate="no">${esc(ph.zh)}</strong><span>${esc(ph.en)}</span></div>`).join('')}
-      </div>
-    </section>
-  `:'';
   return `
     <div class="b04-a4-sheet">
       <header class="b04-a4-head">
@@ -938,7 +799,6 @@ function renderItineraryPdfHtml(d){
       </section>
       ${dayBlocks}
       ${unexpBlock}
-      ${driverPage}
       <footer class="b04-a4-foot">
         <span>${d.preparedBy?esc(d.preparedBy):'DVGO'}</span>
         <span>${d.isZh?'本行程单仅供行前参考，实际安排与价格以最终确认单为准。':'Reference itinerary only · Final timing and prices follow your booking confirmation.'}</span>
@@ -1009,18 +869,6 @@ body{font:400 13px/20px -apple-system,"PingFang SC","Noto Sans SC",sans-serif;co
 .b04-a4-meta{font-size:12px;line-height:18px;color:#6B6B6B}
 .b04-a4-skel-list{list-style:none;display:grid;gap:8px}
 .b04-a4-skel-list li{display:flex;gap:12px;padding:12px;border-radius:8px;background:#FAFAFA;font-size:13px}
-.b04-a4-driver-page{margin-top:28px;padding-top:20px;border-top:1px solid #EBEBEB;break-before:page;page-break-before:always}
-.b04-a4-drv-head{display:flex;align-items:center;gap:8px;margin-bottom:16px}
-.b04-a4-drv-head h3{font-size:16px;line-height:24px;font-weight:600;color:#1F1F1F}
-.b04-a4-drv-list{display:grid;gap:12px}
-.b04-a4-drv-card{padding:16px;border-radius:12px;background:#F5F5F5;break-inside:avoid}
-.b04-a4-drv-zh{font-size:20px;line-height:28px;font-weight:600;color:#1F1F1F}
-.b04-a4-drv-addr{margin-top:4px;font-size:15px;line-height:22px;color:#1F1F1F}
-.b04-a4-drv-sub{margin-top:6px;font-size:12px;color:#6B6B6B}
-.b04-a4-phrases{display:grid;gap:8px;margin-top:16px}
-.b04-a4-phrase{padding:12px 16px;border-radius:8px;background:#FAFAFA;break-inside:avoid}
-.b04-a4-phrase strong{display:block;font-size:15px;line-height:22px;color:#1F1F1F}
-.b04-a4-phrase span{display:block;margin-top:2px;font-size:12px;color:#6B6B6B}
 .b04-a4-foot{margin-top:24px;padding-top:12px;border-top:1px solid #EBEBEB;display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#8C8C8C}
 </style></head><body>${body}</body></html>`);
       w.document.close();
@@ -1041,9 +889,8 @@ function openPdfModal(opener){
 <div class="b04-chk-list">
   ${ro?'<div class="b04-chk-row"><div><span>Reference prices hidden</span><small>Shared view always exports a price-free PDF</small></div><span class="b04-attr-tag">Locked</span></div>'
     :`<div class="b04-chk-row"><div><span id="b04-pdf-pl">Include reference prices</span><small>Turn off before sharing with clients</small></div>${DV.ui.switch({id:'b04-pdf-price',checked:B04_STATE.pdfIncludePrice,attrs:'aria-labelledby="b04-pdf-pl"'})}</div>`}
-  <div class="b04-chk-row"><div><span id="b04-pdf-zl">Include bilingual Chinese addresses</span><small>Adds a “Show to driver” page at the end</small></div>${DV.ui.switch({id:'b04-pdf-zh',checked:B04_STATE.pdfIncludeDriver,attrs:'aria-labelledby="b04-pdf-zl"'})}</div>
 </div>
-<div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-driver="stayIn">Preview driver card</button><button type="button" class="btn btn--m btn--brand" id="b04-pdf-go"${isAiBusy()?' disabled':''}>Export PDF</button></div>`});
+<div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="b04-pdf-go"${isAiBusy()?' disabled':''}>Export PDF</button></div>`});
   const goBtn=$('#b04-pdf-go',el);
   $$('.switch',el).forEach(sw=>sw.onclick=()=>{
     const next=sw.getAttribute('aria-checked')!=='true';
@@ -1053,13 +900,12 @@ function openPdfModal(opener){
   $('.layer-x',el)?.addEventListener('click',()=>{if(pdfTimer){clearTimeout(pdfTimer);pdfTimer=0}});
   goBtn.onclick=()=>{
     B04_STATE.pdfIncludePrice=ro?false:($('#b04-pdf-price',el)?.getAttribute('aria-checked')==='true');
-    B04_STATE.pdfIncludeDriver=$('#b04-pdf-zh',el).getAttribute('aria-checked')==='true';
     goBtn.disabled=true;goBtn.textContent='Generating PDF…';
     pdfTimer=setTimeout(()=>{
       pdfTimer=0;
       if(!document.body.contains(el))return;
       DV.closeLayer(true);
-      openItineraryPdfSheet({includePrice:B04_STATE.pdfIncludePrice,includeDriver:B04_STATE.pdfIncludeDriver,preparedBy:''},opener);
+      openItineraryPdfSheet({includePrice:B04_STATE.pdfIncludePrice,preparedBy:''},opener);
     },320);
   };
 }
@@ -1067,7 +913,7 @@ function openPdfModal(opener){
 /* ───────── 6. 天级 6 项菜单（含 S09 首天 2 选 1 / L1 连住防拉长 / 30 天上限、S10 转场日排除、S11 连住穿透阻断） ───────── */
 const hasPaid=p=>!!p?.querySelector('.stop.is-conflict,.stop[data-id="pickup"],.stop[data-paid]');
 const hasExt=p=>!!p?.querySelector('.stop[data-ext],#b03-ext-flt');
-const pkgCovers=n=>!!$('#b04-pkg-banner')&&n>=1&&n<=3;
+const pkgCovers=()=>false;
 const stayPaidCovers=n=>!!B04_STATE.curStay.paid&&n>=1&&n<=B04_STATE.curStay.nights;
 function modal(label,html){return DV.openLayer({kind:'modal',label,html:`${DV.X}${html}`})}
 
@@ -1425,24 +1271,22 @@ function openTypedStopMenu(btn){
   const li=btn.closest('.stop');if(!li||isReadonly())return;
   if(li.closest('.b04-day-past'))return;
   const type=stopType(li),title=li.querySelector('h4')?.textContent.trim()||'this stop';
-  const drv=li.querySelector('.driver-btn,[data-driver],[data-driver-empty]')?mi('driver','i-pin','Show to driver'):'';
   const ai=mi('ai','i-sliders','Adjust this with AI');
   const M={
-    hotel:mi('swapStay','i-bed','Change stay (same city)')+ai+drv+SEP+mi('rm','i-trash','Remove',1),
-    activity:mi('time','i-clock','Edit time & duration')+mi('up','i-up','Move up')+mi('down','i-down','Move down')+SEP+ai+drv+SEP+mi('rm','i-trash','Remove',1),
-    dining:mi('time','i-clock','Edit time & duration')+mi('up','i-up','Move up')+mi('down','i-down','Move down')+SEP+ai+drv+SEP+mi('rm','i-trash','Remove',1),
-    intercity:mi('changeRail','i-car','Change train or transport')+SEP+mi('rm','i-trash','Remove',1),
-    transit:mi('changeRail','i-car','Change transport')+SEP+mi('rm','i-trash','Remove',1),
-    biz:mi('time','i-clock','Edit time')+mi('up','i-up','Move up')+mi('down','i-down','Move down')+drv+SEP+mi('rm','i-trash','Remove',1),
-    checkout:mi('swapStay','i-bed','Change stay (same city)')+drv,
-    paid:mi('order','i-file','View order')+drv+'<p class="menu-note">Paid bookings can’t be edited here</p>'
+    hotel:mi('swapStay','i-bed','Change stay (same city)')+ai,
+    activity:mi('time','i-clock','Edit time & duration')+mi('up','i-up','Move up')+mi('down','i-down','Move down')+SEP+ai+SEP+mi('rm','i-trash','Remove',1),
+    dining:mi('time','i-clock','Edit time & duration')+mi('up','i-up','Move up')+mi('down','i-down','Move down')+SEP+ai+SEP+mi('rm','i-trash','Remove',1),
+    intercity:mi('changeRail','i-car','Change train or transport')+SEP+ai+SEP+mi('rm','i-trash','Remove',1),
+    transit:mi('changeRail','i-car','Change transport')+SEP+ai+SEP+mi('rm','i-trash','Remove',1),
+    biz:mi('time','i-clock','Edit time')+mi('up','i-up','Move up')+mi('down','i-down','Move down')+SEP+mi('rm','i-trash','Remove',1),
+    checkout:mi('swapStay','i-bed','Change stay (same city)'),
+    paid:mi('order','i-file','View order')+'<p class="menu-note">Paid bookings can’t be edited here</p>'
   };
   const el=DV.openLayer({kind:'pop',cls:'layer--menu',label:`Options for ${title}`,anchor:btn,align:'right',html:M[type]||M.activity});
   $$('[data-na]',el).forEach(b=>b.onclick=()=>{
     const a=b.dataset.na;DV.closeLayer(true,true);
     ({
       swapStay:()=>openHotelSwapDrawer(),
-      driver:()=>li.querySelector('.driver-btn,[data-driver],[data-driver-empty]')?.click(),
       ai:()=>{
         const dayNum=+li.closest('.daypanel')?.dataset.panel||curDay();
         setCtx(`Day ${dayNum} · ${title}`,'manual');
@@ -1548,110 +1392,20 @@ function renderB04Atomic(){
   setTimeout(()=>$('#day-2 .day-section-head')?.scrollIntoView({block:'start',behavior:'instant'}),100);
 }
 
-/* 整程绑定（S12 / S13）：覆盖天显示服务商真实安排（只读+保留司机卡），置顶透出 L1/L2，解绑恢复原自排并保新增 */
-const PKG_DAYS={
-  1:{title:'Day 1 · Likeng riverside village',stops:[
-    {id:'p1a',ic:'i-car',name:'Station pickup by package driver',time:'2:00 PM',desc:'Wuyuan Station to Likeng'},
-    {id:'p1b',img:'pool-village-reflect1',name:'Likeng riverside village walk',time:'3:00 PM – 5:00 PM',desc:'Guided stream walk · Entry included',drv:'pkg-p1b'},
-    {id:'p1c',img:'pool-room-wood',name:'Likeng Riverside Inn · Check-in',time:'5:30 PM',desc:'Package stay · 2 nights · Breakfast included',drv:'pkg-p1c'}]},
-  2:{title:'Day 2 · Huangling harvest drying',stops:[
-    {id:'p2a',img:'huangling',name:'Huangling harvest drying & cable car',time:'9:00 AM – 1:00 PM',desc:'Cable car both ways included',drv:'huangling'},
-    {id:'p2b',img:'lunch',name:'Farmhouse lunch in Huangling',time:'1:00 PM – 2:00 PM',desc:'Set menu included'},
-    {id:'p2c',img:'pool-terrace-gold',name:'Terraced fields viewpoint',time:'3:00 PM – 5:00 PM',desc:'Package driver waits on site',drv:'terraces'}]},
-  3:{title:'Day 3 · Tea garden picking',stops:[
-    {id:'p3a',img:'pool-tea-path',name:'Tea garden picking & roasting',time:'9:00 AM – 11:30 AM',desc:'Hands-on with a local tea farmer',drv:'tea'},
-    {id:'p3b',ic:'i-bed',name:'Check out · Likeng Riverside Inn',time:'12:00 PM',desc:'Luggage loaded by package driver',drv:'pkg-p1c'},
-    {id:'p3c',ic:'i-car',name:'Drop-off at Wuyuan Station',time:'1:30 PM',desc:'Package driver · Included',drv:'pickup'}]}
-};
-const pkgStopHTML=s=>{
-  const html=(window.DVTRIP&&DVTRIP.renderStopCard)?DVTRIP.renderStopCard({
-    id:'pkg-'+s.id,
-    ic:(s.ic||'i-pin').replace(/^i-/,''),
-    img:s.img?`${s.img}.jpg`:'',
-    move:!s.img,
-    name:s.name,
-    desc:s.desc,
-    time:s.time,
-    metaExtraHtml:s.drv?`<button type="button" class="u driver-btn" data-driver="${s.drv}">${ic('i-pin','ic ic-14')}<span>Show to driver</span></button>`:'',
-    extraCls:'b04-pkg-stop',
-    endHtml:`<span class="b04-included-tag b04-pkg-tag">${ic('i-check')}<span>Arranged by package supplier</span></span>`,
-    noChev:1
-  }):'';
-  return html.replace('<li ','<li data-pkg="1" ');
-};
-function applyPkg(){
-  if(!B04_STATE.pkgBound)return;
-  [1,2,3].forEach(n=>{
-    const ol=$(`#day-${n} .stops`);if(!ol)return;
-    if(!$(':scope > li[data-pkg]',ol)){
-      $$(':scope > li',ol).forEach(li=>{
-        // S12: 置顶透出 L1 已付项 / L2 外部自购项，其余原自排暂藏待解绑恢复
-        const keepPinned=li.hasAttribute('data-paid')||li.hasAttribute('data-ext')||li.classList.contains('is-conflict');
-        if(!keepPinned)li.classList.add('b04-pkg-hidden');
-      });
-      ol.insertAdjacentHTML('beforeend',PKG_DAYS[n].stops.map(pkgStopHTML).join(''));
-    }
-    const b=$(`#day-${n} .daysum b`);
-    if(b&&!b.dataset.pkgOrig){b.dataset.pkgOrig=b.innerHTML;b.textContent=PKG_DAYS[n].title}
-    $(`#b04-comp-${n}`)?.classList.add('b04-pkg-hidden');
-  });
-  $('#b04-stay-cont-2')?.classList.add('b04-pkg-hidden');
-}
-function clearPkg(){
-  [1,2,3].forEach(n=>{
-    const ol=$(`#day-${n} .stops`);if(!ol)return;
-    $$(':scope > li[data-pkg]',ol).forEach(li=>li.remove());
-    $$(':scope > li.b04-pkg-hidden',ol).forEach(li=>li.classList.remove('b04-pkg-hidden'));
-    const b=$(`#day-${n} .daysum b`);
-    if(b&&b.dataset.pkgOrig){b.innerHTML=b.dataset.pkgOrig;delete b.dataset.pkgOrig}
-    $(`#b04-comp-${n}`)?.classList.remove('b04-pkg-hidden');
-  });
-  $('#b04-stay-cont-2')?.classList.remove('b04-pkg-hidden');
-}
-function unbindPackage({quiet=false}={}){
-  $('#b04-pkg-banner')?.remove();
-  B04_STATE.pkgBound=false;B04_STATE.pkgPaid=false;
-  clearPkg();syncCur();
-  if(quiet)return;
-  const undo=()=>renderB04Package(true);
-  pushReceipt('Package unbound · Your Days 1–3 restored & extra bookings kept',undo);
-}
-function openPkgOverlapModal(){
-  const el=modal('Paid items exist',`<h2>Paid items exist in this trip</h2><p class="sub">This whole-trip package overlaps your paid <strong>Lakeside Guesthouse</strong> (Order B-204518). Direct whole-trip replacement is blocked to prevent double payment.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><a class="btn btn--m btn--brand" href="quote.html#id=Q-530914">Request custom quote</a></div>`);
-  return el;
-}
-function pkgGate(n,action,proceed){
-  if(B04_STATE.pkgPaid){
-    modal('Paid package covers this day',`<h2>Day ${n} is part of a paid package</h2><p class="sub">Days 1–3 belong to your paid <strong>Wuyuan slow villages</strong> package. Manage changes in Bookings.</p><div class="layer-foot"><a class="btn btn--m btn--line" href="order.html#id=B-204517">Open order</a><button type="button" class="btn btn--m btn--brand" data-close>Keep package</button></div>`);
-    return;
-  }
-  const what=action==='delete'||action==='del'?`Day ${n} is removed`:'You can then edit this day';
-  const el=modal('Package covers this day',`<h2>Unbind the package to edit these days</h2><p class="sub">Day ${n} follows the <strong>Wuyuan slow villages</strong> package (US$298 / person). Nothing changes until you choose.</p><div class="b04-choice-list">
-  <button type="button" class="radio-card" id="b04-pk-unbind"><strong>Unbind and restore my own plan</strong><span>Restores Days 1–3 with per-item prices · ${what}</span></button>
-  <button type="button" class="radio-card" id="b04-pk-keep"><strong>Keep package &amp; ask supplier to tailor</strong><span>Ask supplier in quote chat, extend stays, or add free-time items</span></button>
-</div><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button></div>`);
-  $('#b04-pk-unbind',el).onclick=()=>{DV.closeLayer();unbindPackage({quiet:true});proceed()};
-  $('#b04-pk-keep',el).onclick=()=>{DV.closeLayer();toast('Package kept · Open quote chat to request tailoring',{info:true})};
-}
-function renderB04Package(rebind=false){
-  if(!rebind)mountCompanionBars(false);
+/* B04 v3.0.1 · 规划与推荐解耦：已购整程仅给顶栏温和只读提示条，绝不覆写或锁死用户规划画布 */
+function applyPkg(){}
+function clearPkg(){}
+function pkgGate(n,action,proceed){if(typeof proceed==='function')proceed()}
+function renderB04Package(){
+  mountCompanionBars(false);
   const sDays=$('#s-days');if(!sDays)return;
-  B04_STATE.pkgBound=true;
-  $('#b04-pkg-banner')?.remove();
+  $('#b04-paid-pkg-notice')?.remove();
   const banner=document.createElement('div');
-  banner.className='b04-pkg-banner';banner.id='b04-pkg-banner';
-  banner.innerHTML=`<div class="b04-pkg-l"><div class="b04-pkg-top"><span class="b04-pkg-pill">${ic('i-check')}<span>Whole-trip package bound</span></span><strong>Wuyuan slow villages · 3 days · US$298 / person</strong></div><p>Days 1–3 follow the package schedule. Unbind first to make edits.</p></div><div class="b04-pkg-acts"><a class="btn btn--s btn--line" href="detail.html">View package</a><button type="button" class="btn btn--s btn--line" id="b04-unbind-pkg">Unbind package</button></div>`;
+  banner.className='b04-pkg-banner';banner.id='b04-paid-pkg-notice';banner.setAttribute('role','status');
+  banner.innerHTML=`<div class="b04-pkg-l"><div class="b04-pkg-top"><span class="b04-pkg-pill">${ic('i-check')}<span>Paid package order</span></span><strong>You have a paid package covering these dates</strong></div><p>Your planning canvas stays editable for custom quotes. Paid package details are automatically attached when you request quotes.</p></div><div class="b04-pkg-acts"><a class="btn btn--s btn--line" href="order.html#id=B-204517">View order</a></div>`;
   $('.sec-head',sDays)?.after(banner);
-  applyPkg();
-  $('#b04-unbind-pkg').onclick=()=>{
-    if(B04_STATE.pkgPaid){pkgGate(1,'unbind',()=>{});return}
-    const el=modal('Unbind package',`<h2>Unbind Wuyuan slow villages?</h2><p class="sub">Your original Days 1–3 self-planned itinerary will be restored.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="b04-ub-ok">Unbind package</button></div>`);
-    $('#b04-ub-ok',el).onclick=()=>{DV.closeLayer();unbindPackage()};
-  };
-  if($('#total')){$('#total').dataset.usdOrig='US$298 / person';$('#total').textContent='US$298 / person'}
-  if($('#bsub'))$('#bsub').textContent='Whole-trip package bound · Days 1–3 included';
   syncCur();
-  if(!rebind)scrollToDays();
+  scrollToDays();
 }
 
 function renderB04DayFail(){
@@ -1729,7 +1483,7 @@ function renderB04BizDay(){
         name:'Canton Fair Phase 1 · Pazhou Hall A–C',
         desc:'Pazhou Exhibition Complex · Halls A–C',
         time:'09:00 AM – 5:00 PM',
-        metaExtraHtml:`<span class="b04-biz-anchor">${ic('i-lock')}<span>Fixed event</span></span><button type="button" class="u driver-btn" data-driver="stayIn">${ic('i-pin','ic ic-14')}<span>Show to driver</span></button>`,
+        metaExtraHtml:`<span class="b04-biz-anchor">${ic('i-lock')}<span>Fixed event</span></span>`,
         endHtml:'<span class="sub">Day car covers transit</span>'
       }));
     }
@@ -1752,7 +1506,7 @@ function renderB04Gaps(){
 DVTRIP.renderStopCard({id:'b04-gone-tea',img:'tea',ic:'tea',gone:true,name:'Old Courtyard Tea Tasting',desc:'Small-batch roast tasting in Wuyuan old town',noteHtml:`${ic('i-alert')}<span>Listing offline · Removed from payable total.</span>`,endHtml:'<button type="button" class="btn btn--s btn--brand-soft" id="b04-gap-rep">Replace item</button>'})+
 DVTRIP.renderStopCard({id:'b04-repriced',img:'huangling',ic:'terrace',time:'9:00 AM – 12:00 PM',name:'Huangling Village + Cable Car',desc:'Round-trip cable car & cliffside terraces',priceStruck:'US$20',price:'US$24',priceUnit:'Updated (+US$4)',metaExtraHtml:`<span class="b04-included-tag">${ic('i-alert')}<span>+US$4</span></span>`,endHtml:'<button type="button" class="btn btn--s btn--brand-soft" id="b04-gap-ref">Confirm US$24</button>'}));
     $('#b04-gap-add')?.addEventListener('click',e=>{e.currentTarget.textContent='Added to quote';toast('Added stay to custom quote list')});
-    $('#b04-gap-self')?.addEventListener('click',()=>{toast('Marked stay as self-booked')});
+    $('#b04-gap-self')?.addEventListener('click',()=>{toast('Noted — you’ll book this stay on your own')});
     $('#b04-gap-dates')?.addEventListener('click',()=>{$('#segdates')?.click()});
     $('#b04-gap-full-q')?.addEventListener('click',e=>{e.currentTarget.textContent='Added to quote';toast('Added Huangling stay to custom quote list')});
     $('#b04-gap-rep')?.addEventListener('click',()=>openAddDrawer(1,'items'));
@@ -1814,25 +1568,7 @@ function renderB04DelDays(){
 }
 
 function renderB04PkgEdit(){
-  mountCompanionBars(false);
-  stateNote('Your package covers Days 1–3','Before binding or editing covered days, we check for overlapping paid stays so nothing is billed twice.',[['unpaid','Unpaid package'],['paid','Paid package'],['overlap','Overlapping stay']]);
-  const run=k=>{
-    $$('#b04-sub .chip').forEach(x=>x.classList.toggle('is-on',x.dataset.sub===k));
-    DV.closeLayer(true,true);
-    $$('#daypanels-stack .daypanel').forEach(p=>{if(p.dataset.panel)p.hidden=false});
-    $$('.day-strip .day').forEach(c=>c.hidden=false);
-    if(k==='overlap'){
-      if(B04_STATE.pkgBound)unbindPackage({quiet:true});
-      openPkgOverlapModal();return;
-    }
-    if(!$('#b04-pkg-banner'))renderB04Package();
-    B04_STATE.pkgPaid=k==='paid';
-    const pill=$('#b04-pkg-banner .b04-pkg-pill span');
-    if(pill)pill.textContent=k==='paid'?'Paid package · locked':'Whole-trip package bound';
-    deleteDay(2);
-  };
-  $$('#b04-sub .chip').forEach(b=>b.onclick=()=>run(b.dataset.sub));
-  setTimeout(()=>run(['unpaid','paid','overlap'].includes(SUB)?SUB:'overlap'),520);
+  renderB04Package();
 }
 
 function patchNoPax(){
@@ -1941,7 +1677,7 @@ function renderB04Overload(){
 
 function renderB04Lifecycle(){
   mountCompanionBars(false);
-  stateNote('Trip status & privacy','Past days stay readable for drivers and orders, and expired trips prompt for updated dates.',[['past','Past day'],['expired','Expired dates'],['s19','Paid separately'],['blur401','Session expired']]);
+  stateNote('Trip status & privacy','Past days stay readable with order details, and expired trips prompt for updated dates.',[['past','Past day'],['expired','Expired dates'],['s19','Paid separately'],['blur401','Session expired']]);
   const clearAll=()=>{
     B04_STATE.inProgressPastDay1=false;
     B04_STATE.expiredNoRedate=false;
@@ -2022,7 +1758,7 @@ function bindEmptyDayCard(card,dayNum,cityLabel){
 }
 
 /* ───────── 8. 挂载与路由分发 ───────── */
-window.DVB04={openPdfModal,openItineraryPdfSheet,openAddDrawer,openHotelSwapDrawer,openRailSwapDrawer,openDriverCard:openB04DriverCard,dismissLocalAiBar,checkShrinkLock,bindEmptyDayCard};
+window.DVB04={openPdfModal,openItineraryPdfSheet,openAddDrawer,openHotelSwapDrawer,openRailSwapDrawer,dismissLocalAiBar,checkShrinkLock,bindEmptyDayCard};
 setTimeout(()=>{
   wireDayMenu();
   wireDrag();
@@ -2055,7 +1791,7 @@ setTimeout(()=>{
   if(B04==='bizday'){renderB04BizDay();return}
   if(B04==='gaps'){renderB04Gaps();return}
   if(B04==='pdf'){scrollToDays();setTimeout(()=>openPdfModal(),120);return}
-  if(B04==='pdf-preview'){scrollToDays();setTimeout(()=>openItineraryPdfSheet({includePrice:true,includeDriver:true,preparedBy:''}),120);return}
+  if(B04==='pdf-preview'){scrollToDays();setTimeout(()=>openItineraryPdfSheet({includePrice:true,preparedBy:''}),120);return}
   if(B04==='nodes'){renderB04Nodes();return}
   if(B04==='pkgedit'){renderB04PkgEdit();return}
   if(B04==='nopax'){renderB04NoPax();return}
