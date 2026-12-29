@@ -300,7 +300,9 @@ window.DVB03={
   getCurrency:()=>B03_STATE.currency,
   syncCurrency:()=>{if(B03_STATE.currency==='CNY')applyCurrency('CNY')},
   openBrief:openB03BriefModal,
+  openSupport:openB03SupportEmailModal,
   getBrief:()=>B03_STATE.brief,
+  setItineraryLang:lang=>{if(lang){B03_STATE.brief.itineraryLang=lang;B03_STATE.brief._langTouched=true}},
   isBusy:()=>B03_STATE.aiBusy
 };
 

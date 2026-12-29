@@ -592,7 +592,7 @@ function buildContextualReply(t){
   const rec=window.DVB03_ACTIVE_TRIP;
   if(rec){
     const tripTitle=rec.name||S.name;
-    const stayH4=($('#day-1 .stop--hotel h4')?.textContent||'').replace(/^Check in\s*·\s*/i,'').trim();
+    const stayH4=($('#day-1 .stop--hotel h4')?.textContent||'').replace(/^(?:Check in|入住)\s*·\s*/i,'').trim();
     const stLbl=stayH4||(isZh?`${rec.dest||tripTitle}精选住宿`:`${rec.dest||tripTitle} stay`);
     const estTxt=rec.pax==null
       ?(isZh?`仅按单价参考（住宿约 ${DV.money(rec.unitStay||118)}/间·晚）`:`unit rates only (stay from ${DV.money(rec.unitStay||118)}/night)`)
@@ -614,10 +614,14 @@ function buildContextualReply(t){
         :`<p class="lead">Click the hotel card options menu on the right to compare stays in ${esc(rec.dest||tripTitle)} and see live per-night differences.</p>`;
     }
     return isZh
-      ?`<p class="lead">已为你记下「${esc(t.slice(0,42))}${t.length>42?'…':''}」。当前「${esc(tripTitle)}」住宿为 ${esc(stLbl)}（${esc(estTxt)}）。</p><p>你可以直接在右侧增删站点、补齐人数，或向当地认证服务商发起免费询价。</p>`
-      :`<p class="lead">Noted “${esc(t.slice(0,48))}${t.length>48?'…':''}” for ${esc(tripTitle)} (${esc(stLbl)}, ${esc(estTxt)}).</p><p>You can edit stops directly on the right, update travellers, or request free quotes from local suppliers.</p>`;
+      ?`<p class="lead">已为你记下「${esc(t.slice(0,42))}${t.length>42?'…':''}」。当前「${esc(tripTitle)}」住宿为 ${esc(stLbl)}（${esc(estTxt)}）。</p><p>可以直接告诉我调整哪天节奏、换住宿或补齐同行人数，右侧会实时同步。</p>`
+      :`<p class="lead">Noted “${esc(t.slice(0,48))}${t.length>48?'…':''}” for ${esc(tripTitle)} (${esc(stLbl)}, ${esc(estTxt)}).</p><p>Tell me if you’d like to lighten a day, swap stays, update travellers, or request free supplier quotes.</p>`;
   }
-  const stName=STAYS[S.stay]?STAYS[S.stay].name:'Lakeside Guesthouse';
+  const stNameRaw=STAYS[S.stay]?STAYS[S.stay].name:'Lakeside Guesthouse';
+  const stNameZh={ 'Lakeside Guesthouse':'湖畔民宿（婺源古城）', 'Old Street Courtyard Inn':'老街庭院客栈' }[stNameRaw]||stNameRaw;
+  const stName=isZh?stNameZh:stNameRaw;
+  const tripNameDisp=isZh&&/^(\d+)\s+days?\s+in\s+Wuyuan$/i.test(S.name)?`婺源 ${S.name.match(/^(\d+)/)[1]} 日慢游`:S.name;
+  const paxDisp=isZh?`${S.pax} 人`:paxText();
   const est=money().text;
   if(/weather|rain|cold|warm|pack|cloth|天气|下雨|冷|穿|带什么/.test(low)){
     return isZh
@@ -641,12 +645,12 @@ function buildContextualReply(t){
   }
   if(/cancel|refund|pay|price|cost|budget|取消|退款|付款|价格|预算|多少钱/.test(low)){
     return isZh
-      ?`<p class="lead">当前「${esc(S.name)}」参考预算约 <span class="num">${esc(est)}</span>（${paxText()}）。现在发送询价完全免费，所有单品和报价都会在付款前展示精确退改截止时间。</p>`
-      :`<p class="lead">Your current estimate for “${esc(S.name)}” is <span class="num">${esc(est)}</span> (${paxText()}). Requesting supplier quotes is free, and exact cancellation deadlines are always shown before payment.</p>`;
+      ?`<p class="lead">当前「${esc(tripNameDisp)}」参考预算约 <span class="num">${esc(est)}</span>（${esc(paxDisp)}）。现在发送询价完全免费，所有单品和报价都会在付款前展示精确退改截止时间。</p>`
+      :`<p class="lead">Your current estimate for “${esc(tripNameDisp)}” is <span class="num">${esc(est)}</span> (${esc(paxDisp)}). Requesting supplier quotes is free, and exact cancellation deadlines are always shown before payment.</p>`;
   }
   return isZh
-    ?`<p class="lead">已为你记下「${esc(t.slice(0,42))}${t.length>42?'…':''}」。当前「${esc(S.name)}」包含 ${esc(stName)} 住宿与每日精选站点，参考预算约 <span class="num">${esc(est)}</span>。</p><p>你可以继续告诉我具体想增减的景点、出发城市或节奏偏好，也可以直接向右侧当地服务商发送免费询价，获取实价方案。</p>`
-    :`<p class="lead">Got it — I’ve noted “${esc(t.slice(0,48))}${t.length>48?'…':''}” for ${esc(S.name)} (currently staying at ${esc(stName)}, estimate <span class="num">${esc(est)}</span>).</p><p>Tell me if you’d like to swap a stop, add your departure city, adjust the pace, or request free quotes from local suppliers on the right.</p>`;
+    ?`<p class="lead">已为你记下「${esc(t.slice(0,42))}${t.length>42?'…':''}」。当前「${esc(tripNameDisp)}」包含 ${esc(stName)} 住宿与每日精选站点，参考预算约 <span class="num">${esc(est)}</span>。</p><p>你可以继续告诉我具体想增减的景点、出发城市或节奏偏好，也可以直接向右侧当地服务商发送免费询价，获取实价方案。</p>`
+    :`<p class="lead">Got it — I’ve noted “${esc(t.slice(0,48))}${t.length>48?'…':''}” for ${esc(tripNameDisp)} (currently staying at ${esc(stName)}, estimate <span class="num">${esc(est)}</span>).</p><p>Tell me if you’d like to swap a stop, add your departure city, adjust the pace, or request free quotes from local suppliers on the right.</p>`;
 }
 
 async function freeText(){

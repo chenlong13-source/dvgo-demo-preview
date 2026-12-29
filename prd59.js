@@ -968,37 +968,204 @@ function applyReconnect(){
   };
 }
 
-/* ───────── 15. 自然语言路由钩子（供 trip.js freeText 调用） ───────── */
+/* ───────── 15. 自然语言路由钩子（供 trip.js freeText 调用 · 真实数学预算/人数 + 复合售后 + 口语撤销 + 入境问答） ───────── */
 window.DVPRD59_ROUTE=async function(text){
   const t=text.trim(),low=t.toLowerCase();
   if(!t)return false;
+  const isZh=/[\u4e00-\u9fff]/.test(t)||(window.DVLang&&(DVLang.lang==='zh'||DVLang.lang==='zh-Hant'));
   if(t.length>5000){
     ask.value=t.slice(0,5000);
     if(T)T.user(t.slice(0,120)+'…');
-    if(T)T.ai(`<p class="lead">I read the first 5,000 characters of your note.</p><p>To make sure nothing gets missed, break extra details into a short follow-up message.</p>`);
+    if(T)T.ai(isZh
+      ?`<p class="lead">我先读取了前 5,000 字内容。</p><p>为免遗漏细节，其余补充可以分一条短消息发给我。</p>`
+      :`<p class="lead">I read the first 5,000 characters of your note.</p><p>To make sure nothing gets missed, break extra details into a short follow-up message.</p>`);
     return true;
   }
+
+  // 1) 口语撤销（真实触发对话中最近一枚可撤销记录）
+  if(/^(?:撤销|撤回|还原|回退|取消刚才|undo|revert)/i.test(low)||/撤销上一步|恢复上一步|undo last/i.test(low)){
+    ask.value='';if(T)T.user(t);
+    const undos=$$('[data-undo]',chat);
+    const lastBtn=undos[undos.length-1];
+    if(lastBtn){
+      const lbl=lastBtn.closest('.change')?.querySelector('b')?.textContent?.trim()||'';
+      lastBtn.click();
+      if(T)T.ai(isZh
+        ?`<p class="lead">已撤销「${esc(lbl||'上一步改动')}」，右侧行程与预算已恢复。</p>`
+        :`<p class="lead">Undid “${esc(lbl||'last change')}” — your itinerary and estimate are restored.</p>`);
+    }else if(T){
+      T.ai(isZh
+        ?`<p class="lead">当前还没有可撤销的改动。</p>`
+        :`<p class="lead">There’s no recent change to undo yet.</p>`);
+    }
+    return true;
+  }
+
+  // 2) 复合多意图含已付售后（保护已付项目不自动退改，同时并行执行合法微调）
+  const hasPaidAfterSales=/(?:已付|已付款|付过款|paid).*(?:接机|接站|订单|取消|退|改期)|(?:取消|退掉|改期).*(?:已付|接机|订单)|cancel.*paid|refund.*booking|move.*paid|refund|cancel order|退票|退款/i.test(low);
+  if(hasPaidAfterSales){
+    ask.value='';if(T)T.user(t);
+    const alsoLighter=/轻松|慢一点|太满|lighter|slower/i.test(low);
+    const alsoCheaper=/便宜|换一家|换酒店|cheaper|swap.*stay/i.test(low);
+    let sideNote='';
+    if(alsoLighter&&T&&!T.S.lighter){
+      T.S.lighter=true;T.renderDays(['terraces']);T.renderMoney(true);T.markDay(2);T.showDay(2,true);
+      sideNote=isZh?'同时已把第 2 天梯田步行改到上午 9 点并取消固定晚餐，午后与晚间更轻松。':'Also moved Day 2’s terraces walk to 9 AM and removed the set dinner so your afternoon and evening stay open.';
+    }else if(alsoCheaper&&T&&T.S.stay!=='inn'){
+      T.S.stay='inn';T.renderAll();T.renderMoney(true);
+      sideNote=isZh?'同时已将住宿更换为老街庭院客栈并重算了估算预算。':'Also switched your stay to Old Street Courtyard Inn and updated the estimate.';
+    }
+    const btns=`<div class="b03-fallback-acts" style="margin:8px 0 4px"><a class="btn btn--s btn--brand-soft" href="bookings.html">${isZh?'去订单管理':'Go to Bookings'}</a><button type="button" class="btn btn--s btn--line" id="p59-paid-sup">${isZh?'发邮件联系客服':'Email support'}</button></div>`;
+    const bodyHtml=sideNote
+      ?(isZh
+        ?`<p class="lead">已为你分开处理，避免误动已付款订单：</p><ul class="facts"><li>${ic('i-lock','ic ic-18')}<span><strong>已付款项目（已锁定保护）：</strong>不可在行程对话中自动退改，请前往订单管理自助办理或发邮件联系客服（1 个工作日内回复）。</span></li><li>${ic('i-check','ic ic-18')}<span><strong>已同步完成微调：</strong>${esc(sideNote)}</span></li></ul>${btns}`
+        :`<p class="lead">Handled separately so your paid booking stays protected:</p><ul class="facts"><li>${ic('i-lock','ic ic-18')}<span><strong>Paid booking (locked):</strong> Can’t be cancelled or changed automatically in draft chat. Manage it in Bookings or email support (1 business day).</span></li><li>${ic('i-check','ic ic-18')}<span><strong>Draft update applied:</strong> ${esc(sideNote)}</span></li></ul>${btns}`)
+      :(isZh
+        ?`<p class="lead">已付款订单已锁定保护，取消或退款需在「订单管理」中发起，或发邮件联系客服处理（1 个工作日内回复）。</p>${btns}`
+        :`<p class="lead">Paid bookings are locked and handled from your Bookings page, or via email support (1 business day).</p>${btns}`);
+    if(T){
+      const m=T.ai(bodyHtml);
+      $('#p59-paid-sup',m)?.addEventListener('click',e=>{if(window.DVB03&&DVB03.openSupport)DVB03.openSupport(e.currentTarget)});
+    }
+    return true;
+  }
+
+  // 3) 行程语言独立切换
+  const langMatch=/(?:改成|换成|切换|翻译成|switch.*to|change.*language.*to|translate.*to)/i.test(low)&&[
+    {re:/法语|法文|\bfrench\b|français/i,name:'Français',zh:'法语'},
+    {re:/日语|日文|\bjapanese\b|日本語/i,name:'日本語',zh:'日语'},
+    {re:/英语|英文|\benglish\b/i,name:'English',zh:'英语'},
+    {re:/繁体|繁體|\btraditional chinese\b/i,name:'繁體中文',zh:'繁体中文'},
+    {re:/简体|中文|\bsimplified chinese\b|\bchinese\b/i,name:'简体中文',zh:'简体中文'}
+  ].find(l=>l.re.test(t));
+  if(langMatch){
+    ask.value='';if(T)T.user(t);
+    if(window.DVB03&&DVB03.setItineraryLang)DVB03.setItineraryLang(langMatch.name);
+    toast(isZh?`行程语言已切换为 ${langMatch.name}`:`Itinerary language: ${langMatch.name}`);
+    if(T)T.ai(isZh
+      ?`<p class="lead">已将本行程与 PDF 导出语言切换为 ${esc(langMatch.name)}（${langMatch.zh}）。已付款项目名与给司机看的中文地址保持原样。</p>`
+      :`<p class="lead">Switched this itinerary and PDF export language to ${esc(langMatch.name)}. Paid booking titles and Chinese driver addresses stay as is.</p>`);
+    return true;
+  }
+
+  // 4) 负向排除（不要爬山 / 不用导游）真实联动右侧
+  if(/不要爬山|不爬山|少走路|不想走太累|膝盖|no hik|avoid stair|less walk/i.test(low)){
+    ask.value='';if(T)T.user(t);
+    if(T&&!T.S.lighter){
+      T.S.lighter=true;T.renderDays(['terraces']);T.renderMoney(true);T.markDay(2);T.showDay(2,true);
+      const uHtml=`<div class="change">${ic('i-route','ic ic-18')}<span><b>${isZh?'第 2 天已改为轻松平缓节奏':'Day 2 changed to flat & lighter pace'}</b></span><button class="u" data-undo="lighter">${isZh?'撤销':'Undo'}</button></div>`;
+      T.ai((isZh
+        ?`<p class="lead">已为你避开高强度爬坡：第 2 天改为早间索道轻松游览，取消晚间奔波安排，全程优先平缓路线。</p>`
+        :`<p class="lead">Updated Day 2 to avoid heavy climbs — using the cableway in the morning and leaving the evening open.</p>`)+uHtml);
+    }else if(T){
+      T.ai(isZh
+        ?`<p class="lead">已记下不爬山偏好：当前婺源路线以古村石板平路与篁岭索道为主，已避开高强度徒步。</p>`
+        :`<p class="lead">Noted no steep climbs — your Wuyuan plan already uses the Huangling cableway and flat old-town walks.</p>`);
+    }
+    return true;
+  }
+  if(/不用导游|不要导游|不需要导游|去掉导游|取消导游|no guide|without a guide/i.test(low)){
+    ask.value='';if(T)T.user(t);
+    if(T&&T.S.added.includes('guide')){
+      T.S.added=T.S.added.filter(k=>k!=='guide');T.renderAll();T.renderMoney(true);
+      if(T.logChange)T.ai(isZh?`<p class="lead">已将第 2 天英文向导从行程中移除，并重新核算了参考预算。</p>`:`<p class="lead">Removed the Day 2 guide from your plan and updated the estimate.</p>`);
+    }else if(T){
+      T.ai(isZh
+        ?`<p class="lead">已记下不含导游偏好——当前行程仅保留住宿与景点门票，如需仅配专车司机可在右侧按需添加或直接询价。</p>`
+        :`<p class="lead">Noted — no guide is included in your current plan. You can still add a private driver only or request car-only quotes on the right.</p>`);
+    }
+    return true;
+  }
+
+  // 5) 人数 + 预算合并处理与真实数学比对（彻底根治硬编码 US$260 误报超支！）
+  const parsedPax=window.DVIntent?DVIntent.extractPax(t):null;
+  const parsedBud=window.DVIntent?DVIntent.extractBudget(t):null;
+  const hasBudgetWord=/budget|预算/i.test(low);
+  if(parsedPax!=null||parsedBud||hasBudgetWord){
+    ask.value='';if(T)T.user(t);
+    const prevPax=T?T.S.pax:1;
+    const prevBud=T?T.S.budget:0,prevBudCur=T?T.S.budgetCur:'';
+    let paxChanged=false,budChanged=false;
+    if(parsedPax!=null&&T&&parsedPax!==T.S.pax){T.S.pax=parsedPax;paxChanged=true}
+    if(parsedBud&&T){T.S.budget=parsedBud.amount;T.S.budgetCur=parsedBud.currency;budChanged=true}
+    if(paxChanged||budChanged){T.renderAll();T.renderMoney(true)}
+
+    const curM=T?T.money():{rows:[],text:'US$310–390'};
+    const loVal=curM.rows.reduce((s,r)=>s+r.lo,0);
+    const isGrp=T&&T.S.pax>=7;
+    if(parsedBud&&T){
+      const budDisp=parsedBud.currency==='CNY'?`CNY ${parsedBud.amount.toLocaleString('en-US')}`:`US$${parsedBud.amount.toLocaleString('en-US')}`;
+      const userTotalUsd=parsedBud.perPerson?(parsedBud.usd*T.S.pax):parsedBud.usd;
+      const undoKey=paxChanged?`pax:${prevPax}`:`budget:${prevBud}:${prevBudCur}`;
+      const undoLbl=isZh
+        ?`${paxChanged?`人数改为 ${T.S.pax} 人`:''}${paxChanged&&budChanged?' · ':''}${budChanged?`预算设为 ${budDisp}`:''}`
+        :`${paxChanged?`Travellers: ${T.S.pax}`:''}${paxChanged&&budChanged?' · ':''}${budChanged?`Budget: ${budDisp}`:''}`;
+      const undoHtml=`<div class="change">${ic('i-ticket','ic ic-18')}<span><b>${esc(undoLbl)}</b></span><button class="u" data-undo="${esc(undoKey)}">${isZh?'撤销':'Undo'}</button></div>`;
+      if(isGrp){
+        T.ai((isZh
+          ?`<p class="lead">已更新为 ${T.S.pax} 人大团并记下参考预算 ${budDisp}。7 人及以上自动切换大团定制询价模式，右侧可一键向大团服务商询价。</p>`
+          :`<p class="lead">Updated to ${T.S.pax} guests with a ${budDisp} target — switched to custom group quotes on the right.</p>`)+undoHtml);
+      }else if(userTotalUsd>=loVal){
+        T.ai((isZh
+          ?`<p class="lead">${paxChanged?`已更新为 ${T.S.pax} 人，`:''}预算上限已设为 ${budDisp}。当前估算约 <span class="num">${esc(curM.text)}</span>，完全在你的预算内。</p>`
+          :`<p class="lead">${paxChanged?`Updated to ${DV.paxText(T.S.pax)} and `:''}set your budget to ${budDisp}. Current estimate (<span class="num">${esc(curM.text)}</span>) fits comfortably within it.</p>`)+undoHtml);
+      }else{
+        const overUsd=Math.max(1,loVal-userTotalUsd);
+        const overDisp=window.DV?DV.money(overUsd):`US$${overUsd}`;
+        const m=T.ai((isZh
+          ?`<p class="lead">${paxChanged?`已更新为 ${T.S.pax} 人，`:''}当前行程估算约 <span class="num">${esc(curM.text)}</span>，比你的 ${budDisp} 目标略高约 ${overDisp}。</p><div class="clarify-card"><p><b>怎么调整更合适？</b></p><div class="clarify-acts"><button type="button" class="btn btn--s btn--line" id="bw-stay">换成老街庭院客栈省预算</button><button type="button" class="btn btn--s btn--line" id="bw-keep">保留当前安排</button></div></div>`
+          :`<p class="lead">${paxChanged?`Updated to ${DV.paxText(T.S.pax)}. `:''}Your current estimate (<span class="num">${esc(curM.text)}</span>) is about ${overDisp} over your ${budDisp} target.</p><div class="clarify-card"><p><b>How would you like to adjust?</b></p><div class="clarify-acts"><button type="button" class="btn btn--s btn--line" id="bw-stay">Switch to Old Street Inn</button><button type="button" class="btn btn--s btn--line" id="bw-keep">Keep current plan</button></div></div>`)+undoHtml);
+        $('#bw-stay',m)?.addEventListener('click',()=>{if(T.S.stay!=='inn'){T.S.stay='inn';T.renderAll();T.renderMoney(true)}toast(isZh?'已换成老街庭院客栈':'Switched to Old Street Courtyard Inn')});
+        $('#bw-keep',m)?.addEventListener('click',()=>toast(isZh?'已保留当前安排':'Kept your current itinerary'));
+      }
+      return true;
+    }
+    if(parsedPax!=null&&T){
+      const undoHtml=`<div class="change">${ic('i-user','ic ic-18')}<span><b>${isZh?`同行人数已改为 ${T.S.pax} 人`:`Travellers changed to ${T.S.pax}`}</b></span><button class="u" data-undo="pax:${prevPax}">${isZh?'撤销':'Undo'}</button></div>`;
+      T.ai((isGrp
+        ?(isZh?`<p class="lead">已更新为 ${T.S.pax} 人大团，切换大团定制询价模式并隐藏散客累加总价。</p>`:`<p class="lead">Updated to ${T.S.pax} guests — switched to group quote mode.</p>`)
+        :(isZh?`<p class="lead">已更新为 ${T.S.pax} 人，当前参考估算已重算为 <span class="num">${esc(curM.text)}</span>。</p>`:`<p class="lead">Updated to ${DV.paxText(T.S.pax)} — estimate refreshed to <span class="num">${esc(curM.text)}</span>.</p>`))+undoHtml);
+      return true;
+    }
+    applyBudgetWarn();
+    return true;
+  }
+
   if(/^(whatever|anything|you decide|随便|都可以|你定)/.test(low)){
     STATE.whateverCount++;
     if(T)T.user(t);ask.value='';
     if(STATE.whateverCount>=2){
-      if(T)T.ai(`<p class="lead">Going with the first pick: Wuyuan slow villages for 3 days.</p><p>It keeps walking easy and both nights in one courtyard stay. Tell me anytime if you want to swap stops.</p>`);
+      if(T)T.ai(isZh
+        ?`<p class="lead">那就先按第一方案「婺源 3 日慢游」来，连住古城一处不折腾，随时可以微调。</p>`
+        :`<p class="lead">Going with the first pick: Wuyuan slow villages for 3 days.</p><p>It keeps walking easy and both nights in one courtyard stay. Tell me anytime if you want to swap stops.</p>`);
     }else{
-      if(T)T.ai(`<p class="lead">Happy to pick for you — want quiet villages (Wuyuan) or ceramic studios (Jingdezhen)?</p><p class="cite">Reply “whatever” again and I’ll start with Wuyuan.</p>`);
+      if(T)T.ai(isZh
+        ?`<p class="lead">我可以帮你定——更偏向安静古村（婺源）还是陶瓷手作小城（景德镇）？</p>`
+        :`<p class="lead">Happy to pick for you — want quiet villages (Wuyuan) or ceramic studios (Jingdezhen)?</p><p class="cite">Reply “whatever” again and I’ll start with Wuyuan.</p>`);
     }
     return true;
   }
-  if(/budget|预算/.test(low)){if(T)T.user(t);ask.value='';applyBudgetWarn();return true}
   if(/remove last day|删掉最后一天|删除最后一天/.test(low)){if(T)T.user(t);ask.value='';applyAmbiguous();return true}
   if(/paris|tokyo|东京|拉萨|lhasa|day 2.*hangzhou|第\s*2\s*天.*杭州/.test(low)){if(T)T.user(t);ask.value='';applyImpossible();return true}
   if(/yesterday|last week|昨天|上周/.test(low)){if(T)T.user(t);ask.value='';applyPastDate();return true}
   if(/import|导入|pdf/.test(low)){if(T)T.user(t);ask.value='';applyImportDemo();return true}
   if(/version|history|版本/.test(low)){if(T)T.user(t);ask.value='';openVersionsModal();return true}
-  if(/refund|cancel order|退票|退款/.test(low)){if(T)T.user(t);ask.value='';if(T)T.ai(`<p class="lead">Order cancellations and refunds are handled from your Bookings page.</p><p><a class="u" href="bookings.html">Open Bookings</a> to view cancellation terms or contact support for a paid item.</p>`);return true}
-  if(/weather|joke|stock|股价|笑话|写诗/.test(low)){
+
+  // 6) 中国入境游实务问答（免签、支付、高铁、闭馆、天气、插座等）
+  if(window.DVIntent&&DVIntent.isTravelQa&&DVIntent.isTravelQa(t)){
+    ask.value='';if(T)T.user(t);
+    const ans=DVIntent.answerTravelQa(t,{zh:isZh,dest:isZh?'婺源':'Wuyuan'});
+    if(T)T.ai(`<p class="lead">${esc(ans)}</p>`);
+    return true;
+  }
+
+  // 7) 明确离题请求（不再误伤天气 weather！）
+  if(/\bjoke\b|\bstock\b|股价|笑话|写诗|写代码/i.test(low)){
     STATE.driftCount++;if(T)T.user(t);ask.value='';
     if(STATE.driftCount>=2){applyDrift();return true}
-    if(T)T.ai(`<p class="lead">I’m best at planning your trip routes and local bookings — want to check your Day 2 pace instead?</p>`);
+    if(T)T.ai(isZh
+      ?`<p class="lead">我专注于帮你规划中国行程与本地服务商对接——需要一起看看第 2 天的节奏安排吗？</p>`
+      :`<p class="lead">I’m best at planning your trip routes and local bookings — want to check your Day 2 pace instead?</p>`);
     return true;
   }
   return false;

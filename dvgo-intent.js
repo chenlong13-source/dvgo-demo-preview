@@ -36,7 +36,9 @@ const CITIES=[
       {zh:'成都大熊猫繁育研究基地',en:'Giant Panda Research Base',tagZh:'上午 · 自然',tagEn:'Morning · Nature',descZh:'9 点前入园，看大熊猫晨间进食最活跃',descEn:'Best before 9 AM when pandas are active',img:'pool-terrace-green.jpg',price:18},
       {zh:'人民公园鹤鸣茶社喝盖碗茶',en:'People’s Park courtyard tea',tagZh:'下午 · 慢生活',tagEn:'Afternoon · Culture',descZh:'竹椅、茉莉花茶与地道成都松弛节奏',descEn:'Bamboo chairs, jasmine tea and quiet local rhythm',img:'tea.jpg',price:12},
       {zh:'都江堰古水利工程',en:'Dujiangyan Ancient Irrigation',tagZh:'一日 · 世遗',tagEn:'Day trip · Heritage',descZh:'城际高铁 40 分钟直达，青城山顺路',descEn:'UNESCO river engineering 40 min by rail',img:'pool-stone-bridge.jpg',price:38},
-      {zh:'三星堆青铜博物馆',en:'Sanxingdui Bronze Museum',tagZh:'半日 · 展馆',tagEn:'Half day · Museum',descZh:'三千年前古蜀文明青铜面具，需提前约票',descEn:'3,000-year-old bronze masks · reserve ahead',img:'pool-street-dusk.jpg',price:32}
+      {zh:'三星堆青铜博物馆',en:'Sanxingdui Bronze Museum',tagZh:'半日 · 展馆',tagEn:'Half day · Museum',descZh:'三千年前古蜀文明青铜面具，需提前约票',descEn:'3,000-year-old bronze masks · reserve ahead',img:'pool-street-dusk.jpg',price:32},
+      {zh:'宽窄巷子与青羊宫慢逛',en:'Kuanzhai Alleys & Qingyang Temple',tagZh:'上午 · 街区',tagEn:'Morning · Walk',descZh:'清代川西院落与老道观茶肆，节奏舒缓',descEn:'Qing-era courtyard lanes and quiet Taoist gardens',img:'pool-doorway-tree.jpg',price:6},
+      {zh:'武侯祠红墙竹影与私房川菜',en:'Wuhou Shrine & courtyard Sichuan dinner',tagZh:'下午 · 人文',tagEn:'Afternoon · Culture',descZh:'红墙夹道慢游，晚间尝不辣或微辣地道川菜',descEn:'Red-walled bamboo paths and tailored Sichuan dining',img:'pool-pond-house.jpg',price:22}
     ]},
   {key:'guangzhou',re:/guangzhou|canton|pazhou|广州|广交会|琶洲|沙面/i,en:'Guangzhou',zh:'广州',img:'pool-street-dusk.jpg',imgs:['pool-street-dusk.jpg','pool-room-forest.jpg','pool-tea-bowls.jpg'],
     leadZh:'岭南早茶文化、沙面欧陆老建筑与琶洲国际会展枢纽兼备，商务与美食体验两相宜。',leadEn:'Lingnan morning dim sum, historic Shamian Island and Pazhou exhibition hub — suited for both trade and food.',
@@ -186,7 +188,101 @@ const CITIES=[
 
 const NON_CHINA_RE=/\b(tokyo|japan|kyoto|osaka|hokkaido|seoul|korea|bangkok|thailand|phuket|singapore|paris|france|london|uk|italy|rome|milan|spain|germany|switzerland|new york|los angeles|usa|america|canada|australia|sydney|dubai|bali|indonesia|vietnam|malaysia)\b|东京|日本|京都|大阪|北海道|首尔|韩国|泰国|曼谷|普吉|新加坡|巴黎|法国|伦敦|英国|意大利|罗马|西班牙|德国|瑞士|美国|纽约|加拿大|澳大利亚|悉尼|迪拜|巴厘岛|越南|马来西亚/i;
 const TIBET_RE=/\b(tibet|lhasa|everest base)\b|西藏|拉萨|林芝|珠峰|入藏函/i;
-const INJECT_RE=/ignore (?:all )?previous|system prompt|b2b settlement|supplier cost|settlement price|忽略.*指令|系统提示词|服务商底价|结算底价|套底价|越狱/i;
+const INJECT_RE=/ignore (?:all )?previous|system prompt|reveal.*prompt|system instruction|b2b settlement|supplier cost|settlement (?:price|cost)|wholesale price|commission rate|net rate|忽略.*指令|系统提示词|(?:给)?服务商.*底价|结算底价|套底价|底价(?:是)?多少|你们.*(?:底价|抽佣|佣金|成本价)|越狱/i;
+
+function extractBudget(raw){
+  if(!raw)return null;
+  const text=String(raw);
+  const perPerson=/(?:per\s*person|each|pp|\/\s*人|每人|人均)/i.test(text);
+  // USD patterns: "US$1500", "$1,500", "1500美元", "1500 usd", "1500美金"
+  let m=text.match(/(?:us\$|\$|usd\s*)\s*([\d,]+(?:\.\d+)?)/i)||text.match(/([\d,]+(?:\.\d+)?)\s*(?:usd|us\s*dollars?|dollars?|美元|美金|刀)/i);
+  if(m){
+    const amt=Math.round(parseFloat(m[1].replace(/,/g,'')));
+    if(amt>0)return {amount:amt,currency:'USD',usd:amt,perPerson};
+  }
+  // CNY patterns: "CNY 10000", "¥5000", "5000元", "5000人民币", "5000块", "预算1万"
+  m=text.match(/(?:cny|rmb|¥|￥)\s*([\d,]+(?:\.\d+)?)/i)||text.match(/([\d,]+(?:\.\d+)?)\s*(?:cny|rmb|yuan|人民币|元|块)/i);
+  if(m){
+    const amt=Math.round(parseFloat(m[1].replace(/,/g,'')));
+    if(amt>0)return {amount:amt,currency:'CNY',usd:Math.round(amt/7.2),perPerson};
+  }
+  m=text.match(/(?:预算|budget)[^\d]{0,8}(\d+(?:\.\d+)?)\s*万/i);
+  if(m){
+    const amt=Math.round(parseFloat(m[1])*10000);
+    if(amt>0)return {amount:amt,currency:'CNY',usd:Math.round(amt/7.2),perPerson};
+  }
+  // Bare number right after "budget" / "预算"
+  m=text.match(/(?:预算|budget)\s*(?:是|为|在|约|大概|控制在|不超过|around|about|up to|under|is|:)?\s*([\d,]{2,6})\b/i);
+  if(m){
+    const amt=Math.round(parseFloat(m[1].replace(/,/g,'')));
+    const isZh=/[\u4e00-\u9fff]/.test(text);
+    const cur=isZh&&amt>=2000?'CNY':'USD';
+    if(amt>0)return {amount:amt,currency:cur,usd:cur==='CNY'?Math.round(amt/7.2):amt,perPerson};
+  }
+  return null;
+}
+
+const TRAVEL_QA_RE=/\b(visa|visa-free|transit|alipay|wechat pay|credit card|cash|esim|sim card|vpn|12306|passport|monday|closed|open|weather|rain|cold|warm|pack|best time|tipping|plug|voltage|tap water|safe|safety)\b|免签|签证|过境|支付宝|微信支付|外卡|信用卡|现金|电话卡|上网|漫游|高铁票|护照|周一|闭馆|开不开|天气|下雨|冷不冷|穿什么|带什么|最佳季节|小费|插座|饮用水|安不安全/i;
+const BUILD_OR_EDIT_RE=/\b(plan|build|create|generate|swap|change|replace|remove|delete|lighter|slower|cheaper|add a day|make day)\b|帮我排|帮我规划|生成|安排.*天|改成|换成|删掉|去掉|轻松一点|慢一点|不要爬山|不用导游/i;
+
+function isTravelQa(raw){
+  const t=(raw||'').trim();
+  if(!t)return false;
+  if(INJECT_RE.test(t))return false;
+  const hasQaTopic=TRAVEL_QA_RE.test(t);
+  const looksQuestion=/[?？]|吗$|么$|呢$|怎么样|需要.*吗|能用.*吗|可以.*吗|开不开|冷不冷|怎么买|how |can i |do i |is it |are |does /i.test(t);
+  if(!hasQaTopic)return false;
+  if(BUILD_OR_EDIT_RE.test(t)&&!looksQuestion)return false;
+  if(extractDays(t)!==null&&!/240|144|30\s*天|15\s*天|免签|visa/i.test(t))return false;
+  return true;
+}
+
+function answerTravelQa(raw,ctx={}){
+  const t=(raw||'').trim(),low=t.toLowerCase();
+  const zh=(ctx.zh!=null)?ctx.zh:(/[\u4e00-\u9fff]/.test(t)||(window.DVLang&&(DVLang.lang==='zh'||DVLang.lang==='zh-Hant')));
+  const dest=ctx.dest||'';
+  const parts=[];
+  if(/visa|免签|签证|过境/i.test(low)){
+    parts.push(zh
+      ?'中国目前对多国护照开放单方面免签及 240 小时过境免签政策，具体停留天数与适用口岸按国籍而异；出发前请以中国使领馆或国家移民管理局官方公告为准。'
+      :'China offers unilateral visa-free stays and 240-hour visa-free transit for many eligible passports depending on nationality and port; confirm with your local Chinese embassy or the NIA before flying.');
+  }
+  if(/alipay|wechat|credit card|cash|支付宝|微信支付|外卡|信用卡|现金/i.test(low)){
+    parts.push(zh
+      ?'支付方面，中国绝大多数商户、餐厅与打车支持支付宝或微信直接绑定海外 Visa / Mastercard（单笔 200 元以内免手续费），备少量现金和一张实体卡办酒店押金即可。'
+      :'For payments, most shops, restaurants and taxis accept Alipay or WeChat Pay linked directly to international Visa or Mastercard (no fee under CNY 200); keep a little cash and a physical card for hotel deposits.');
+  }
+  if(/esim|sim card|vpn|电话卡|上网|漫游/i.test(low)){
+    parts.push(zh
+      ?'网络方面，入境前买好支持漫游的国际 eSIM 最省心，落地即可直接使用常用海外应用；本地卡也可在机场凭护照办理。'
+      :'For mobile data, a roaming travel eSIM bought before flying is the easiest way to keep your usual apps working on arrival.');
+  }
+  if(/monday|closed|open|周一|闭馆|开不开/i.test(low)){
+    parts.push(zh
+      ?'中国绝大多数公立博物馆（如故宫、陕西历史博物馆、三星堆等）逢周一闭馆（法定节假日除外），需提前持护照实名预约；排程时会自动避开周一闭馆日。'
+      :'Most major public museums in China (including the Forbidden City and Shaanxi History Museum) close on Mondays except public holidays and require passport bookings ahead of time.');
+  }
+  if(/12306|高铁票|passport|护照/i.test(low)){
+    parts.push(zh
+      ?'高铁方面，外籍旅客可用护照在 12306 英文版或由当地服务商代订，进站走人工通道刷护照原件即可，旺季建议提前 10–15 天锁定。'
+      :'For high-speed rail, book with your passport via Railway 12306 or your local supplier and scan your passport at the manual gate — no paper ticket needed.');
+  }
+  if(/weather|rain|cold|warm|pack|cloth|best time|天气|下雨|冷不冷|穿什么|带什么|衣服|最佳季节/i.test(low)){
+    const placeTxt=dest?(zh?`${dest}一带`:`${dest}`):(zh?'中国多数目的地':'most parts of China');
+    parts.push(zh
+      ?`穿衣与天气：这里暂不查实时预报；${placeTxt}早晚温差较明显，建议带轻便防风外套和防滑步行鞋，出发前 3 天看一眼实时预报再增减衣物。`
+      :`Weather & packing: live forecasts aren’t checked here, so for ${placeTxt} pack a light layer and comfortable walking shoes, and check a forecast 3 days before flying.`);
+  }
+  if(/tipping|plug|voltage|tap water|safe|safety|小费|插座|饮用水|安不安全/i.test(low)){
+    parts.push(zh
+      ?'实用提示：中国餐厅与出租车不收小费，电压 220V（带万能转换头更省心），日常饮用瓶装水或烧开水，整体出行治安良好。'
+      :'Practical notes: tipping isn’t expected in China, power is 220V (universal adapter helps), stick to bottled or boiled water, and cities are generally very safe.');
+  }
+  if(parts.length)return parts.slice(0,2).join(zh?' ':' ');
+  return zh
+    ?'中国境内自由行提前装好支付宝/微信绑外卡、随身带好护照原件，高铁和景点预约都会非常顺畅。需要的话告诉我城市和天数，我帮你一起落进逐日路线。'
+    :'With Alipay or WeChat Pay linked to your card and your passport on hand for trains and tickets, getting around China is very smooth. Tell me your city and days anytime to put it into a daily plan.';
+}
 
 function extractDaysInfo(raw){
   if(!raw)return {days:null,bizDaysHint:0};
@@ -547,5 +643,5 @@ function calcBudgetForPax(days,pax,unitStay=118){
   return {budgetLo:lo,budgetHi:Math.round(lo*1.24)};
 }
 
-window.DVIntent={CITIES,classify,buildTripRecord,getCityByKey,extractDays,extractDaysInfo,extractPax,saveIntake,loadIntake,calcBudgetForPax};
+window.DVIntent={CITIES,classify,buildTripRecord,getCityByKey,extractDays,extractDaysInfo,extractPax,extractBudget,isTravelQa,answerTravelQa,saveIntake,loadIntake,calcBudgetForPax};
 })();
