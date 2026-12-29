@@ -280,7 +280,7 @@ function syncDayPanels(dCnt){
       if(!p){
         p=document.createElement('article');
         p.className='daypanel';p.id=`day-${n}`;p.dataset.panel=String(n);p.dataset.extraDay='1';
-        p.innerHTML=`<div class="day-card-body"><div class="day-section-head"><div class="daysum"><b>Day ${n} · Wuyuan</b><div class="day-meta-pills num"><span class="day-meta-pill">${ic('clock','ic ic-16')}<span class="day-date-txt">${dtTxt}</span></span><span class="day-meta-pill">${ic('bed','ic ic-16')}<span>Inherits ${esc(st.name)}</span></span></div></div><button type="button" class="day-map-btn" data-openmap="${n}">${ic('map','ic ic-16')}<span>See on map</span></button></div><div class="b04-empty-day"><strong>Empty day ready</strong><p>Add stops yourself, or let AI fill this day.</p><div class="b04-empty-acts"><button type="button" class="btn btn--s btn--brand-soft" data-ed-add>Add stops</button><button type="button" class="btn btn--s btn--line" data-ed-ai>Plan with AI</button></div></div></div>`;
+        p.innerHTML=`<div class="day-card-body"><div class="day-section-head"><div class="daysum"><b>Day ${n} · Wuyuan</b><div class="day-meta-pills num"><span class="day-meta-pill">${ic('clock','ic ic-16')}<span class="day-date-txt">${dtTxt}</span></span><span class="day-meta-pill">${ic('bed','ic ic-16')}<span>Inherits ${esc(st.name)}</span></span></div></div></div><div class="b04-empty-day"><strong>Empty day ready</strong><p>Add stops yourself, or let AI fill this day.</p><div class="b04-empty-acts"><button type="button" class="btn btn--s btn--brand-soft" data-ed-add>Add stops</button><button type="button" class="btn btn--s btn--line" data-ed-ai>Plan with AI</button></div></div></div>`;
         stack.append(p);
         if(window.DVB04&&DVB04.bindEmptyDayCard)DVB04.bindEmptyDayCard(p,n,'Wuyuan');
         else setTimeout(()=>{if(window.DVB04&&DVB04.bindEmptyDayCard)DVB04.bindEmptyDayCard(p,n,'Wuyuan')},320);
@@ -396,8 +396,6 @@ $$('.day').forEach(d=>d.onclick=()=>{showDay(d.dataset.day,true);d.classList.rem
 $$('[data-itmode]').forEach(b=>b.onclick=()=>setItMode(b.dataset.itmode));
 const wb=$('#it-weather-btn');if(wb)wb.onclick=()=>{const f=$('#it-forecast'),open=f.hidden;f.hidden=!open;wb.setAttribute('aria-expanded',String(open))};
 const te=$('#it-trav-edit');if(te)te.onclick=()=>$('#segpax')?.click();
-const mo=$('#it-map-open');if(mo)mo.onclick=()=>$('#map-toggle')?.click();
-$$('[data-openmap]').forEach(b=>b.onclick=()=>{showDay(b.dataset.openmap);const tg=$('#map-toggle');if(tg&&tg.getAttribute('aria-pressed')!=='true')tg.click();$('#map-view')?.scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'})});
 const markDay=n=>$(`.day[data-day="${n}"]`).classList.add('has-upd');
 function setView(v){document.body.dataset.view=v;$$('.vseg button').forEach(b=>{const on=b.dataset.view===v;b.classList.toggle('is-on',on);b.setAttribute('aria-selected',on);if(on)b.classList.remove('has-upd')});if(v==='chat')chat.scrollTop=chat.scrollHeight}
 $$('.vseg button').forEach(b=>b.onclick=()=>setView(b.dataset.view));
@@ -871,7 +869,7 @@ function activeSupsMap(){
     const av=($('.sup-av',li)?.textContent||'SP').trim();
     const h4=$('h4',li);
     const name=h4?(h4.childNodes[0]?.textContent||h4.textContent).trim():'Local supplier';
-    const base=($('.sup-base',li)?.textContent||'').replace(/^Licence verified by DVGO\s*·?\s*/,'').trim();
+    const base=($('.sup-base',li)?.textContent||'').replace(/^(?:Licence verified by DVGO|DVGO 已核验经营资质)\s*·?\s*/,'').trim();
     out[k]={av,name,base,pick:!!$('.pick',li)};
   });
   return Object.keys(out).length?out:SUPS;
@@ -917,7 +915,9 @@ function openQuote(pre,opener){
         trip:custom&&rec?rec.name:S.name,img:(custom&&rec&&rec.img)||'hero.jpg',sent:nowIso,
         sum:`${dateLbl}, ${sD.getFullYear()} · ${paxLbl} · ${budgetLbl}`,
         ask:[['Dates',`${dateLbl}, ${sD.getFullYear()} · ${dCnt} ${dCnt===1?'day':'days'}`],['Travellers',paxLbl],['Estimated budget',budgetLbl],['Plan','Your day-by-day plan from the chat']],
-        sups:nextSent,quote:{},
+        sups:nextSent,
+        supInfo:Object.fromEntries(nextSent.map(k=>{const s=supMap[k]||SUPS[k]||{av:'SP',name:k,base:''};return[k,{av:s.av,name:s.name,base:s.base||''}]})),
+        quote:{},
         msgs:Object.fromEntries(nextSent.map(k=>[k,[{who:'sys',at:nowIso,text:`You sent your request to ${(supMap[k]||SUPS[k]||{name:k}).name}`}]]))
       });
       DVStore.updateTrip(curTid,{st:'quote'});

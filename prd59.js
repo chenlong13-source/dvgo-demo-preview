@@ -463,12 +463,33 @@ function decorateSuppliers(){
 }
 
 /* ───────── 11. 行程地图模式、日程更多菜单、站点操作菜单与锁定 ───────── */
+let _tripMapInst=null;
 function renderMapView(){
   const box=$('#map-view');if(!box)return;
   box.hidden=!STATE.mapOpen;
   const tg=$('#map-toggle');if(tg)tg.setAttribute('aria-pressed',String(STATE.mapOpen));
+  if(_tripMapInst){_tripMapInst.destroy();_tripMapInst=null}
   if(!STATE.mapOpen)return;
   const day=getCurDay();
+  if(window.DVMap&&typeof DVMap.tripDayConfig==='function'){
+    const lang=(window.DVLang&&DVLang.lang)||'en';
+    const isZh=/^zh/i.test(lang);
+    box.innerHTML=`<div id="dv-trip-map-stage"></div><div class="map-legend"><span>${isZh?'拖动或缩放查看路线':'Drag or zoom to explore route'}</span><span>${isZh?'点击打点定位日程':'Click a pin to highlight'}</span></div>`;
+    const cfg=DVMap.tripDayConfig({
+      lang,
+      initialFilter:`d${day}`,
+      onSelect(pt){
+        const st=$(`.daypanel[data-panel="${pt.day}"] .stop[data-id="${pt.stopId}"]`);
+        if(st){st.classList.remove('is-flash');void st.offsetWidth;st.classList.add('is-flash')}
+      },
+      onAction(pt){
+        const st=$(`.daypanel[data-panel="${pt.day}"] .stop[data-id="${pt.stopId}"]`);
+        if(st){st.scrollIntoView({block:'center',behavior:'smooth'});st.classList.remove('is-flash');void st.offsetWidth;st.classList.add('is-flash')}
+      }
+    });
+    _tripMapInst=DVMap.mount($('#dv-trip-map-stage',box),cfg);
+    return;
+  }
   const stops=$$(`.daypanel[data-panel="${day}"] .stop[data-id]`);
   const coords=STOPS_POS[day]||STOPS_POS[1];
   const pts=stops.map((el,i)=>{
@@ -481,12 +502,6 @@ function renderMapView(){
 ${pts.map((p,i)=>`<button type="button" class="map-pin${i===0?' is-on':''}" style="left:${p.x}%;top:${p.y}%" data-map-stop="${esc(p.id)}"><span class="num">${p.num}</span><span>${esc(p.label)}</span></button>`).join('')}
 </div>
 <div class="map-legend"><span>Day ${day} · schematic route order (${pts.length} stops)</span><span>Select a pin to highlight it below</span></div>`;
-  $$('[data-map-stop]',box).forEach(pin=>pin.onclick=()=>{
-    $$('.map-pin',box).forEach(x=>x.classList.remove('is-on'));
-    pin.classList.add('is-on');
-    const st=$(`.daypanel[data-panel="${day}"] .stop[data-id="${pin.dataset.mapStop}"]`);
-    if(st){st.scrollIntoView({block:'center',behavior:'smooth'});st.classList.remove('is-flash');void st.offsetWidth;st.classList.add('is-flash')}
-  });
 }
 
 function setComposerCtx(label){

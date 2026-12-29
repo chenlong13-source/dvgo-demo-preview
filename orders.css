@@ -88,7 +88,63 @@
 .reasons .field-err{margin-top:8px}
 .dialog-note{margin-top:14px}
 
-/* ---------- 询价详情 ---------- */
+/* ---------- 询价详情 · 纯净左右双栏工作台（左对话 + 右报价/需求 · 72px 收起侧栏） ---------- */
+.app.app--qwork{grid-template-columns:auto minmax(0,1fr)}
+.qs-panel{display:grid;grid-template-rows:minmax(0,1fr);min-width:0;overflow:hidden;background:var(--bg)}
+.qs-panel>.scroll{overflow:hidden;height:100%}
+.qs-panel .wrap--page{max-width:none;width:100%;height:100%;padding:0}
+.qs-panel .wrap--page>*{max-width:none}
+.qs-panel .od-none{padding:40px 32px;max-width:880px}
+body[data-page="quote"] .dv-flow-host{bottom:84px}
+.qs-work{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0;background:var(--bg)}
+.qs-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:12px 24px;border-bottom:1px solid var(--line);background:var(--bg);
+}
+.qs-bar-l{display:flex;align-items:center;gap:12px;min-width:0}
+.qs-bar-id{min-width:0;display:grid;gap:2px}
+.qs-bar-id h1{font-size:20px;line-height:26px;letter-spacing:-0.01em}
+.qs-bar-r{flex:none}
+.qs-mobbar{display:none}
+.qs-split{
+  display:grid;grid-template-columns:clamp(380px,34vw,460px) minmax(0,1fr);
+  min-height:0;height:100%;
+}
+.qs-left{
+  display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;
+  border-right:1px solid var(--line);background:var(--bg);
+}
+.qs-tscroll{overflow-y:auto;padding:24px 24px 28px;min-height:0}
+.qs-tscroll .thread{margin-top:0;gap:20px}
+.qs-tscroll .m>div{max-width:86%;gap:8px}
+.qs-tscroll .m-b{padding:12px 16px;font-size:15px;line-height:24px}
+.qs-tscroll .m--sup .m-b{background:var(--fill);box-shadow:none}
+.qs-tscroll .m-sys{padding:4px 0;font-size:12px;line-height:18px;color:var(--ink-3)}
+.qs-tscroll .m-meta{padding:0 6px;font-size:12px;line-height:16px;color:var(--ink-3)}
+.qs-tscroll .m-meta .u{font-size:12px;line-height:16px;color:var(--ink-2)}
+.qs-comp{padding:12px 20px 16px;background:var(--bg)}
+.qs-comp .qcomp{margin-top:0;box-shadow:none;border-color:var(--line-2)}
+.qs-safe{margin-top:8px;text-align:center;font-size:12px;line-height:16px;color:var(--ink-3)}
+
+.qs-right{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;background:var(--bg)}
+.qs-rtabs{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:0 28px;min-height:48px;border-bottom:1px solid var(--line);
+}
+.qs-rtab-list{display:flex;align-items:center;gap:20px}
+.qs-rscroll{overflow-y:auto;padding:24px 28px 28px;min-height:0}
+.qs-rinner{max-width:760px;display:grid;gap:20px}
+.qs-brief{padding:20px 24px;border-radius:var(--r-m,20px);background:var(--bg);box-shadow:var(--sh-elev);display:grid;gap:16px}
+.qs-brief h2{font-size:17px;line-height:22px}
+.qs-brief .fields{box-shadow:none;padding:0;border-radius:0;background:transparent}
+.qs-rdock{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:16px 28px;border-top:1px solid var(--line);background:var(--bg);
+}
+.qs-rdock-p{display:grid;gap:2px}
+.qs-rdock-p b{font-size:22px;line-height:28px;color:var(--ink)}
+.qs-rdock-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
 .qask{margin-top:28px;padding:16px 16px 16px 20px;border-radius:var(--r-m,20px);background:var(--bg);box-shadow:var(--sh-elev)}
 .qask-row{display:flex;align-items:center;justify-content:space-between;gap:12px 16px}
 .qask h2{font-size:15px;line-height:20px;letter-spacing:0}
@@ -97,18 +153,26 @@
 .qask-rows[hidden]{display:none}
 .qask-rows .field{min-height:52px;padding:10px 0}
 .qask-rows .field:first-child{border-top:1px solid var(--line)}
-.qreplies{padding-top:28px}
-.qs{margin-top:18px}
-.qs-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
-.qs-head h2{font-size:20px;line-height:26px}
-.qav,.qs-head .sup-av{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--bg);box-shadow:var(--sh-elev);font-size:14px;font-weight:600;color:var(--ink)}
+.qreplies{padding-top:20px}
+.qs{margin-top:16px}
+.qreplies>.qs:first-child{margin-top:0}
+.qs-shell{border-radius:var(--r-m,20px);background:var(--bg);box-shadow:var(--sh-elev);overflow:hidden}
+.qs-head{display:flex;align-items:center;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line)}
+.qs-id{min-width:0;flex:1}
+.qs-head h2{font-size:17px;line-height:22px}
+.qs-head .sub{margin-top:2px}
+.qav,.qs-head .sup-av{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--fill);font-size:14px;font-weight:600;color:var(--ink)}
+.qs-tag--muted{background:var(--fill);color:var(--ink-2)}
+.qs-offer{padding:20px 24px 0}
+.qs-offer.has-quote{padding:0;border-bottom:1px solid var(--line)}
 .qq{padding:20px 24px;border-radius:var(--r-m,20px);background:var(--bg);box-shadow:var(--sh-elev);scroll-margin-top:24px}
+.qs-shell .qq{box-shadow:none;border-radius:0}
 .qq:focus{outline:0}
 .qq.is-flash{animation:flash 2.4s var(--ease-std)}
 .qq-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px 24px}
 .qq h3{margin-top:4px;font-size:20px;line-height:26px}
 .qq .eyebrow .st{font-size:14px}
-.qq-price{display:grid;justify-items:end;text-align:right}
+.qq-price{display:grid;justify-items:end;text-align:right;flex:none}
 .qq-price b{font-size:26px;line-height:32px}
 .qq-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
 .qq h4{margin-bottom:8px;font-size:15px;line-height:20px}
@@ -126,24 +190,29 @@
 .qq-file svg{color:var(--ink-2)}
 .qq-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .qq-note{margin-top:10px}
-.qwait{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:18px;background:var(--bg);box-shadow:var(--sh-elev)}
-.qwait svg{margin-top:3px;color:var(--ink-3)}
+.qwait{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:var(--r-card,16px);background:var(--fill)}
+.qwait svg{margin-top:2px;color:var(--ink-3)}
 .qwait-copy{min-width:0}
-.qwait p{margin-top:4px;font-size:14px;line-height:20px;color:var(--ink-3)}
+.qwait-copy strong{display:block;font-size:15px;line-height:20px;color:var(--ink)}
+.qwait p{margin-top:4px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.qs-chat{padding:20px 24px 24px}
 .qs-msgs{margin-top:32px;font-size:17px;line-height:24px}
-/* 消息：服务商的是白气泡加头像，自己的是浅灰气泡靠右；系统记录居中小字；新消息前一条「New」分隔 */
-.thread{display:grid;gap:14px;margin-top:14px}
+/* 消息：服务商在白工作区内用柔灰气泡无重影，自己的是品牌浅绿气泡靠右；系统记录居中小字；新消息前一条「New」分隔 */
+.thread{display:grid;gap:12px;margin-top:12px}
+.qs-chat .thread{margin-top:0}
 .m{display:flex;align-items:flex-end;gap:10px}
 .m>div{display:grid;justify-items:start;gap:4px;max-width:min(76%,560px)}
 .m--me{justify-content:flex-end}.m--me>div{justify-items:end}
 .m-b{padding:10px 16px;border-radius:20px 20px 20px 6px;background:var(--bg);box-shadow:var(--sh-elev);font-size:15px;line-height:22px;overflow-wrap:anywhere}
+.qs-shell .m--sup .m-b{background:var(--fill);box-shadow:none}
 .m--me .m-b{border-radius:20px 20px 6px 20px;background:var(--bubble-user);box-shadow:none}
 .m-t{padding:0 6px;font-size:12px;line-height:16px;color:var(--ink-3)}
-.sup-av--s{width:28px;height:28px;margin-bottom:20px;font-size:12px;box-shadow:var(--sh-elev);background:var(--bg);color:var(--ink)}
+.sup-av--s{width:28px;height:28px;margin-bottom:20px;font-size:12px;background:var(--fill);color:var(--ink)}
 .m-sys{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;line-height:18px;color:var(--ink-3);text-align:center}
 .m-new{display:flex;align-items:center;gap:10px;font-size:12px;line-height:16px;font-weight:600;color:var(--ink)}
 .m-new::before,.m-new::after{content:"";flex:1;height:1px;background:var(--line-2)}
-.qcomp{margin-top:18px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;align-items:end;padding:8px 8px 8px 20px;border-radius:24px}
+.qcomp{margin-top:16px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;align-items:end;padding:8px 8px 8px 20px;border-radius:24px}
+.qs-shell .qcomp{box-shadow:none;border-color:var(--line-2)}
 .qcomp textarea{grid-column:1;height:auto;min-height:40px;max-height:130px;padding:9px 0;font-size:16px;line-height:22px}
 .qcomp .send{grid-column:2;grid-row:1}
 .tab-q{margin-right:-2px}
@@ -152,7 +221,22 @@
 .newpill{position:absolute;left:50%;bottom:20px;z-index:var(--z-bar);height:40px;padding:0 18px;border-radius:999px;background:var(--bg);color:var(--brand-text);font-size:14px;font-weight:600;box-shadow:inset 0 0 0 1.5px var(--brand),var(--sh-float);transform:translateX(-50%);animation:liveIn var(--dur-3,250ms) var(--ease-out)}
 .newpill[hidden]{display:none}
 
-/* ---------- 手机 ---------- */
+/* ---------- 平板与手机 ---------- */
+@media (max-width:1023px){
+ .app.app--qwork{grid-template-columns:minmax(0,1fr)}
+ .qs-panel>.scroll{overflow-y:auto}
+ .qs-panel .wrap--page,.qs-work,.qs-split{height:auto}
+ body[data-page="quote"] .dv-flow-host{bottom:16px}
+ .qs-bar{padding:12px 16px}
+ .qs-mobbar{display:flex;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+ .qs-mobbar .seg-pill{height:44px}
+ .qs-mobbar .seg-pill button{height:40px;padding:0 16px}
+ .qs-split{grid-template-columns:minmax(0,1fr)}
+ .qs-left{border-right:0;min-height:460px}
+ .qs-split[data-mob="quote"] .qs-left{display:none}
+ .qs-split[data-mob="chat"] .qs-right{display:none}
+ .qs-rtabs,.qs-rscroll,.qs-rdock{padding-left:16px;padding-right:16px}
+}
 @media (max-width:767px){
  .back{margin:12px 0 0 -10px;height:44px}
  .od-head{padding-top:6px}
@@ -169,7 +253,10 @@
  .vch{flex-direction:column;padding:18px 16px}
  .od .field{grid-template-columns:minmax(0,1fr) auto}
  .pd{padding-left:0}
- .qq{padding:18px 16px}
+ .qq{padding:16px}
+ .qs-head{padding:16px}
+ .qs-offer{padding:16px 16px 0}
+ .qs-chat{padding:16px}
  .qq-top{flex-direction:column}.qq-price{justify-items:start;text-align:left}
  .qq-cols{grid-template-columns:minmax(0,1fr)}
  .qq-acts .btn{flex:1}

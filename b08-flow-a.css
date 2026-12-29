@@ -1,8 +1,13 @@
 /* B08 版本 A · 单商直连与会话轻议价交互 Demo（严守 DVGO v4.0 令牌、纯白画布、4px 栅格与零私造原子） */
 
 body[data-page="b08-a"]{line-break:strict}
-body[data-page="b08-a"] .app--sub .panel{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-width:0;overflow:hidden}
-.b08-topbar,[id="b08-scroll"],.b08-wrap{min-width:0;max-width:100%}
+body[data-page="b08-a"] .app.app--qwork{grid-template-columns:auto minmax(0,1fr)}
+body[data-page="b08-a"] .app--sub .panel{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-width:0;overflow:hidden}
+[id="b08-scroll"],.b08-wrap{min-width:0;max-width:100%}
+.b08-filter-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.b08-s3-bar-l{display:flex;align-items:center;gap:12px;min-width:0}
+.b08-s3-bar-id{min-width:0;display:grid;gap:2px}
+.b08-s3-bar-id h1{font-size:20px;line-height:26px;letter-spacing:-0.01em}
 
 /* ---------- 顶部阶段条（复用 .tab 2px 品牌绿底线与 .seg-pill） ---------- */
 .b08-topbar{border-bottom:1px solid var(--line);background:var(--bg);z-index:4}
@@ -165,7 +170,56 @@ body[data-page="b08-a"] .app--sub .panel{display:grid;grid-template-columns:minm
 .b08-qrow-end{display:grid;justify-items:end;gap:4px;text-align:right;flex:none}
 .b08-qrow-end b{font-size:18px;line-height:24px;color:var(--ink)}
 
-/* ---------- 阶段 3：单商会话工作区 + 报价卡 v1/v2 议价 ---------- */
+/* ---------- 阶段 3：左右双栏工作台（左双语对话 + 右报价/需求内容，纯白画布遵守升级 ②） ---------- */
+.panel.is-split [id="b08-scroll"]{overflow:hidden}
+.panel.is-split .b08-wrap{max-width:none;width:100%;height:100%;padding:0}
+.panel.is-split .b08-wrap>*{max-width:none}
+body[data-page="b08-a"]:has(.is-split) .dv-flow-host{bottom:84px}
+.b08-s3-shell{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0;background:var(--bg)}
+.b08-s3-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;
+  padding:12px 24px;border-bottom:1px solid var(--line);background:var(--bg);
+}
+.b08-s3-mobbar{display:none}
+.b08-s3-split{
+  display:grid;grid-template-columns:clamp(380px,34vw,460px) minmax(0,1fr);
+  min-height:0;height:100%;
+}
+.b08-s3-chat{
+  display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;
+  border-right:1px solid var(--line);background:var(--bg);
+}
+.b08-s3-tscroll{overflow-y:auto;padding:24px 24px 28px;min-height:0}
+.b08-s3-tscroll .thread{margin-top:0;gap:20px}
+.b08-s3-tscroll .m>div{max-width:86%;gap:8px}
+.b08-s3-tscroll .m-b{padding:12px 16px;font-size:15px;line-height:24px}
+.b08-s3-tscroll .m--sup .m-b{background:var(--fill);box-shadow:none}
+.b08-s3-tscroll .m-sys{padding:4px 0;font-size:12px;line-height:18px;color:var(--ink-3)}
+.b08-s3-tscroll .m-meta{padding:0 6px;font-size:12px;line-height:16px;color:var(--ink-3)}
+.b08-s3-tscroll .m-meta .u{font-size:12px;line-height:16px;color:var(--ink-2)}
+.b08-s3-comp{padding:12px 20px 16px;background:var(--bg)}
+.b08-s3-comp .qcomp{margin-top:0;box-shadow:none;border-color:var(--line-2)}
+.b08-s3-safe{margin-top:8px;text-align:center;font-size:12px;line-height:16px;color:var(--ink-3)}
+.b08-s3-qcard .qq-price{flex:none;white-space:nowrap}
+
+.b08-s3-content{
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;background:var(--bg);
+}
+.b08-s3-rtabs{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:0 28px;min-height:48px;border-bottom:1px solid var(--line);
+}
+.b08-s3-rtab-list{display:flex;align-items:center;gap:20px}
+.b08-s3-rscroll{overflow-y:auto;padding:20px 28px 28px;min-height:0}
+.b08-s3-rinner{max-width:740px;display:grid;gap:16px}
+.b08-s3-qcard{padding:20px 24px}
+.b08-s3-rdock{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:16px 28px;border-top:1px solid var(--line);background:var(--bg);
+}
+.b08-s3-rdock-p{display:grid;gap:2px}
+.b08-s3-rdock-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
 .b08-ctx-strip{
   margin-top:20px;padding:12px 16px;border-radius:var(--r-row);background:var(--fill);
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;
@@ -260,12 +314,18 @@ body[data-page="b08-a"] .app--sub .panel{display:grid;grid-template-columns:minm
   .b08-panel-drawer{padding-right:440px}
 }
 @media (max-width:1023px){
-  .b08-topbar-in{flex-wrap:wrap;padding:8px 16px;gap:8px}
-  .b08-steps-nav{
-    width:100%;padding-right:24px;
-    -webkit-mask-image:linear-gradient(90deg,var(--ink) calc(100% - 28px),transparent);
-    mask-image:linear-gradient(90deg,var(--ink) calc(100% - 28px),transparent);
-  }
+  .panel.is-split [id="b08-scroll"]{overflow-y:auto}
+  .panel.is-split .b08-wrap{height:auto;padding-bottom:40px}
+  body[data-page="b08-a"]:has(.is-split) .dv-flow-host{bottom:16px}
+  .b08-s3-shell{height:auto}
+  .b08-s3-mobbar{display:flex;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+  .b08-s3-split{grid-template-columns:minmax(0,1fr);height:auto}
+  .b08-s3-chat{border-right:0;min-height:460px}
+  .b08-s3-split[data-mob="quote"] .b08-s3-chat{display:none}
+  .b08-s3-split[data-mob="chat"] .b08-s3-content{display:none}
+  .b08-s3-rscroll{padding:16px 16px 24px}
+  .b08-s3-rtabs,.b08-s3-rdock{padding-left:16px;padding-right:16px}
+  body[data-page="b08-a"] .app.app--qwork{grid-template-columns:minmax(0,1fr)}
   .b08-drawer,.b08-drawer.is-expanded{width:100vw;max-width:100vw;box-shadow:none}
   .b08-drawer .b04-drawer-exp{display:none}
   .b08-stage1-grid,.b08-co-grid{grid-template-columns:minmax(0,1fr)}
@@ -273,8 +333,8 @@ body[data-page="b08-a"] .app--sub .panel{display:grid;grid-template-columns:minm
 }
 @media (max-width:767px){
   .b08-topbar-in{padding:8px 16px}
-  .b08-topbar-acts .seg-pill{height:44px}
-  .b08-topbar-acts .seg-pill button{height:40px;padding:0 12px}
+  .b08-topbar-acts .seg-pill,.b08-s3-mobbar .seg-pill{height:44px}
+  .b08-topbar-acts .seg-pill button,.b08-s3-mobbar .seg-pill button{height:40px;padding:0 12px}
   .b08-wrap{padding:20px 16px 104px}
   .b08-wrap h1{font-size:26px;line-height:32px}
   .b08-trip-facts,.b08-req-grid,.b08-scope-grid,.b08-gate-grid,.b08-co-fields,.b08-reason-grid{grid-template-columns:minmax(0,1fr)}

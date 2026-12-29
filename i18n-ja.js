@@ -453,7 +453,15 @@ const RULES=[
   [/^Budget currency$/,'予算通貨'],
   [/^Chengdu · 5 days$/,'成都 5日間'],[/^Xi’an \+ Chengdu · 7 days$/,'西安＋成都 7日間'],[/^Wuyuan · 3 days$/,'婺源 3日間'],
   [/^Chengdu$/,'成都'],[/^Xi’an$/,'西安'],[/^Guangzhou$/,'広州'],[/^Guilin$/,'桂林'],[/^Huangshan$/,'黄山'],[/^Lijiang$/,'麗江'],
-  [/^(\d+) days?$/,m=>`${m[1]}日間`]
+  [/^(\d+) days?$/,m=>`${m[1]}日間`],
+  [/^Waiting for quote$/,'見積もり待ち'],
+  [/^Quote received$/,'見積もりあり'],
+  [/^Accepted$/,'承諾済み'],
+  [/^Usually within 1–2 business days\. Updates show here and in Inbox\.$/,'通常1〜2営業日以内に返信があり、進捗は受信トレイにも届きます。'],
+  [/^Add a note or ask a question$/,'補足や質問を入力'],
+  [/^Your request$/,'元のリクエスト'],
+  [/^Messages and payments inside DVGO are protected$/,'DVGO内のやり取りと決済はすべて保護されます'],
+  [/^Request changes$/,'変更を依頼']
 ];
 
 const KEEP=/\S+\.(?:pdf|docx|xlsx|jpg|png)|Kiln Lane Studio|\d+\s?MB|\b(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|CNY|EUR|GBP|JPY|GMT|UTC|PDF|DOCX|XLSX|JPG|PNG|Word|Excel|MB|KB|AF116|PVG|Visa|Apple|Google|Facebook|Stripe|English|简体中文|繁體中文|日本語|Français|Kai|Lin|QR|AI|Cookie|EN|ZH|JA|FR)\b|[\w.*-]+@[\w.-]+|(?:US\$|CNY )[\d,.–]+|\bB-\d+|\bQ-\d+|\bDVG-[\w-]+|GMT[+-]\d+|\+?\d+/g;

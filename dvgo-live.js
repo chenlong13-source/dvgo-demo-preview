@@ -585,7 +585,7 @@ function hydrateLiveTrip(){
               isFree:st.price===0,kindLabel:st.tag||''
             });
           }).join('');
-          return `<article class="daypanel" id="day-${idx+1}" data-panel="${idx+1}">${idx===0?mosaicHtml:''}<div class="day-card-body"><div class="day-section-head"><div class="daysum"><b>${esc(dd.title)}${dayBadge}</b><div class="day-meta-pills num"><span class="day-meta-pill">${ic('i-clock','ic ic-16')}<span class="day-date-txt">${esc(dtLbl)}</span></span><span class="day-stop-count"></span></div></div><button type="button" class="day-map-btn" data-openmap="${idx+1}">${ic('i-map','ic ic-16')}<span>${zh?'地图查看':'See on map'}</span></button></div><ol class="stops">${stopsHtml}</ol><button type="button" class="addstop">${ic('i-plus','ic ic-16')}${zh?'向这一天添加':'Add to this day'}</button></div></article>`;
+          return `<article class="daypanel" id="day-${idx+1}" data-panel="${idx+1}">${idx===0?mosaicHtml:''}<div class="day-card-body"><div class="day-section-head"><div class="daysum"><b>${esc(dd.title)}${dayBadge}</b><div class="day-meta-pills num"><span class="day-meta-pill">${ic('i-clock','ic ic-16')}<span class="day-date-txt">${esc(dtLbl)}</span></span><span class="day-stop-count"></span></div></div></div><ol class="stops">${stopsHtml}</ol><button type="button" class="addstop">${ic('i-plus','ic ic-16')}${zh?'向这一天添加':'Add to this day'}</button></div></article>`;
         }).join('');
         rec.daysData.forEach((dd,idx)=>{
           if(DVTRIP.syncDayCount)DVTRIP.syncDayCount(idx+1);
@@ -599,13 +599,6 @@ function hydrateLiveTrip(){
         $$('.addstop',stack).forEach(b=>b.onclick=()=>{
           const dNum=+(b.closest('.daypanel')?.dataset.panel||1);
           if(window.DVB04&&DVB04.openAddDrawer)DVB04.openAddDrawer(dNum,'items');
-        });
-        $$('[data-openmap]',stack).forEach(b=>b.onclick=()=>{
-          if(window.DVTRIP)DVTRIP.showDay(b.dataset.openmap);
-          const tg=$('#map-toggle');
-          if(tg&&tg.getAttribute('aria-pressed')!=='true')tg.click();
-          else if(window.DVPRD59_REFRESH_MAP)window.DVPRD59_REFRESH_MAP();
-          $('#map-view')?.scrollIntoView({behavior:'smooth',block:'nearest'});
         });
       }
     }

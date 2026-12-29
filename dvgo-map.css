@@ -1,0 +1,192 @@
+/* DVGO v4.0 真实交互地图组件（Web Mercator 实时打点 / 缩放拖拽 / 弹窗详情 / 全屏地图 · 零硬编码色、零控件投影、严守 4px 栅格） */
+.dv-map{
+  position:relative;width:100%;height:100%;min-height:220px;
+  border-radius:16px;overflow:hidden;background:var(--fill);
+  user-select:none;-webkit-user-select:none;touch-action:none;
+}
+.dv-map-canvas{
+  position:absolute;inset:0;width:100%;height:100%;display:block;
+  cursor:grab;
+}
+.dv-map.is-dragging .dv-map-canvas{cursor:grabbing}
+.dv-map-pins{
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;
+}
+
+/* 实时地图打点（Mindtrip × Layla × Airbnb 纯白浮影水滴胶囊，容器承载投影、内部零按钮违规） */
+.dv-map-pin{
+  position:absolute;left:0;top:0;z-index:4;pointer-events:auto;
+  transform:translate(-50%,-100%);
+  display:inline-flex;align-items:center;gap:6px;
+  height:32px;padding:0 10px 0 4px;border-radius:var(--r-pill);
+  background:var(--bg);box-shadow:var(--sh-2);
+  color:var(--ink);font-size:12px;line-height:16px;font-weight:600;
+  white-space:nowrap;cursor:pointer;
+  transition:transform 140ms cubic-bezier(.22,1,.36,1),background-color 140ms cubic-bezier(.22,1,.36,1),color 140ms cubic-bezier(.22,1,.36,1);
+}
+.dv-map-pin::after{
+  content:"";position:absolute;left:50%;bottom:-5px;width:8px;height:8px;
+  background:var(--bg);transform:translateX(-50%) rotate(45deg);
+  z-index:-1;
+}
+.dv-map-pin:hover{z-index:20}
+.dv-map-pin:focus-visible{outline:2px solid var(--brand);outline-offset:2px;z-index:22}
+.dv-map-pin-badge{
+  width:24px;height:24px;border-radius:50%;flex:none;
+  background:var(--ink);color:var(--bg);
+  display:grid;place-items:center;font-size:12px;line-height:16px;font-weight:600;
+}
+.dv-map-pin-badge svg{width:14px;height:14px}
+.dv-map-pin-lbl{padding-right:2px;max-width:144px;overflow:hidden;text-overflow:ellipsis}
+.dv-map-pin-sub{font-weight:400;color:var(--ink-3);margin-left:2px}
+.dv-map-pin.is-city{z-index:12}
+.dv-map-pin.is-poi{z-index:5}
+.dv-map-pin.is-poi .dv-map-pin-badge{background:var(--fill);color:var(--ink-2)}
+.dv-map-pin.is-station{z-index:7;height:28px;padding:0 10px 0 4px}
+.dv-map-pin.is-station .dv-map-pin-badge{width:20px;height:20px;background:var(--fill-2);color:var(--ink-2)}
+.dv-map-pin.is-station .dv-map-pin-badge svg{width:12px;height:12px}
+
+/* 远景缩略圆点态（缩放拉近或筛选单城后自动展开为完整胶囊打点） */
+.dv-map-pin.is-dot{
+  width:28px;height:28px;padding:0;justify-content:center;border-radius:50%;
+}
+.dv-map-pin.is-dot::after,.dv-map-pin.is-dot .dv-map-pin-lbl,.dv-map-pin.is-dot .dv-map-pin-sub{display:none}
+.dv-map-pin.is-dot .dv-map-pin-badge{width:22px;height:22px}
+.dv-map-pin.is-dot:hover{transform:translate(-50%,-100%) scale(1.12)}
+
+/* 激活选中态（品牌绿实心徽标 + 柔光环） */
+.dv-map-pin.is-active{
+  z-index:30;background:var(--ink);color:var(--bg);
+  box-shadow:0 0 0 4px rgba(68,184,133,.28),var(--sh-float);
+}
+.dv-map-pin.is-active::after{background:var(--ink)}
+.dv-map-pin.is-active .dv-map-pin-badge{background:var(--brand);color:var(--ink)}
+.dv-map-pin.is-active .dv-map-pin-sub{color:var(--line)}
+
+/* 路途中点耗时浮标（纯只读静态标签，不挡打点） */
+.dv-map-leglbl{
+  position:absolute;left:0;top:0;z-index:2;pointer-events:none;
+  transform:translate(-50%,-50%);
+  display:inline-flex;align-items:center;gap:4px;
+  height:24px;padding:0 8px;border-radius:var(--r-xs);
+  background:var(--bg);box-shadow:var(--sh);
+  font-size:12px;line-height:16px;font-weight:600;color:var(--ink-2);
+  white-space:nowrap;
+}
+.dv-map-leglbl svg{width:12px;height:12px;color:var(--brand-text);flex:none}
+
+/* 顶部筛选条 + 右上/右下悬浮控件簇（投影挂在非按钮外框，内部按钮严格零投影） */
+.dv-map-top{
+  position:absolute;top:12px;left:12px;right:12px;z-index:35;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+  pointer-events:none;
+}
+.dv-map-bar{
+  pointer-events:auto;display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;
+  padding:4px;border-radius:var(--r-pill);background:var(--bg);box-shadow:var(--sh-elev);
+  max-width:calc(100% - 48px);
+}
+.dv-map-fbtn{
+  height:28px;padding:0 12px;border-radius:var(--r-pill);background:transparent;
+  font-size:12px;line-height:16px;font-weight:600;color:var(--ink-2);
+  transition:background-color 140ms cubic-bezier(.22,1,.36,1),color 140ms cubic-bezier(.22,1,.36,1);
+}
+.dv-map-fbtn:hover{background:var(--fill);color:var(--ink)}
+.dv-map-fbtn.is-on{background:var(--brand-soft);color:var(--brand-text)}
+
+.dv-map-ctrl-wrap{
+  pointer-events:auto;display:grid;background:var(--bg);
+  border-radius:12px;box-shadow:var(--sh-elev);overflow:hidden;
+}
+.dv-map-ctrl-wrap--round{border-radius:50%}
+.dv-map-cbtn{
+  width:36px;height:36px;display:grid;place-items:center;
+  background:transparent;color:var(--ink);font-size:16px;line-height:16px;font-weight:600;
+  transition:background-color 140ms cubic-bezier(.22,1,.36,1);
+}
+.dv-map-cbtn + .dv-map-cbtn{border-top:1px solid var(--line)}
+.dv-map-cbtn:hover{background:var(--fill)}
+.dv-map-cbtn svg{width:16px;height:16px}
+
+.dv-map-br{
+  position:absolute;right:12px;bottom:12px;z-index:35;
+  display:grid;gap:8px;justify-items:end;pointer-events:none;
+}
+
+/* 左下角动态比例尺 */
+.dv-map-scale{
+  position:absolute;left:12px;bottom:12px;z-index:32;pointer-events:none;
+  display:inline-flex;align-items:center;gap:8px;
+  padding:4px 8px;border-radius:var(--r-xs);background:var(--bg);box-shadow:var(--sh);
+  font-size:12px;line-height:16px;color:var(--ink-2);
+}
+.dv-map-scale-bar{
+  height:4px;border-left:1.5px solid var(--ink-2);border-right:1.5px solid var(--ink-2);
+  border-bottom:1.5px solid var(--ink-2);display:inline-block;
+}
+
+/* 点击打点展开的纯白浮影地点卡片（严格置于视口内防裁切） */
+.dv-map-callout{
+  position:absolute;left:12px;bottom:12px;z-index:40;
+  width:min(340px,calc(100% - 76px));
+  display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;
+  padding:10px 12px 10px 10px;border-radius:16px;
+  background:var(--bg);box-shadow:var(--sh-float);
+  animation:dvMapTipIn 160ms cubic-bezier(.22,1,.36,1) both;
+}
+.dv-map-callout.is-noimg{grid-template-columns:minmax(0,1fr)}
+.dv-map-callout[hidden]{display:none}
+@keyframes dvMapTipIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.dv-map-callout-ph{width:76px;height:64px;border-radius:10px;overflow:hidden;background:var(--fill)}
+.dv-map-callout-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.dv-map-callout-body{display:grid;gap:2px;min-width:0;padding-right:20px}
+.dv-map-callout-eyebrow{font-size:12px;line-height:16px;color:var(--brand-text);font-weight:600}
+.dv-map-callout-body strong{font-size:14px;line-height:20px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dv-map-callout-body span{font-size:12px;line-height:16px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dv-map-callout-act{
+  justify-self:start;margin-top:4px;padding:0;background:transparent;
+  font-size:12px;line-height:16px;font-weight:600;color:var(--ink);
+  text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;
+}
+.dv-map-callout-act:hover{text-decoration-color:var(--ink)}
+.dv-map-callout-x{
+  position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;
+  display:grid;place-items:center;color:var(--ink-3);background:transparent;
+}
+.dv-map-callout-x:hover{background:var(--fill);color:var(--ink)}
+.dv-map-callout-x svg{width:14px;height:14px}
+
+/* 全屏地图模态框内容（挂载于官方 DV.openLayer .layer--modal 内） */
+.dv-map-fs-wrap{width:min(1040px,calc(100vw - 32px));max-width:1040px}
+.dv-map-fs-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding-right:44px;margin-bottom:12px}
+.dv-map-fs-head h2{font-size:20px;line-height:26px;color:var(--ink)}
+.dv-map-fs-head span{font-size:13px;line-height:18px;color:var(--ink-3)}
+.dv-map-fs-grid{display:grid;grid-template-columns:288px minmax(0,1fr);gap:16px;height:min(68vh,560px);min-height:420px}
+.dv-map-fs-list{overflow-y:auto;display:grid;align-content:start;gap:4px;padding-right:4px}
+.dv-map-fs-item{
+  width:100%;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;
+  padding:10px 12px;border-radius:12px;background:transparent;text-align:left;
+  transition:background-color 140ms cubic-bezier(.22,1,.36,1);
+}
+.dv-map-fs-item:hover{background:var(--fill)}
+.dv-map-fs-item.is-on{background:var(--brand-soft)}
+.dv-map-fs-num{
+  width:24px;height:24px;border-radius:50%;background:var(--fill-2);color:var(--ink);
+  display:grid;place-items:center;font-size:12px;line-height:16px;font-weight:600;margin-top:2px;
+}
+.dv-map-fs-item.is-on .dv-map-fs-num{background:var(--brand);color:var(--ink)}
+.dv-map-fs-num svg{width:14px;height:14px}
+.dv-map-fs-copy{display:grid;gap:2px;min-width:0}
+.dv-map-fs-copy strong{font-size:14px;line-height:20px;color:var(--ink)}
+.dv-map-fs-copy span{font-size:12px;line-height:16px;color:var(--ink-3)}
+.dv-map-fs-stage{min-width:0;height:100%}
+
+@media (max-width:1023px){
+  .dv-map-fbtn{min-height:40px;padding:0 12px}
+  .dv-map-cbtn{width:40px;height:40px}
+  .dv-map-callout-x{width:40px;height:40px}
+  .dv-map-callout-act{min-height:40px;display:inline-flex;align-items:center}
+  .dv-map-fs-grid{grid-template-columns:minmax(0,1fr);height:auto}
+  .dv-map-fs-list{max-height:180px}
+  .dv-map-fs-stage{height:360px}
+}

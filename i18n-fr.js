@@ -440,7 +440,15 @@ const RULES=[
   [/^Paid package order$/,'Forfait déjà payé'],
   [/^You have a paid package covering these dates$/,'Vous avez un forfait payé couvrant ces dates'],
   [/^View order$/,'Voir la commande'],
-  [/^Budget currency$/,'Devise du budget']
+  [/^Budget currency$/,'Devise du budget'],
+  [/^Waiting for quote$/,'En attente de devis'],
+  [/^Quote received$/,'Devis reçu'],
+  [/^Accepted$/,'Accepté'],
+  [/^Usually within 1–2 business days\. Updates show here and in Inbox\.$/,'Réponse habituelle sous 1 à 2 jours ouvrés, visible ici et dans la boîte de réception.'],
+  [/^Add a note or ask a question$/,'Ajouter une précision ou poser une question'],
+  [/^Your request$/,'Votre demande'],
+  [/^Messages and payments inside DVGO are protected$/,'Vos échanges et paiements sur DVGO sont protégés'],
+  [/^Request changes$/,'Demander une modification']
 ];
 
 const keep=t=>/^(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|EUR|GBP|CNY|Q-\d+|B-\d+|DVG-[A-Z0-9-]+|GMT[+-]\d+|Stripe|Kai Lin|you@example\.com|English|简体中文|繁體中文|日本語|Français|Wuyuan|Jingdezhen|Huizhou|Shandong|Qilu Journeys|Taishan Trails|Coastal China Tours|\+?\d+)$/.test(t);

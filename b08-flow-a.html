@@ -8,30 +8,14 @@
 </head>
 <body data-page="b08-a">
 <script src="icons.js"></script><script src="nav-icons.js"></script><script src="pages-icons.js"></script><script src="shared.js"></script><script src="b02-auth.js"></script>
-<div class="app app--page app--sub">
+<div class="app app--sub app--qwork">
   <aside class="rail" data-cur="bookings"></aside><script src="nav.js"></script>
   <main class="panel" id="b08-panel">
     <p class="vh" id="say" aria-live="polite"></p>
-    <div class="b08-topbar">
-      <div class="b08-topbar-in">
-        <div class="b08-steps-nav" role="tablist" aria-label="流程阶段" id="b08-tabs"></div>
-        <div class="b08-topbar-acts">
-          <div class="seg-pill" id="b08-cur-seg" role="group" aria-label="展示币种"></div>
-          <div class="seg-pill" id="b08-lang-seg" role="group" aria-label="界面语言"></div>
-          <button type="button" class="btn btn--s btn--line" id="b08-reset">重置</button>
-        </div>
-      </div>
-    </div>
     <div class="scroll" id="b08-scroll">
-      <div class="wrap wrap--page od b08-wrap" id="b08-main"></div>
+      <div class="wrap wrap--page od b08-wrap" id="b08-main" translate="no"></div>
     </div>
   </main>
-  <nav class="tabbar" aria-label="主导航">
-    <a class="tabbar-item" href="home.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-home-line"/></svg>首页</a>
-    <a class="tabbar-item" href="trips.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-trips-line"/></svg>行程</a>
-    <a class="tabbar-item is-on" href="bookings.html" aria-current="page"><svg class="ic ic-22" aria-hidden="true"><use href="#n-book-fill"/></svg>订单</a>
-    <a class="tabbar-item" href="you.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-you-line"/></svg>我的</a>
-  </nav>
 </div>
 <div id="b08-drawer-root"></div>
 <script src="orders-data.js"></script><script src="inbox.js"></script><script src="b08-flow-a.js"></script>

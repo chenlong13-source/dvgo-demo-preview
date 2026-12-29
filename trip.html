@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2344B885%22/><circle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%231F1F1F%22/></svg>"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DVGO · 3 days in Wuyuan</title><script src="i18n.js"></script><script src="i18n-zh.js"></script><script src="i18n-zh-hant.js"></script><script src="i18n-ja.js"></script><script src="i18n-fr.js"></script>
-<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="inbox.css"><link rel="stylesheet" href="trip.css"><link rel="stylesheet" href="prd59.css"><link rel="stylesheet" href="itinerary-v33.css"><link rel="stylesheet" href="b03-chat.css"><link rel="stylesheet" href="b04-itinerary.css"></head>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="inbox.css"><link rel="stylesheet" href="trip.css"><link rel="stylesheet" href="prd59.css"><link rel="stylesheet" href="itinerary-v33.css"><link rel="stylesheet" href="b03-chat.css"><link rel="stylesheet" href="b04-itinerary.css"><link rel="stylesheet" href="dvgo-map.css"><link rel="stylesheet" href="b06-b07-carriers.css"></head>
 <body data-view="trip">
-<script src="icons.js"></script><script src="nav-icons.js"></script><script src="trip-icons.js"></script><script src="shared.js"></script><script src="b02-auth.js"></script><script src="dvgo-intent.js"></script>
+<script src="icons.js"></script><script src="nav-icons.js"></script><script src="trip-icons.js"></script><script src="detail-icons.js"></script><script src="shared.js"></script><script src="b02-auth.js"></script><script src="dvgo-intent.js"></script>
 <div class="app">
 <aside class="rail" data-cur="trip"></aside><script src="nav.js"></script>
 <header class="mtop"><div class="mtop-row"><a class="iconbtn" href="trips.html" aria-label="Back to Trips"><svg class="ic"><use href="#i-back"/></svg></a><h2 data-name>3 days in Wuyuan</h2><button class="iconbtn" id="mmore" aria-label="More" aria-haspopup="menu"><svg class="ic"><use href="#i-more"/></svg></button></div>
@@ -40,29 +40,6 @@
 </section>
 <section class="sec" id="s-days">
 <div class="sec-head"><h2>Itinerary</h2><span class="sub">3 days · Beijing Time</span><button type="button" class="btn btn--s btn--line map-toggle" id="map-toggle" aria-pressed="false"><svg class="ic ic-16" aria-hidden="true"><use href="#i-map"/></svg><span>Map view</span></button></div>
-<div class="it-header-row">
-  <button type="button" class="it-map-card" id="it-map-open" aria-label="Open route map">
-    <svg class="it-map-svg" viewBox="0 0 760 132" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="760" height="132" fill="#F2F4F3"/>
-      <path d="M0 104 C170 90, 310 116, 470 80 C595 52, 680 60, 760 36" fill="none" stroke="#E2E7E4" stroke-width="12"/>
-      <path d="M130 56 Q 280 86, 418 70 T 624 58" fill="none" stroke="#6B726E" stroke-width="1.6" stroke-dasharray="5 5"/>
-      <circle cx="130" cy="56" r="4.5" fill="#FFFFFF" stroke="#6B726E" stroke-width="1.6"/>
-      <circle cx="418" cy="70" r="11" fill="#1F1F1F"/>
-      <text x="418" y="74" text-anchor="middle" font-size="11" font-weight="600" fill="#FFFFFF" font-family="Figtree,sans-serif">1</text>
-      <circle cx="624" cy="58" r="11" fill="#44B885"/>
-      <text x="624" y="62" text-anchor="middle" font-size="11" font-weight="600" fill="#1F1F1F" font-family="Figtree,sans-serif">2</text>
-    </svg>
-    <span class="it-map-lbl it-map-lbl--dep" style="left:17%;top:22%">Departure</span>
-    <span class="it-map-lbl" style="left:55%;top:79%">Wuyuan · 2N</span>
-    <span class="it-map-lbl" style="left:82%;top:22%">Huangling</span>
-    <span class="it-map-corner" aria-hidden="true"><svg class="ic ic-16"><use href="#i-map"/></svg></span>
-  </button>
-  <div class="trav-card">
-    <div class="trav-top"><strong id="it-trav-count">1 traveller</strong><button type="button" class="btn btn--s btn--line" id="it-trav-edit">Edit</button></div>
-    <span class="trav-person"><span class="trav-av" aria-hidden="true">KL</span><span>Kai Lin</span></span>
-    <span class="trav-dates num" id="it-trav-dates">Dec 9–11, 2026 · 3 days 2 nights</span>
-  </div>
-</div>
 <div class="day-strip">
   <div class="day-strip-left">
     <div>
@@ -90,7 +67,6 @@
           <div class="day-card-body">
             <div class="day-section-head">
               <div class="daysum"><b>Day 1 · Wuyuan</b><div class="day-meta-pills num"><span class="day-meta-pill"><svg class="ic ic-16" aria-hidden="true"><use href="#i-clock"/></svg><span class="day-date-txt">Wed, Dec 9</span></span><span class="day-meta-temp">14°C</span><span class="day-stop-count"></span></div></div>
-              <button type="button" class="day-map-btn" data-openmap="1"><svg class="ic ic-16" aria-hidden="true"><use href="#i-map"/></svg><span>See on map</span></button>
             </div>
             <ol class="stops"></ol>
             <button type="button" class="addstop"><svg class="ic ic-16" aria-hidden="true"><use href="#i-plus"/></svg>Add to this day</button>
@@ -100,7 +76,6 @@
           <div class="day-card-body">
             <div class="day-section-head">
               <div class="daysum"><b>Day 2 · Huangling &amp; terraces</b><div class="day-meta-pills num"><span class="day-meta-pill"><svg class="ic ic-16" aria-hidden="true"><use href="#i-clock"/></svg><span class="day-date-txt">Thu, Dec 10</span></span><span class="day-meta-pill day-clock-txt">09:00</span><span class="day-meta-temp">15°C</span><span class="day-stop-count"></span></div></div>
-              <button type="button" class="day-map-btn" data-openmap="2"><svg class="ic ic-16" aria-hidden="true"><use href="#i-map"/></svg><span>See on map</span></button>
             </div>
             <ol class="stops" id="d2"></ol>
             <button type="button" class="addstop"><svg class="ic ic-16" aria-hidden="true"><use href="#i-plus"/></svg>Add to this day</button>
@@ -110,7 +85,6 @@
           <div class="day-card-body">
             <div class="day-section-head">
               <div class="daysum"><b>Day 3 · Tea, then home</b><div class="day-meta-pills num"><span class="day-meta-pill"><svg class="ic ic-16" aria-hidden="true"><use href="#i-clock"/></svg><span class="day-date-txt">Fri, Dec 11</span></span><span class="day-meta-pill day-clock-txt">09:30</span><span class="day-meta-temp">13°C</span><span class="day-stop-count"></span></div></div>
-              <button type="button" class="day-map-btn" data-openmap="3"><svg class="ic ic-16" aria-hidden="true"><use href="#i-map"/></svg><span>See on map</span></button>
             </div>
             <ol class="stops"></ol>
             <button type="button" class="addstop"><svg class="ic ic-16" aria-hidden="true"><use href="#i-plus"/></svg>Add to this day</button>
@@ -159,5 +133,5 @@
 <div class="bottom" id="bottom"><div class="p"><span><b class="num" id="total">US$310–390</b><span class="was num" id="was" hidden>US$310–390</span></span><p class="sub" id="bsub">Estimate for 1 traveller<span class="x"> · transport not included yet</span></p></div><div class="acts" id="acts"><button class="btn btn--l btn--brand" id="cta">Request quotes</button></div></div>
 </main></div>
 <div id="layers"></div><div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-<script src="trip.js"></script><script src="prd59.js"></script><script src="b03-chat.js"></script><script src="dvgo-live.js"></script><script src="b04-itinerary.js"></script><script src="orders-data.js"></script><script src="inbox.js"></script>
+<script src="trip.js"></script><script src="dvgo-map.js"></script><script src="prd59.js"></script><script src="b03-chat.js"></script><script src="dvgo-live.js"></script><script src="b04-itinerary.js"></script><script src="b06-b07-carriers.js"></script><script src="orders-data.js"></script><script src="inbox.js"></script>
 </body></html>

@@ -83,7 +83,7 @@
       <div class="hub-brand">
         <svg aria-hidden="true"><use href="#cat"/></svg>
         <span class="hub-badge is-live">全局唯一活原型主干 · v4.0</span>
-        <span class="hub-badge">已合入 B01 / B02 / B03 / B04 / B12</span>
+        <span class="hub-badge">已合入 B01 / B02 / B03 / B04 / B06 / B07 / B12</span>
       </div>
       <h1>DVGO 需求方前台重构 · 全局交互 Demo</h1>
       <p>全产品唯一共享 HTML 活底座（基于 15-旗舰稿 v4.0 基座增量演进）。所有已重构模块在此共享同一套全局侧栏、五语引擎、消息通知与登录态，端到端真实串通；后续 B03–B15 持续在同一目录叠加。</p>
@@ -253,7 +253,7 @@
         </div>
         <p class="mod-desc">对齐 PRD-B04 v3.0.1（合并原工作台交互与每日行程，1 篇搞定整页 trip.html）：画布定位为发给服务商定制报价的规划依据，与推荐区套餐彻底解耦；骨架大改归左栏 AI 与顶栏，右侧 100% 零模型秒改；顶栏起止日历（1–14 天）、极简旅行信息弹窗（纯 5 字段 + 1 统一备注框，预算自带 USD/CNY 选币、无行程语言下拉）、两级保护（平台已付硬锁 + 用户项默认保护）、报价变更顶栏 1 条轻提示、三大纯白抽屉（显式「让 AI 帮我调这项」）、已购整程温和只读提示、单天失败隔离占位卡与游客免登录纯净 3 段式纯白图文 A4 PDF。</p>
         <div class="state-grid">
-          <a class="st-link" href="trip.html#b04=cards"><b>1. 一卡一天（去天气与日历切换）</b><span>常规随行默认留空、连住续住轻条、全宽路线图</span></a>
+          <a class="st-link" href="trip.html#b04=cards"><b>1. 一卡一天（去天气与日历切换）</b><span>常规随行默认留空、连住续住轻条、顶部唯一地图视角入口</span></a>
           <a class="st-link" href="trip.html#b03=brief"><b>2. 极简旅行信息（纯 5 字段 + 1 备注）</b><span>预算旁带 USD/CNY 选币、底栏原地防误关、1–14 天上限</span></a>
           <a class="st-link" href="trip.html#b04=add"><b>3. 三合一纯白抽屉（显式唤起 AI）</b><span>可订体验含口译、品牌猫搜索空态与自定义节点</span></a>
           <a class="st-link" href="trip.html#b04=hotelswap"><b>4. 同城换酒店（3 履约标 / 待确认）</b><span>显式「让 AI 帮我调这项」+ 外宾/电梯/车程诚实展示</span></a>
@@ -265,6 +265,33 @@
           <a class="st-link" href="trip.html#b04=dayfail"><b>10. 单天失败隔离占位卡 + 单天重试</b><span>仅隔离失败天，单天重试走单航道不扣日 50 次额度</span></a>
           <a class="st-link" href="trip.html#b03=expired"><b>11. 过期改期 / 昨日只读 / 删单红警</b><span>北京时间自然日判定 · 过期底栏置灰「先改日期」防按旧价发单</span></a>
           <a class="st-link" href="trip.html#b04=pdf"><b>12. 游客免登录纯净 3 段式 A4 PDF</b><span>单枚「包含参考价格」开关 · 预览打印纯净 3 段式图文（#b04=pdf-preview）</span></a>
+        </div>
+      </article>
+
+      <!-- B06 & B07 -->
+      <article class="mod-box">
+        <div class="mod-head">
+          <div class="mod-title">
+            <span class="hub-badge is-live">已合入 · B06 &amp; B07 v2.5（真实地图打点 + 五载体独立直订）</span>
+            <h3>六类商品推荐、整程路线详情地图与服务商档案抽屉</h3>
+          </div>
+          <div class="mod-links">
+            <a class="btn btn--s btn--line" href="trip.html#at=s-products">预订与加购</a>
+            <a class="btn btn--s btn--line" href="trip.html#b06=route-detail">整程路线详情</a>
+            <a class="btn btn--s btn--line" href="trip.html#b07=drawer">服务商档案抽屉</a>
+          </div>
+        </div>
+        <p class="mod-desc">对齐 B06 &amp; B07 定稿设计：全站接入真实 Web Mercator 交互地图引擎（高德/ArcGIS 实时高清底图 + 离线矢量地形无缝回退、真实经纬度水滴打点、拖拽平移、缩放/归位、城市与天数筛选、点击打点展开浮影地点照片卡、一键全屏地图与左侧清单双向联动）；重构单品卡/整程卡/服务商卡 5 大载体，单品/整程/行程节点全部支持独立直订；整程详情采纳 Mindtrip × Layla 城市章节时间轴与右侧纯白贴边零卡片容器抽屉。</p>
+        <div class="state-grid">
+          <a class="st-link" href="trip.html#demo=map"><b>1. 行程页真实地理地图视图</b><span>高德高清底图 + 按天筛选 + 编号水滴打点 + 点击定位日程 + 全屏地图</span></a>
+          <a class="st-link" href="trip.html#at=s-products"><b>2. 预订与加购（整程 + 六类单品）</b><span>服务商后台字段对齐、同系列折叠、独立预订与加入行程并行、零供给缺口卡</span></a>
+          <a class="st-link" href="trip.html#b06=route-detail"><b>3. 整程路线详情 + 真实路线地图</b><span>分段参数条 + 实时交互地图与地点卡 + 城市分章时间轴 + 班期与单房差直订</span></a>
+          <a class="st-link" href="trip.html#b06=single-detail"><b>4. 单品详情纯白抽屉（酒店/活动/用车）</b><span>平铺零二次卡片盒、房型/附加服务实时试算、改全局日期人数 2 选 1 防误伤</span></a>
+          <a class="st-link" href="trip.html#b06=group"><b>5. 7 人及以上大团自动分流态</b><span>隐藏散客小品、展示按团定制参考线路与一键纳入定制询价清单</span></a>
+          <a class="st-link" href="trip.html#at=s-sups"><b>6. 当地服务商无评分信任卡（B07）</b><span>去黑盒推荐标、营业执照与自营覆盖真实抓手、可勾选 1–3 家并行比价询价</span></a>
+          <a class="st-link" href="trip.html#b07=drawer"><b>7. 服务商企业档案详情抽屉（B07）</b><span>纯白无遮罩可展开整页、公开覆盖城市/团量/资质与本城直订服务一览</span></a>
+          <a class="st-link" href="trip.html#b06=route-detail"><b>8. 全屏路线地图弹窗（点地图右上角）</b><span>复用官方 modal 壳，左栏全部站点清单与右栏实时交互地图双向定位</span></a>
+          <a class="st-link" href="trip.html#b04=cards"><b>9. 行程节点独立直订联动</b><span>每日行程中酒店/体验既可随整程询价，也可单笔独立下单不锁整程草稿</span></a>
         </div>
       </article>
 
@@ -306,8 +333,8 @@
     <div class="base-grid">
       <a class="base-card" href="trip.html">
         <strong>AI 双栏规划工作台（trip.html）</strong>
-        <p>已合入 B03 v5.0.1 &amp; B04 v3.0.1：72px 收起浮起侧栏、自由拉伸分栏、条件未齐空态自动生成、一卡一天零模型秒改、三大纯白抽屉与纯净 3 段式 A4 PDF。</p>
-        <div class="base-card-foot"><span class="hub-badge is-live">已合入 B03/B04</span><span class="hub-badge">自由分栏</span></div>
+        <p>已合入 B03 / B04 / B06 / B07：72px 收起浮起侧栏、自由分栏、真实交互地理地图、一卡一天零模型秒改、整程/单品/服务商纯白抽屉与单版 A4 PDF。</p>
+        <div class="base-card-foot"><span class="hub-badge is-live">已合入 B03/B04/B06/B07</span><span class="hub-badge">真实地图</span></div>
       </a>
       <a class="base-card" href="trip.html#stage=vague">
         <strong>极模糊单栏破冰（PRD-59）</strong>

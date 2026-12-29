@@ -457,7 +457,15 @@ const RULES=[
   [/^You have a paid package covering these dates$/,'你已預訂涵蓋此日期的整程套裝'],
   [/^Your planning canvas stays editable for custom quotes\. Paid package details are automatically attached when you request quotes\.$/,'目前規劃畫布仍可自由調整並用於客製詢價，發起詢價時系統會自動附帶已付訂單摘要供服務商核減。'],
   [/^View order$/,'查看訂單'],
-  [/^Budget currency$/,'預算幣種']
+  [/^Budget currency$/,'預算幣種'],
+  [/^Waiting for quote$/,'等待報價'],
+  [/^Quote received$/,'已報價'],
+  [/^Accepted$/,'已接受'],
+  [/^Usually within 1–2 business days\. Updates show here and in Inbox\.$/,'預計 1–2 個工作日回覆，有進展會同步通知你。'],
+  [/^Add a note or ask a question$/,'補充需求或提問'],
+  [/^Your request$/,'原始需求'],
+  [/^Messages and payments inside DVGO are protected$/,'站內溝通與付款均受 DVGO 退改保障'],
+  [/^Request changes$/,'要求調整']
 ];
 
 const KEEP=/\S+\.(?:pdf|docx|xlsx|jpg|png)|Kiln Lane Studio|\d+\s?MB|\b(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|CNY|EUR|GBP|JPY|GMT|UTC|PDF|DOCX|XLSX|JPG|PNG|Word|Excel|MB|KB|AF116|PVG|Visa|Apple|Google|Facebook|Stripe|English|简体中文|繁體中文|日本語|Français|Kai|Lin|QR|AI|Cookie|EN|ZH|JA|FR)\b|[\w.*-]+@[\w.-]+|(?:US\$|CNY )[\d,.–]+|\bB-\d+|\bQ-\d+|\bDVG-[\w-]+|GMT[+-]\d+|\+?\d+/g;

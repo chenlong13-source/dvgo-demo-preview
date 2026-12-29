@@ -76,10 +76,12 @@
 
   /* ───────── 全局演示状态 ───────── */
   function freshState() {
+    const siteLang = (window.DVLang && DVLang.lang === 'en') ? 'en' : 'zh';
+    const siteCur = (window.DVStore && DVStore.getCurrency) ? DVStore.getCurrency() : 'USD';
     return {
-      step: 1,
-      lang: 'zh',
-      cur: 'USD',
+      step: 3,
+      lang: siteLang,
+      cur: siteCur,
       scene: 'full',
       estFailed: false,
       simGuest: false,
@@ -99,6 +101,8 @@
       listSearch: '',
       activeQuoteId: 'Q-801204',
       chatMode: 'v1', // v1 | negotiating | v2 | timeout | declined
+      s3RightTab: 'quote', // quote | brief
+      s3MobTab: 'quote', // quote | chat (for <1120px)
       gateMode: 'ok', // ok | expired | overlap | changed | callback
       payPhase: 'checkout', // checkout | paying | wait | confirmed | supplier_declined
       coAgreed: false,
@@ -130,8 +134,8 @@
           },
           v2: null,
           msgs: [
-            { who: 'sys', at: '昨天 10:15', textZh: '你已向婺源山居旅行发送询价单（Q-801204）', textEn: 'Request sent to Wuyuan Hillside Travel (Q-801204)' },
-            { who: 'sup', at: '昨天 15:40', orig: '你好，行程很清晰。已按 2 人含 2 晚临水庭院、全程专车和篁岭索道做好首版报价，明细见上方报价卡。', textZh: '你好，行程很清晰。已按 2 人含 2 晚临水庭院、全程专车和篁岭索道做好首版报价，明细见上方报价卡。', textEn: 'Thanks for the clear plan. I put together our first quote for 2 guests with riverside stays, private car and Huangling cable car above.', showAlt: false }
+            { who: 'sys', at: '昨天 10:15', atEn: 'Yesterday 10:15', textZh: '已发出询价', textEn: 'Request sent' },
+            { who: 'sup', at: '昨天 15:40', atEn: 'Yesterday 15:40', orig: '你好，行程很清晰。已按 2 人含 2 晚临水庭院、全程专车和篁岭索道做好首版报价，明细见右侧报价卡。', textZh: '你好，行程很清晰。已按 2 人含 2 晚临水庭院、全程专车和篁岭索道做好首版报价，明细见右侧报价卡。', textEn: 'Thanks for the clear plan. I put together our first quote for 2 guests with riverside stays, private car and Huangling cable car on the right.', showAlt: false }
           ]
         },
         {
@@ -204,52 +208,12 @@
   }
   syncSceneDefaults();
 
-  /* ───────── 顶栏与路由同步 ───────── */
+  /* ───────── 页面语言与路由同步（100% 纯净 C 端，零内置演示栏） ───────── */
   function renderTopbar() {
-    const steps = [
-      [1, t('发起单商询价', 'Request')],
-      [2, t('我的询价单', 'Quotes list')],
-      [3, t('会话与议价', 'Chat & offer')],
-      [4, t('结账防误付', 'Safety checks')],
-      [5, t('结账与订单', 'Pay & order')]
-    ];
-    $('#b08-tabs').innerHTML = steps.map(([n, lbl]) => {
-      const on = ST.step === n, done = ST.step > n;
-      return `<button type="button" class="tab${on ? ' is-on' : ''}${done ? ' is-done' : ''}" role="tab" aria-selected="${on}" data-step="${n}"><span class="b08-step-n num">${done ? ic('check', 'ic ic-16') : n}</span><span>${esc(lbl)}</span></button>`;
-    }).join('');
-
-    $('#b08-cur-seg').innerHTML = ['USD', 'CNY'].map(c =>
-      `<button type="button" class="${ST.cur === c ? 'is-on' : ''}" aria-pressed="${ST.cur === c}" data-cur="${c}">${c}</button>`
-    ).join('');
-    $('#b08-lang-seg').innerHTML = [['zh', '中文'], ['en', 'EN']].map(([k, l]) =>
-      `<button type="button" class="${ST.lang === k ? 'is-on' : ''}" aria-pressed="${ST.lang === k}" data-lang="${k}">${l}</button>`
-    ).join('');
-    $('#b08-reset').textContent = t('重置', 'Reset');
     document.documentElement.lang = isZh() ? 'zh-CN' : 'en';
-
-    $$('#b08-tabs [data-step]').forEach(b => b.onclick = () => {
-      ST.step = +b.dataset.step;
-      ST.drawerOpen = false;
-      renderAll();
-      $('#b08-scroll').scrollTop = 0;
-    });
-    $$('#b08-cur-seg [data-cur]').forEach(b => b.onclick = () => { ST.cur = b.dataset.cur; renderAll(); });
-    $$('#b08-lang-seg [data-lang]').forEach(b => b.onclick = () => {
-      ST.lang = b.dataset.lang;
-      syncSceneDefaults();
-      renderAll();
-    });
-    $('#b08-reset').onclick = () => {
-      const keepLang = ST.lang, keepCur = ST.cur;
-      ST = freshState();
-      ST.lang = keepLang; ST.cur = keepCur;
-      syncSceneDefaults();
-      renderAll();
-      toast(t('已重置演示流程', 'Demo flow reset'));
-    };
   }
 
-  /* ───────── 阶段 1：工作台拆闸口发起单商询价 ───────── */
+  /* ───────── 阶段 1：工作台发起单商询价 ───────── */
   function renderStep1() {
     const sc = SCENES[ST.scene];
     const isGroup = sc.pax >= 7;
@@ -270,22 +234,9 @@
 
     return `
       <header class="od-head">
-        <p class="eyebrow">${t('版本 A · 阶段 1 / 5', 'Version A · Step 1 of 5')}</p>
-        <h1 tabindex="-1">${t('向服务商发起单商询价', 'Request a single-supplier quote')}</h1>
-        <p class="page-sub">${t('无需等行程排完或估算就绪，填好目的地、人数与大致时间即可发单。', 'No full itinerary or estimate required — destination, travellers and rough dates are enough.')}</p>
+        <a class="back" href="trips.html">${ic('back', 'ic ic-18')}<span>${t('行程', 'Trips')}</span></a>
+        <h1 tabindex="-1">${esc(t(sc.titleZh, sc.titleEn))}</h1>
       </header>
-
-      <div class="b08-sim-bar">
-        <span class="b08-sim-lbl">${t('切换发单场景', 'Scenario')}</span>
-        <div class="b08-sim-chips">
-          <button type="button" class="chip chip--s${ST.scene === 'full' ? ' is-on' : ''}" data-sc="full">${t('完整行程级（婺源 3 天）', 'Full itinerary (Wuyuan)')}</button>
-          <button type="button" class="chip chip--s${ST.scene === 'l1' ? ' is-on' : ''}" data-sc="l1">${t('需求级（广交会车+译）', 'Brief only (Canton Fair)')}</button>
-          <button type="button" class="chip chip--s${ST.scene === 'group' ? ' is-on' : ''}" data-sc="group">${t('大团 ≥7 人（云南 18 人）', 'Group 7+ (18 guests)')}</button>
-          <button type="button" class="chip chip--s${ST.estFailed ? ' is-on' : ''}" data-tog="estFailed">${t('模拟估算超时失败', 'Simulate estimate timeout')}</button>
-          <button type="button" class="chip chip--s${ST.simGuest ? ' is-on' : ''}" data-tog="simGuest">${t('模拟游客未登录', 'Simulate guest')}</button>
-          <button type="button" class="chip chip--s${ST.simSpam ? ' is-on' : ''}" data-tog="simSpam">${t('模拟防刷超频拦截', 'Simulate rate limit')}</button>
-        </div>
-      </div>
 
       <div class="b08-stage1-grid">
         <section class="b08-chat-col" aria-label="${t('左侧对话', 'Chat')}">
@@ -498,8 +449,8 @@
           },
           v2: null,
           msgs: [
-            { who: 'sys', at: t('刚刚', 'Just now'), textZh: `你已向${sup.name}发送询价单（${ref}）`, textEn: `Request sent to ${sup.nameEn} (${ref})` },
-            { who: 'sup', at: t('刚刚', 'Just now'), orig: '已收到你的需求，首版报价已附在上方卡片，预算或细节可随时点「要求调整」。', textZh: '已收到你的需求，首版报价已附在上方卡片，预算或细节可随时点「要求调整」。', textEn: 'Got your brief — our initial quote is above. Tap “Request changes” anytime if you want to adjust budget or details.', showAlt: false }
+            { who: 'sys', at: t('刚刚', 'Just now'), textZh: '已发出询价', textEn: 'Request sent' },
+            { who: 'sup', at: t('刚刚', 'Just now'), orig: '已收到你的需求，首版报价已附在右侧卡片，预算或细节可随时点「要求调整」。', textZh: '已收到你的需求，首版报价已附在右侧卡片，预算或细节可随时点「要求调整」。', textEn: 'Got your brief — our initial quote is on the right. Tap “Request changes” anytime if you want to adjust budget or details.', showAlt: false }
           ]
         };
         ST.quotes.unshift(newQ);
@@ -551,7 +502,6 @@
 
     return `
       <header class="od-head">
-        <p class="eyebrow">${t('版本 A · 阶段 2 / 5 · 我的订单', 'Version A · Step 2 of 5 · Bookings')}</p>
         <h1 tabindex="-1">${t('我的订单', 'Bookings')}</h1>
       </header>
       <div class="b08-book-bar">
@@ -563,13 +513,10 @@
         ${ST.listTab === 'quotes' ? `<input class="input b08-search" id="b08-qsearch" value="${esc(ST.listSearch)}" placeholder="${t('搜索目的地、单号或服务商', 'Search trip, ref or supplier')}">` : ''}
       </div>
       ${ST.listTab === 'quotes' ? `
-        <div class="b08-sim-bar">
-          <span class="b08-sim-lbl">${t('状态筛选', 'Filter')}</span>
-          <div class="b08-sim-chips">
-            ${[['all', t('全部', 'All')], ['quoted', t('已报价', 'Quoted')], ['timeout', t('已超时（可改发）', 'Timed out')], ['closed', t('已关闭', 'Closed')]].map(([k, l]) =>
-              `<button type="button" class="chip chip--s${ST.listFilter === k ? ' is-on' : ''}" data-lf="${k}">${l}</button>`
-            ).join('')}
-          </div>
+        <div class="b08-filter-chips">
+          ${[['all', t('全部', 'All')], ['quoted', t('已报价', 'Quoted')], ['timeout', t('待改发', 'Timed out')], ['closed', t('已关闭', 'Closed')]].map(([k, l]) =>
+            `<button type="button" class="chip chip--s${ST.listFilter === k ? ' is-on' : ''}" data-lf="${k}">${l}</button>`
+          ).join('')}
         </div>
         <div class="b08-qlist">
           ${list.length ? list.map(q => {
@@ -598,15 +545,16 @@
     `;
   }
 
-  /* ───────── 阶段 3：单商双语会话工作区 + 报价卡 v1/v2 轻议价 ───────── */
+  /* ───────── 阶段 3：左右双栏会话议价工作台（左对话 + 右报价/需求内容） ───────── */
   function renderStep3() {
     const q = curQuote();
     const sup = supById(q.supId);
     const isTimeout = ST.chatMode === 'timeout' || (!q.v1 && q.status === 'timeout');
     const isDeclined = ST.chatMode === 'declined';
     const hasV2 = ST.chatMode === 'v2' && !!q.v2;
-    const activeOffer = hasV2 ? q.v2 : q.v1;
+    const activeOffer = (!isTimeout && !isDeclined) ? (hasV2 ? q.v2 : q.v1) : null;
     const isExpired = ST.gateMode === 'expired';
+    const sc = SCENES[ST.scene];
 
     let offerHtml = '';
     if (isTimeout) {
@@ -630,7 +578,7 @@
         <article class="b08-timeout-card">
           ${DV.ui.tag({ text: t('已暂不考虑', 'Marked not interested'), cls: 'dv-tag b08-tag--muted' })}
           <h3>${t('你已暂停采纳该服务商报价', 'You passed on this quote')}</h3>
-          <p class="sub">${t('历史沟通记录保持只读可查，如需恢复可直接重开报价或改发其他服务商。', 'Your messages stay readable here. Reopen anytime or pick another supplier.')}</p>
+          <p class="sub">${t('左侧沟通记录保持只读可查，如需恢复可直接重开报价或改发其他服务商。', 'Your chat on the left stays readable. Reopen anytime or pick another supplier.')}</p>
           <div class="b08-timeout-acts">
             <button type="button" class="btn btn--m btn--brand-soft" id="b08-reopen-q">${t('恢复查看报价', 'Reopen quote')}</button>
             <button type="button" class="btn btn--m btn--line" id="b08-switch-sup">${t('改发其他服务商', 'Switch supplier')}</button>
@@ -640,7 +588,7 @@
       const each = Math.round(activeOffer.total / Math.max(1, q.pax));
       const diffAmt = hasV2 && q.v1 ? activeOffer.total - q.v1.total : 0;
       offerHtml = `
-        <article class="qq" id="quote">
+        <article class="qq b08-s3-qcard" id="quote">
           <div class="qq-top">
             <div>
               <p class="eyebrow">${DV.ui.tag({ text: hasV2 ? t('新版报价 v2 · 当前有效', 'Updated quote v2 · Active') : t('首版报价 v1 · 有效', 'Quote v1 · Active'), cls: 'dv-tag' })}</p>
@@ -649,7 +597,7 @@
             </div>
             <div class="qq-price">
               <b>${fmtMoney(activeOffer.total, 'hero')}</b>
-              <span class="sub num">${t(`约人均 ${ST.cur === 'CNY' ? 'CNY ' + Math.round(each * RATE) : 'US$' + each} · 实付按原币种 USD 结算`, `About ${ST.cur === 'CNY' ? 'CNY ' + Math.round(each * RATE) : 'US$' + each} each · Charged in USD`)}</span>
+              <span class="sub num">${t(`约人均 ${ST.cur === 'CNY' ? 'CNY ' + Math.round(each * RATE) : 'US$' + each} · 原币种 USD 结算`, `About ${ST.cur === 'CNY' ? 'CNY ' + Math.round(each * RATE) : 'US$' + each} each · Charged in USD`)}</span>
             </div>
           </div>
 
@@ -674,13 +622,6 @@
           </div>
 
           <button type="button" class="qq-file" id="b08-pdf-btn">${ic('clip', 'ic ic-18')}<span>${esc(activeOffer.file.split(' · ')[0])}</span><span class="sub">${esc(activeOffer.file.split(' · ')[1] || '')}</span></button>
-
-          <div class="qq-acts">
-            <button type="button" class="btn btn--m btn--brand" id="b08-accept-btn"${isExpired ? ' disabled' : ''}>${t('接受并去结账', 'Accept & checkout')}</button>
-            <button type="button" class="btn btn--m btn--brand-soft" id="b08-adjust-btn">${t('要求调整', 'Request changes')}</button>
-            <button type="button" class="btn btn--m btn--line" id="b08-pass-btn">${t('暂不考虑', 'Pass')}</button>
-          </div>
-          <p class="sub qq-note">${t('接受前不产生任何扣款；提交调整后，服务商将发来新版报价并自动作废旧价。', 'Nothing is charged until checkout. New quotes replace older versions automatically.')}</p>
         </article>
         ${hasV2 && q.v1 ? `
           <div class="b08-old-quote">
@@ -693,56 +634,102 @@
       `;
     }
 
-    return `
-      <header class="od-head">
-        <p class="eyebrow num">${t('版本 A · 阶段 3 / 5', 'Version A · Step 3 of 5')} · ${esc(q.id)}</p>
-        <h1 tabindex="-1">${esc(t(q.tripZh, q.tripEn))}</h1>
-        <p class="page-sub">${esc(t(sup.name, sup.nameEn))} · ${esc(t(q.datesZh, q.datesEn))} · ${isZh() ? `${q.pax} 人` : `${q.pax} guests`}</p>
-      </header>
+    const briefHtml = `
+      <section class="b08-co-card">
+        <h2>${t('你发出的原始需求', 'Your original request')}</h2>
+        <div class="fields">
+          <div class="field"><span class="field-name">${t('行程标题', 'Trip')}</span><span class="field-val">${esc(t(q.tripZh, q.tripEn))}</span></div>
+          <div class="field"><span class="field-name">${t('出发日期', 'Dates')}</span><span class="field-val">${esc(t(q.datesZh, q.datesEn))}</span></div>
+          <div class="field"><span class="field-name">${t('同行人数', 'Travellers')}</span><span class="field-val num">${isZh() ? `${q.pax} 人` : `${q.pax} guests`}</span></div>
+          <div class="field"><span class="field-name">${t('服务商', 'Supplier')}</span><span class="field-val">${esc(t(sup.name, sup.nameEn))} · ${esc(t(sup.base, sup.baseEn))}</span></div>
+          <div class="field"><span class="field-name">${t('包含需求项', 'Requested items')}</span><span class="field-val">${(isZh() ? sc.partsZh : sc.partsEn).map(p => esc(p.label)).join(' · ')}</span></div>
+        </div>
+      </section>
+    `;
 
-      <div class="b08-sim-bar">
-        <span class="b08-sim-lbl">${t('演练会话态', 'Flow state')}</span>
-        <div class="b08-sim-chips">
-          <button type="button" class="chip chip--s${ST.chatMode === 'v1' ? ' is-on' : ''}" data-cmode="v1">${t('首版报价 v1', 'Quote v1')}</button>
-          <button type="button" class="chip chip--s${ST.chatMode === 'v2' ? ' is-on' : ''}" data-cmode="v2">${t('议价后新版 v2（覆盖 v1）', 'Negotiated v2 (supersedes v1)')}</button>
-          <button type="button" class="chip chip--s${ST.chatMode === 'timeout' ? ' is-on' : ''}" data-cmode="timeout">${t('48 工作小时超时改发', '48h timeout fallback')}</button>
-          <button type="button" class="chip chip--s${ST.chatMode === 'declined' ? ' is-on' : ''}" data-cmode="declined">${t('暂不考虑', 'Passed')}</button>
+    const msgsToShow = isTimeout ? [
+      { who: 'sys', at: '3 天前 10:15', atEn: '3 days ago', textZh: '已发出询价', textEn: 'Request sent' },
+      { who: 'sys', at: '刚刚', atEn: 'Just now', textZh: '满 48 工作小时未报价 · 已解锁改发', textEn: 'No quote after 48 business hours · Ready to switch' }
+    ] : q.msgs.filter(m => hasV2 || !m.v2Only);
+    const fmtAt = m => isZh() ? (m.at || '') : (m.atEn || (m.at === '刚刚' ? 'Just now' : m.at || ''));
+
+    return `
+      <div class="b08-s3-shell">
+        <header class="b08-s3-bar">
+          <div class="b08-s3-bar-l">
+            <a class="iconbtn" href="#step=2" data-back-list aria-label="${t('返回订单', 'Back to Bookings')}">${ic('back', 'ic ic-18')}</a>
+            <div class="b08-s3-bar-id">
+              <h1 tabindex="-1">${esc(t(sup.name, sup.nameEn))}</h1>
+              <p class="sub num">${esc(t(q.tripZh, q.tripEn))} · ${esc(t(sup.tz, sup.tzEn))} · ${t('1–2 工作日回复', 'Replies in 1–2 business days')}</p>
+            </div>
+          </div>
+        </header>
+
+        <div class="b08-s3-mobbar">
+          <div class="seg-pill" role="tablist" aria-label="${t('切换视图', 'Switch pane')}">
+            <button type="button" class="${ST.s3MobTab === 'quote' ? 'is-on' : ''}" role="tab" aria-selected="${ST.s3MobTab === 'quote'}" data-mobtab="quote">${t('报价方案', 'Quote')}</button>
+            <button type="button" class="${ST.s3MobTab === 'chat' ? 'is-on' : ''}" role="tab" aria-selected="${ST.s3MobTab === 'chat'}" data-mobtab="chat">${t('双语对话', 'Chat')}</button>
+          </div>
+        </div>
+
+        <div class="b08-s3-split" data-mob="${ST.s3MobTab}">
+          <section class="b08-s3-chat" aria-label="${t('双语沟通记录', 'Messages')}">
+            <div class="b08-s3-tscroll">
+              <ol class="thread" id="b08-thread">
+                ${msgsToShow.map((m, i) => {
+                  const atTxt = fmtAt(m);
+                  if (m.who === 'sys') return `<li class="m-sys"><span class="num">${esc(atTxt)} · ${esc(t(m.textZh, m.textEn))}</span></li>`;
+                  if (m.adj) {
+                    return `<li class="m m--me"><div><div class="b08-adj-card"><strong>${t('已发送调整请求', 'Change request sent')}</strong><span>${esc(m.adj.reasons.join(' · '))}</span>${m.adj.target ? `<small>${t('期望目标价：', 'Target budget: ')}${esc(m.adj.target)}</small>` : ''}${m.adj.note ? `<small>${esc(m.adj.note)}</small>` : ''}</div><span class="m-t num">${esc(atTxt)}</span></div></li>`;
+                  }
+                  const showTransToggle = !isZh() && m.who === 'sup' && !!m.orig;
+                  const body = m.who === 'sup' ? (showTransToggle && m.showAlt ? m.orig : t(m.textZh, m.textEn)) : (m.textZh || m.textEn);
+                  const metaLine = showTransToggle
+                    ? `<span class="m-meta num">${esc(atTxt)} · ${m.showAlt ? 'Original' : 'Translated'} · <button type="button" class="u" data-morig="${i}">${m.showAlt ? 'Show English' : 'Show original'}</button></span>`
+                    : `<span class="m-t num">${esc(atTxt)}</span>`;
+                  return `<li class="m m--${m.who}">${m.who === 'sup' ? `<span class="sup-av sup-av--s">${esc(t(sup.av, sup.avEn))}</span>` : ''}<div><p class="m-b${(showTransToggle && m.showAlt) ? ' is-orig' : ''}"${(showTransToggle && m.showAlt) ? ' translate="no" lang="zh-CN"' : ''}>${esc(body)}</p>${metaLine}</div></li>`;
+                }).join('')}
+              </ol>
+            </div>
+            <div class="b08-s3-comp">
+              <form class="composer qcomp" id="b08-msg-form">
+                <label class="vh" for="b08-msg-in">${t('发送消息', 'Send message')}</label>
+                <textarea id="b08-msg-in" rows="1" maxlength="1000" placeholder="${t('补充需求或提问…', 'Ask a question or suggest a change')}"></textarea>
+                <button type="submit" class="send" aria-label="${t('发送', 'Send')}">${ic('up', 'ic')}</button>
+              </form>
+              <p class="b08-s3-safe">${t('站内沟通与付款均受 DVGO 退改保障', 'Messages and payments inside DVGO are protected')}</p>
+            </div>
+          </section>
+
+          <section class="b08-s3-content" aria-label="${t('报价与需求内容', 'Quote and brief')}">
+            <div class="b08-s3-rtabs">
+              <div class="b08-s3-rtab-list" role="tablist" aria-label="${t('方案内容切换', 'Quote content tabs')}">
+                <button type="button" class="tab${ST.s3RightTab === 'quote' ? ' is-on' : ''}" role="tab" aria-selected="${ST.s3RightTab === 'quote'}" data-rtab="quote">${t('报价方案', 'Quote')}</button>
+                <button type="button" class="tab${ST.s3RightTab === 'brief' ? ' is-on' : ''}" role="tab" aria-selected="${ST.s3RightTab === 'brief'}" data-rtab="brief">${t('原始需求', 'Your request')}</button>
+              </div>
+              <span class="sub num">${esc(q.id)}</span>
+            </div>
+            <div class="b08-s3-rscroll">
+              <div class="b08-s3-rinner">
+                ${ST.s3RightTab === 'brief' ? briefHtml : offerHtml}
+              </div>
+            </div>
+            ${activeOffer && ST.s3RightTab === 'quote' ? `
+              <footer class="b08-s3-rdock">
+                <div class="b08-s3-rdock-p">
+                  <b>${fmtMoney(activeOffer.total, 'bar')}</b>
+                  <span class="sub">${t('接受前不扣款 · 改价自动作废旧版', 'No charge until checkout')}</span>
+                </div>
+                <div class="b08-s3-rdock-acts">
+                  <button type="button" class="btn btn--m btn--line" id="b08-pass-btn">${t('暂不考虑', 'Pass')}</button>
+                  <button type="button" class="btn btn--m btn--brand-soft" id="b08-adjust-btn">${t('要求调整', 'Request changes')}</button>
+                  <button type="button" class="btn btn--m btn--brand" id="b08-accept-btn"${isExpired ? ' disabled' : ''}>${t('接受并去结账', 'Accept & checkout')}</button>
+                </div>
+              </footer>
+            ` : ''}
+          </section>
         </div>
       </div>
-
-      <div class="b08-ctx-strip">
-        <span class="b08-ctx-item">${ic('pin', 'ic ic-16')}<span>${esc(t(sup.tz, sup.tzEn))}</span></span>
-        <span class="b08-ctx-item">${ic('clock', 'ic ic-16')}<span>${t('工作日 09:00–18:00 响应较快 · 预计 1–2 个工作日回复', 'Fastest 09:00–18:00 Beijing Time · 1–2 business days')}</span></span>
-      </div>
-      <div class="b08-safe-strip">
-        ${ic('shield', 'ic ic-18')}
-        <span>${t('为保障你的资金与退改权益，请全程在 DVGO 站内沟通并完成付款，勿向私人账户转账。', 'For payment and refund protection, keep all messages and payments inside DVGO.')}</span>
-      </div>
-
-      <section class="od-sec">${offerHtml}</section>
-
-      <section class="od-sec">
-        <h3 class="qs-msgs" style="margin-top:0">${t('双语沟通记录', 'Messages')}</h3>
-        <ol class="thread" id="b08-thread">
-          ${(isTimeout ? [
-            { who: 'sys', at: t('3 天前 10:15', '3 days ago'), textZh: `你已向${sup.name}发送询价单（${q.id}）`, textEn: `Request sent to ${sup.nameEn} (${q.id})` },
-            { who: 'sys', at: t('刚刚', 'Just now'), textZh: '满 48 个工作小时未收到首份报价，已解锁改发其他服务商', textEn: 'No quote after 48 business hours. You can switch suppliers now.' }
-          ] : q.msgs.filter(m => hasV2 || !m.v2Only)).map((m, i) => {
-            if (m.who === 'sys') return `<li class="m-sys"><span>${esc(t(m.textZh, m.textEn))} · ${esc(m.at)}</span></li>`;
-            if (m.adj) {
-              return `<li class="m m--me"><div><div class="b08-adj-card"><strong>${t('已发送调整请求', 'Change request sent')}</strong><span>${esc(m.adj.reasons.join(' · '))}</span>${m.adj.target ? `<small>${t('期望目标价：', 'Target budget: ')}${esc(m.adj.target)}</small>` : ''}${m.adj.note ? `<small>${esc(m.adj.note)}</small>` : ''}</div><span class="m-t num">${esc(m.at)}</span></div></li>`;
-            }
-            const body = m.who === 'sup' ? (m.showAlt ? (isZh() ? m.textEn : m.orig) : t(m.textZh, m.textEn)) : esc(m.textZh || m.textEn);
-            const hasOrig = m.who === 'sup' && !!m.orig;
-            return `<li class="m m--${m.who}">${m.who === 'sup' ? `<span class="sup-av sup-av--s">${esc(t(sup.av, sup.avEn))}</span>` : ''}<div><p class="m-b${(!isZh() && m.showAlt) ? ' is-orig' : ''}"${(!isZh() && m.showAlt) ? ' translate="no" lang="zh-CN"' : ''}>${esc(body)}</p>${hasOrig ? `<span class="m-trans">${m.showAlt ? t('英文译文 · ', 'Original Chinese · ') : t('中文原文 · ', 'Translated from Chinese · ')}<button type="button" class="u" data-morig="${i}">${m.showAlt ? t('看中文原文', 'Show translation') : t('看英文译文', 'Show original')}</button></span>` : ''}<span class="m-t num">${esc(m.at)}</span></div></li>`;
-          }).join('')}
-        </ol>
-        <form class="composer qcomp" id="b08-msg-form">
-          <label class="vh" for="b08-msg-in">${t('发送消息', 'Send message')}</label>
-          <textarea id="b08-msg-in" rows="1" maxlength="1000" placeholder="${t('补充需求或提问（如“能把酒店换轻一点，预算降到 US$400 吗？”）', 'Ask a question or suggest a budget tweak (e.g. around US$400)')}"></textarea>
-          <button type="submit" class="send" aria-label="${t('发送', 'Send')}">${ic('up', 'ic')}</button>
-        </form>
-      </section>
     `;
   }
 
@@ -757,9 +744,9 @@
 
     return `
       <header class="od-head">
-        <p class="eyebrow">${t('版本 A · 阶段 4 / 5 · 结账前核验', 'Version A · Step 4 of 5 · Pre-checkout checks')}</p>
-        <h1 tabindex="-1">${t('结账前 4 项安全核验', 'Four checks before checkout')}</h1>
-        <p class="page-sub">${t('规划阶段保持轻快，所有核价与防重订检查统一在结账前完成。', 'Keep planning light — all price and conflict checks run right before checkout.')}</p>
+        <a class="back" href="#step=3" data-goto="3">${ic('back', 'ic ic-18')}<span>${t('返回报价', 'Back to quote')}</span></a>
+        <h1 tabindex="-1">${t('结账前安全核验', 'Pre-checkout checks')}</h1>
+        <p class="page-sub">${t('点击任一项查看对应场景下的拦截提醒。', 'Select any item to preview its checkout alert.')}</p>
       </header>
       <div class="b08-gate-grid">
         ${gates.map(g => `
@@ -789,7 +776,7 @@
     if (ST.payPhase === 'checkout') {
       return `
         <header class="od-head">
-          <p class="eyebrow">${t('版本 A · 阶段 5 / 5', 'Version A · Step 5 of 5')} · ${t('询价方案确认订单', 'Custom quote checkout')}</p>
+          <a class="back" href="#step=3" data-goto="3">${ic('back', 'ic ic-18')}<span>${t('返回报价', 'Back to quote')}</span></a>
           <h1 tabindex="-1">${t('确认订单', 'Confirm order')}</h1>
           <p class="page-sub">${t('核对报价方案与退改政策，提交后前往 Stripe 并在 30 分钟内完成全款支付。', 'Review quote terms and cancellation policy, then pay in full via Stripe within 30 minutes.')}</p>
         </header>
@@ -844,18 +831,10 @@
 
     return `
       <header class="od-head">
+        <a class="back" href="#step=2" data-goto="2">${ic('back', 'ic ic-18')}<span>${t('订单', 'Bookings')}</span></a>
         <p class="eyebrow num">${t('询价方案订单', 'Custom quote order')} · B-209412</p>
         <h1 tabindex="-1">${esc(t(offer.nameZh, offer.nameEn))}</h1>
       </header>
-      <div class="b08-sim-bar">
-        <span class="b08-sim-lbl">${t('模拟履约推进', 'Simulate order state')}</span>
-        <div class="b08-sim-chips">
-          <button type="button" class="chip chip--s${ST.payPhase === 'wait' ? ' is-on' : ''}" data-pphase="wait">${t('待服务商接单', 'Awaiting supplier')}</button>
-          <button type="button" class="chip chip--s${ST.payPhase === 'confirmed' ? ' is-on' : ''}" data-pphase="confirmed">${t('服务商接单确认', 'Supplier confirmed')}</button>
-          <button type="button" class="chip chip--s${ST.payPhase === 'supplier_declined' ? ' is-on' : ''}" data-pphase="supplier_declined">${t('拒单全额待退款', 'Declined & refund')}</button>
-          <button type="button" class="chip chip--s" data-pphase="checkout">${t('回到确认订单页', 'Back to checkout')}</button>
-        </div>
-      </div>
       <section class="od-status">
         <div class="od-st">
           <span class="od-st-ic is-${stMeta.cls}">${stMeta.icn}</span>
@@ -930,15 +909,15 @@
       ...q.v1,
       ver: 'v2',
       total: Math.max(100, q.v1.total - 65),
-      nameZh: q.v1.nameZh.replace('含 2 晚精品庭院', '换精品庭院大床房 · v2'),
-      nameEn: `${q.v1.nameEn} (v2 adjusted)`,
+      nameZh: q.v1.nameZh.replace('含 2 晚精品庭院', '精品庭院大床房'),
+      nameEn: q.v1.nameEn,
       expZh: '剩余 72 小时（新有效期 · 北京时间 3 天后 14:10）',
       expEn: '72h left (fresh expiry · in 3 days, 14:10 Beijing Time)',
       file: q.v1.file.replace('v1', 'v2')
     };
     q.msgs.push(
-      { who: 'sys', at: t('刚刚', 'Just now'), v2Only: true, textZh: `服务商发来新版报价 v2（自动作废 v1 旧价）`, textEn: 'Supplier sent quote v2 (v1 superseded)' },
-      { who: 'sup', at: t('刚刚', 'Just now'), v2Only: true, orig: '按你的预算已为你保留同样专车与向导，将两晚调整为精品庭院大床房，总价立减 65 美元，新版报价卡 v2 已发出。', textZh: '按你的预算已为你保留同样专车与向导，将两晚调整为精品庭院大床房，总价立减 65 美元，新版报价卡 v2 已发出。', textEn: 'Kept the same private car and guide while adjusting the room tier — saves US$65 in total. Updated quote v2 is above.', showAlt: false }
+      { who: 'sys', at: '刚刚', atEn: 'Just now', v2Only: true, textZh: '已更新报价 v2', textEn: 'Updated to quote v2' },
+      { who: 'sup', at: '刚刚', atEn: 'Just now', v2Only: true, orig: '按你的预算已为你保留同样专车与向导，将两晚调整为精品庭院大床房，总价立减 US$65，新版报价卡 v2 已更新在右侧。', textZh: '按你的预算已为你保留同样专车与向导，将两晚调整为精品庭院大床房，总价立减 US$65，新版报价卡 v2 已更新在右侧。', textEn: 'Kept the same private car and guide while adjusting the room tier — saves US$65 in total. Updated quote v2 is on the right.', showAlt: false }
     );
   }
 
@@ -1022,7 +1001,10 @@
     renderTopbar();
     syncRailLang();
     const panel = $('#b08-panel');
-    if (panel) panel.classList.toggle('b08-panel-drawer', ST.drawerOpen && !ST.drawerExpanded);
+    if (panel) {
+      panel.classList.toggle('b08-panel-drawer', ST.drawerOpen && !ST.drawerExpanded);
+      panel.classList.toggle('is-split', ST.step === 3);
+    }
     const main = $('#b08-main');
     if (ST.step === 1) main.innerHTML = renderStep1();
     else if (ST.step === 2) main.innerHTML = renderStep2();
@@ -1041,7 +1023,8 @@
     const openDr = $('#b08-open-drawer', main);
     if (openDr) openDr.onclick = () => { ST.drawerOpen = true; renderAll(); };
     $$('[data-open-sent]', main).forEach(b => b.onclick = () => { ST.activeQuoteId = b.dataset.openSent; ST.chatMode = 'v1'; ST.step = 3; renderAll(); });
-    $$('[data-goto]', main).forEach(b => b.onclick = () => { ST.step = +b.dataset.goto; renderAll(); });
+    $$('[data-back-list]', main).forEach(b => b.onclick = e => { e.preventDefault(); ST.step = 2; renderAll(); });
+    $$('[data-goto]', main).forEach(b => b.onclick = e => { e.preventDefault(); ST.step = +b.dataset.goto; renderAll(); });
 
     // Step 2
     $$('[data-ltab]', main).forEach(b => b.onclick = () => { ST.listTab = b.dataset.ltab; renderAll(); });
@@ -1064,9 +1047,12 @@
       const q = curQuote();
       if (m === 'v2') ensureV2(q);
       ST.chatMode = m;
+      ST.s3RightTab = 'quote';
       ST.gateMode = 'ok';
       renderAll();
     });
+    $$('[data-rtab]', main).forEach(b => b.onclick = () => { ST.s3RightTab = b.dataset.rtab; renderAll(); });
+    $$('[data-mobtab]', main).forEach(b => b.onclick = () => { ST.s3MobTab = b.dataset.mobtab; renderAll(); });
     const adjBtn = $('#b08-adjust-btn', main);
     if (adjBtn) adjBtn.onclick = openAdjustModal;
     const passBtn = $('#b08-pass-btn', main);
@@ -1117,9 +1103,9 @@
       setTimeout(() => {
         q.msgs.push({
           who: 'sup', at: t('刚刚', 'Just now'),
-          orig: '收到你的留言，如需调整预算或房型可直接点上方「要求调整」，我会发一份新版报价卡给你确认。',
-          textZh: '收到你的留言，如需调整预算或房型可直接点上方「要求调整」，我会发一份新版报价卡给你确认。',
-          textEn: 'Got it — if you’d like to adjust the price or room tier, tap “Request changes” above and I’ll send a fresh quote card.',
+          orig: '收到你的留言，如需调整预算或房型可直接点右侧「要求调整」，我会发一份新版报价卡给你确认。',
+          textZh: '收到你的留言，如需调整预算或房型可直接点右侧「要求调整」，我会发一份新版报价卡给你确认。',
+          textEn: 'Got it — if you’d like to adjust the price or room tier, tap “Request changes” on the right and I’ll send a fresh quote card.',
           showAlt: false
         });
         if (ST.step === 3) renderAll();
@@ -1163,20 +1149,28 @@
   function applyHash() {
     const hash = new URLSearchParams((location.hash || '').replace(/^#/, ''));
     const stParam = parseInt(hash.get('step'), 10);
-    if (stParam >= 1 && stParam <= 5) ST.step = stParam;
+    ST.step = (stParam >= 1 && stParam <= 5) ? stParam : 3;
+    ST.scene = SCENES[hash.get('scene')] ? hash.get('scene') : 'full';
+    ST.estFailed = hash.get('est') === 'fail';
+    ST.simGuest = hash.get('guest') === '1';
+    ST.simSpam = hash.get('spam') === '1';
     ST.drawerOpen = hash.get('drawer') === '1';
     if (hash.get('qid') && ST.quotes.some(q => q.id === hash.get('qid'))) ST.activeQuoteId = hash.get('qid');
     const cm = hash.get('cmode');
     ST.chatMode = cm || (curQuote().status === 'timeout' ? 'timeout' : 'v1');
     if (ST.chatMode === 'v2') ensureV2(curQuote());
+    ST.s3RightTab = 'quote';
     ST.payPhase = hash.get('pphase') || 'checkout';
-    if (hash.get('lang') === 'en') { ST.lang = 'en'; syncSceneDefaults(); }
-    else if (hash.get('lang') === 'zh') { ST.lang = 'zh'; syncSceneDefaults(); }
+    if (hash.get('lang') === 'en') ST.lang = 'en';
+    else if (hash.get('lang') === 'zh') ST.lang = 'zh';
+    else ST.lang = (window.DVLang && DVLang.lang === 'en') ? 'en' : 'zh';
+    ST.cur = (window.DVStore && DVStore.getCurrency) ? DVStore.getCurrency() : 'USD';
+    syncSceneDefaults();
     renderAll();
   }
 
   window.addEventListener('hashchange', applyHash);
-  document.addEventListener('DOMContentLoaded', syncRailLang);
+  document.addEventListener('DOMContentLoaded', () => { syncRailLang(); setTimeout(syncRailLang, 50); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && ST.drawerOpen && !$('.layer')) { ST.drawerOpen = false; renderAll(); }
   });

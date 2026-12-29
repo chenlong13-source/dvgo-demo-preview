@@ -995,7 +995,7 @@ function mountGlobalFlowMenu(){
     if(curFile==='inbox.html'||HASH_P.get('inbox')||HASH_P.get('live'))return 'b12';
     if(curFile==='trip.html'&&HASH_P.get('b04'))return 'b04';
     if(curFile==='trip.html')return 'b03';
-    if(['detail.html','checkout.html','bookings.html','order.html','quote.html','trips.html'].includes(curFile))return 'trade';
+    if(['detail.html','checkout.html','bookings.html','order.html','quote.html','trips.html','b08-flow-a.html'].includes(curFile))return 'trade';
     return 'all';
   })();
 
@@ -1236,8 +1236,17 @@ function mountGlobalFlowMenu(){
       {lbl:'订单、询价与行程列表',items:[
         ['bookings.html','我的订单与询价列表'],['bookings.html#demo=topay','待支付倒计时条'],
         ['order.html#id=B-204518','已确认订单 + 电子凭证 PDF'],['order.html#id=B-204517','待服务商确认订单'],
-        ['order.html#id=B-198334','已取消退款单'],['quote.html#id=Q-530914','报价对比 + 服务商实时聊'],
-        ['trips.html','全部行程列表'],['trips.html#demo=empty','行程列表空态']
+        ['order.html#id=B-198334','已取消退款单'],['quote.html#id=Q-530914','双栏报价工作台（已报价）'],
+        ['quote.html#id=Q-616382','双栏报价工作台（待报价）'],['trips.html','全部行程列表'],['trips.html#demo=empty','行程列表空态']
+      ]},
+      {lbl:'版本 A · 单商询价与轻议价流程',items:[
+        ['b08-flow-a.html#step=1','1. 发起单商询价（完整行程）'],['b08-flow-a.html#step=1&scene=l1&drawer=1','1b. 广交会需求级直发抽屉'],
+        ['b08-flow-a.html#step=1&scene=group','1c. 18 人大团定制询价'],['b08-flow-a.html#step=1&guest=1&drawer=1','1d. 游客原地登录拦截'],
+        ['b08-flow-a.html#step=2','2. 我的订单 · 询价单分页签'],['b08-flow-a.html#step=3','3a. 双栏会话与首版报价 v1'],
+        ['b08-flow-a.html#step=3&cmode=v2','3b. 议价后新版报价 v2'],['b08-flow-a.html#step=3&cmode=timeout','3c. 48 工作小时超时改发'],
+        ['b08-flow-a.html#step=3&cmode=declined','3d. 暂不考虑只读态'],['b08-flow-a.html#step=4','4. 结账前 4 项安全核验'],
+        ['b08-flow-a.html#step=5','5a. 确认订单与全款结账'],['b08-flow-a.html#step=5&pphase=confirmed','5b. 服务商接单确认与凭证'],
+        ['b08-flow-a.html#step=5&pphase=supplier_declined','5c. 拒单全额待退款']
       ]}
     ]:[
       {lbl:'Detail & Unified Checkout',items:[
@@ -1249,8 +1258,17 @@ function mountGlobalFlowMenu(){
       {lbl:'Orders, Quotes & Trips',items:[
         ['bookings.html','Bookings & Quotes'],['bookings.html#demo=topay','Payment due banner'],
         ['order.html#id=B-204518','Confirmed order + QR PDF'],['order.html#id=B-204517','Awaiting confirm order'],
-        ['order.html#id=B-198334','Cancelled / refunded'],['quote.html#id=Q-530914','Quote compare & chat'],
-        ['trips.html','All Trips list'],['trips.html#demo=empty','Empty trips']
+        ['order.html#id=B-198334','Cancelled / refunded'],['quote.html#id=Q-530914','Split quote workspace (quoted)'],
+        ['quote.html#id=Q-616382','Split quote workspace (waiting)'],['trips.html','All Trips list'],['trips.html#demo=empty','Empty trips']
+      ]},
+      {lbl:'Version A · Single-Supplier Quote Flow',items:[
+        ['b08-flow-a.html#step=1','1. Request quote (full trip)'],['b08-flow-a.html#step=1&scene=l1&drawer=1','1b. Brief-only drawer (Canton Fair)'],
+        ['b08-flow-a.html#step=1&scene=group','1c. 18-guest group quote'],['b08-flow-a.html#step=1&guest=1&drawer=1','1d. Guest in-place sign-in'],
+        ['b08-flow-a.html#step=2','2. Bookings · Quotes tab'],['b08-flow-a.html#step=3','3a. Split chat & quote v1'],
+        ['b08-flow-a.html#step=3&cmode=v2','3b. Negotiated quote v2'],['b08-flow-a.html#step=3&cmode=timeout','3c. 48h timeout switch'],
+        ['b08-flow-a.html#step=3&cmode=declined','3d. Passed read-only state'],['b08-flow-a.html#step=4','4. 4 pre-checkout safety checks'],
+        ['b08-flow-a.html#step=5','5a. Unified quote checkout'],['b08-flow-a.html#step=5&pphase=confirmed','5b. Confirmed & voucher'],
+        ['b08-flow-a.html#step=5&pphase=supplier_declined','5c. Declined & full refund']
       ]}
     ]
   };
@@ -1433,9 +1451,9 @@ const ui=(()=>{
   const PRICE_RE=/^([^\d€£¥$]*?)([+\-−]\s*)?(US\$|HK\$|S\$|NT\$|AU\$|CA\$|USD\s?|CNY\s?|EUR\s?|GBP\s?|JPY\s?|€|£|¥|\$)\s*([\d,]+(?:\.\d{2})?)(?:\s*([–-])\s*([\d,]+(?:\.\d{2})?))?(.*)$/;
   const PRICE_TIERS=[
     ['hero','.budget .total, .qq-price > b'],
-    ['bar','.bottom .p b:not(.was), .co-total > strong, .co-mbar-p > b, .b03-drawer-meta > strong'],
-    ['hotel','#s-days .dc-hotel-price > strong'],
-    ['card','#s-days .dc-price-col:not(.dc-hotel-price) > strong, .card-foot > span, .pkg-foot > span, .opt-price, .b04-swap-end > b, .sup-side p > b']
+    ['bar','.bottom .p b:not(.was), .co-total > strong, .co-mbar-p > b, .b03-drawer-meta > strong, .b06-pnum--bar'],
+    ['hotel','#s-days .dc-hotel-price > strong, .b06-pnum--hotel'],
+    ['card','#s-days .dc-price-col:not(.dc-hotel-price) > strong, .card-foot > span, .pkg-foot > span, .opt-price, .b04-swap-end > b, .sup-side p > b, .b06-pnum--card']
   ];
   const _priceUsdMap=new WeakMap();
   const splitNum=v=>{
