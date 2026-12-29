@@ -1,0 +1,77 @@
+/* B08 · 行程工作台原地单商询价抽屉 + 编辑后一键同步重报（严守 DVGO v4.0 纯白贴边无遮罩与零私造原子） */
+
+.b08-trip-drawer{
+  position:fixed;top:0;right:0;bottom:0;z-index:var(--z-layer,41);
+  width:clamp(460px,46vw,620px);max-width:calc(100vw - 360px);
+  margin:0;border-radius:0;
+  background:var(--bg);box-shadow:var(--sh-drawer);
+  display:flex;flex-direction:column;
+  transition:width var(--dur-3) var(--ease-std),max-width var(--dur-3) var(--ease-std),box-shadow var(--dur-3) var(--ease-std);
+  animation:b08DrawerIn var(--dur-25) var(--ease-out);
+}
+.b08-trip-drawer.is-expanded{width:calc(100vw - 72px);max-width:calc(100vw - 72px);box-shadow:none}
+@keyframes b08DrawerIn{from{opacity:0;transform:translateX(20px)}}
+
+.b08-td-head{
+  flex:none;display:flex;align-items:center;gap:12px;
+  padding:16px 24px;border-bottom:1px solid var(--line);background:var(--bg);
+}
+.b08-td-body{
+  flex:1;min-height:0;overflow-y:auto;width:100%;max-width:680px;margin:0 auto;
+  padding:24px 24px 28px;display:grid;gap:24px;align-content:start;
+}
+.b08-td-foot{
+  flex:none;width:100%;max-width:680px;margin:0 auto;
+  padding:16px 24px 20px;border-top:1px solid var(--line);background:var(--bg);
+  display:grid;gap:12px;text-align:center;
+}
+
+.b08-scope-bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.b08-sec-lbl{font-size:15px;line-height:20px;font-weight:600;color:var(--ink)}
+.b08-sec{display:grid;gap:12px}
+.b08-sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.b08-sec-h h3{font-size:15px;line-height:20px;color:var(--ink)}
+
+.b08-part-list{display:grid;gap:8px;padding:12px 16px;border-radius:var(--r-row);background:var(--fill)}
+.b08-part-row{display:flex;align-items:center;gap:12px;font-size:14px;line-height:20px;color:var(--ink);cursor:pointer}
+
+.b08-sup-list{display:grid;gap:12px}
+.b08-sup-card{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:12px;padding:12px 16px;text-align:left}
+.b08-sup-av{
+  display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+  background:var(--fill);color:var(--ink);font-size:14px;font-weight:600;
+}
+.b08-sup-info{display:grid;gap:4px;min-width:0}
+.b08-sup-info strong{font-size:15px;line-height:20px;color:var(--ink)}
+.b08-add-note{
+  display:inline-flex;align-items:center;gap:8px;justify-self:start;
+  height:36px;padding:0 12px;border-radius:var(--r-pill);
+  font-size:14px;line-height:20px;color:var(--ink-2);
+  transition:background-color var(--dur-1) var(--ease-std),color var(--dur-1) var(--ease-std);
+}
+.b08-add-note:hover{background:var(--surface-soft);color:var(--ink)}
+
+.b08-td-body .ta{width:100%;margin:0;min-height:76px;padding:12px 16px;font-size:14px;line-height:20px}
+.b08-upload-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.b08-file-chip{
+  display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 12px;
+  border-radius:var(--r-s);background:var(--fill);font-size:13px;line-height:18px;color:var(--ink);
+}
+.b08-file-chip.is-err{background:var(--danger-soft);color:var(--danger)}
+.b08-inline-err{
+  display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-radius:var(--r-row);
+  background:var(--danger-soft);color:var(--danger);font-size:13px;line-height:20px;
+}
+.b08-inline-err svg{color:var(--danger);margin-top:2px;flex:none}
+.b08-diff-list{display:grid;gap:8px;margin-top:16px;padding:12px 16px;border-radius:var(--r-row);background:var(--fill);font-size:14px;line-height:20px;color:var(--ink)}
+
+@media (max-width:1279px) and (min-width:1024px){
+  .b08-trip-drawer{width:min(58vw,560px)}
+}
+@media (max-width:1023px){
+  .b08-trip-drawer,.b08-trip-drawer.is-expanded{width:100vw;max-width:100vw;box-shadow:none}
+  .b08-trip-drawer .b04-drawer-exp{display:none}
+}
+@media (max-width:767px){
+  .b08-scope-grid{grid-template-columns:minmax(0,1fr)}
+}

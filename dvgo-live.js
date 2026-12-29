@@ -100,7 +100,7 @@ function renderLiveVague(){
     <li>${ic('i-gate','ic ic-18')}<span>${zh?'<strong>古都与人文密度</strong> → 西安或北京（兵马俑、城墙与老街集中）':'<strong>Imperial history</strong> → Xi’an or Beijing (Terracotta Warriors, walls and lanes)'}</span></li>
     <li>${ic('i-pin','ic ic-18')}<span>${zh?'<strong>山水与白墙古村</strong> → 黄山与婺源（水墨古村配缆车登高，节奏清静）':'<strong>Misty mountains &amp; villages</strong> → Huangshan &amp; Wuyuan (cable cars and old towns)'}</span></li>
   </ul>
-  <p>${zh?'你更偏向哪一种感觉？也可以直接在右侧选好城市和天数，满足后自动生成路线。':'Which mood feels closest — or pick a city and length on the right to auto-build your plan.'}</p>
+  <p>${zh?'你更偏向哪一种感觉？也可以直接在右侧输入城市和天数，填好后立即生成路线。':'Which mood feels closest — or enter a city and length on the right to build your plan.'}</p>
   <div class="chips" id="live-vague-chips">${chips.map(([k,l])=>`<button type="button" class="chip" data-vk="${k}">${esc(l)}</button>`).join('')}</div>
   ${copyRow()}
 </div></div>`;
@@ -109,8 +109,8 @@ function renderLiveVague(){
     window.DVB03_RENDER_COND_EMPTY({
       zh,pax:intent.pax,
       onReady:p=>{
-        const keys=p.cityKeys||[p.cityKey];
-        const cObjs=keys.map(k=>DVIntent.getCityByKey(k)).filter(Boolean);
+        const cObjs=(p.cities&&p.cities.length)?p.cities:(p.cityKeys||[p.cityKey]).map(k=>DVIntent.getCityByKey(k)).filter(Boolean);
+        const keys=cObjs.map(c=>c.key);
         launchIntent({...intent,stage:'full',multi:cObjs.length>=2,cities:cObjs,cityKeys:keys,days:p.days,raw:`${p.cityLabel} ${p.days}${zh?'天':' days'}`});
       }
     });
@@ -175,9 +175,9 @@ function renderLiveOverview(intent){
     window.DVB03_RENDER_COND_EMPTY({
       zh,cities:list,cityKey:list[0].key,cityLabel:names,pax:intent.pax,
       onReady:p=>{
-        const keys=p.cityKeys||list.map(c=>c.key);
-        const cObjs=keys.map(k=>DVIntent.getCityByKey(k)).filter(Boolean);
-        launchIntent({...intent,stage:'full',multi:cObjs.length>=2,cities:cObjs,cityKeys:keys,days:p.days});
+        const cObjs=(p.cities&&p.cities.length)?p.cities:list;
+        const keys=cObjs.map(c=>c.key);
+        launchIntent({...intent,stage:'full',multi:cObjs.length>=2,cities:cObjs,cityKeys:keys,days:p.days,raw:`${p.cityLabel} ${p.days}${zh?'天':' days'}`});
       }
     });
   }
@@ -217,9 +217,9 @@ function renderLiveDaysOnly(intent){
     window.DVB03_RENDER_COND_EMPTY({
       zh,days:d,pax:intent.pax,
       onReady:p=>{
-        const keys=p.cityKeys||[p.cityKey];
-        const cObjs=keys.map(k=>DVIntent.getCityByKey(k)).filter(Boolean);
-        launchIntent({...intent,stage:'full',multi:cObjs.length>=2,cities:cObjs,cityKeys:keys,days:p.days||d});
+        const cObjs=(p.cities&&p.cities.length)?p.cities:(p.cityKeys||[p.cityKey]).map(k=>DVIntent.getCityByKey(k)).filter(Boolean);
+        const keys=cObjs.map(c=>c.key);
+        launchIntent({...intent,stage:'full',multi:cObjs.length>=2,cities:cObjs,cityKeys:keys,days:p.days||d,raw:`${p.cityLabel} ${p.days||d}${zh?'天':' days'}`});
       }
     });
   }
@@ -229,7 +229,7 @@ function renderLiveDaysOnly(intent){
 <div class="msg-ai"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body">
   <p class="lead">${zh?`已记下 ${d} 天，这个时长最适合下面两种走法：`:`Noted ${d} days — here are two great ways to spend it:`}</p>
   <ul class="facts">${recs.map(r=>`<li>${ic('i-pin','ic ic-18')}<span><strong>${esc(zh?r.zh:r.en)}</strong>：${esc(zh?r.descZh:r.descEn)}</span></li>`).join('')}</ul>
-  <p>${zh?'选定城市后立即自动生成逐日路线。':'Pick a destination below or on the right to auto-build your daily plan.'}</p>
+  <p>${zh?'点选下方方向或在右侧输入城市，立即生成逐日路线。':'Pick a direction below or enter a destination on the right to build your daily plan.'}</p>
   <div class="chips">${recs.map((r,i)=>`<button type="button" class="chip" data-pickrec="${i}">${esc(zh?r.zh:r.en)}</button>`).join('')}</div>
   ${copyRow()}
 </div></div>`;
@@ -257,9 +257,9 @@ function renderLiveOver14(intent){
     window.DVB03_RENDER_COND_EMPTY({
       zh,cities,cityKey:cities[0]&&cities[0].key,cityLabel:names,days:d,over14:true,pax:intent.pax,
       onReady:p=>{
-        const keys=p.cityKeys||[p.cityKey];
-        const cObjs=keys.map(k=>DVIntent.getCityByKey(k)).filter(Boolean);
-        launchIntent({...intent,stage:'full',multi:cObjs.length>=2,cities:cObjs,cityKeys:keys,days:p.days});
+        const cObjs=(p.cities&&p.cities.length)?p.cities:(p.cityKeys||[p.cityKey]).map(k=>DVIntent.getCityByKey(k)).filter(Boolean);
+        const keys=cObjs.map(c=>c.key);
+        launchIntent({...intent,stage:'full',multi:cObjs.length>=2,cities:cObjs,cityKeys:keys,days:p.days,raw:`${p.cityLabel} ${p.days}${zh?'天':' days'}`});
       }
     });
   }
@@ -273,7 +273,11 @@ function renderLiveOver14(intent){
     <button type="button" class="chip" id="live-o14-10">${zh?'先排 10 天核心段':'Build a 10-day core route'}</button>
   </div>${copyRow()}
 </div></div>`;
-  $('#live-o14-q',chat)?.addEventListener('click',()=>{location.href='quote.html#mode=custom'});
+  $('#live-o14-q',chat)?.addEventListener('click',(e)=>{
+    if(typeof window.DV_OPEN_CUSTOM_QUOTE==='function'){
+      window.DV_OPEN_CUSTOM_QUOTE({mode:'over14',cityLabel:names,days:d,pax:intent.pax,opener:e.currentTarget});
+    }
+  });
   $('#live-o14-10',chat)?.addEventListener('click',()=>{
     const cObjs=cities.length?cities:[DVIntent.getCityByKey('xian'),DVIntent.getCityByKey('chengdu')];
     launchIntent({...intent,stage:'full',multi:cObjs.length>=2,cities:cObjs,cityKeys:cObjs.map(c=>c.key),days:10});
@@ -294,9 +298,12 @@ function renderLiveSingleItem(intent){
   if(typeof window.DVB03_RENDER_COND_EMPTY==='function'){
     window.DVB03_RENDER_COND_EMPTY({
       hideCard:true,
+      customMode:'single_item',
+      cityLabel:cityTxt,
+      pax:intent.pax,
       title:'Book a single service directly',
       sub:'Airport pickups, private cars, bilingual interpreters and single stays don’t need a full daily itinerary — request a free quote from verified local suppliers directly.',
-      actionBtn:{text:'Request custom quote',href:'quote.html#mode=custom'}
+      actionBtn:{text:'Request custom quote'}
     });
   }
   chat.innerHTML=`
@@ -308,7 +315,11 @@ function renderLiveSingleItem(intent){
     <button type="button" class="chip" id="live-si-plan">${zh?'还是想排完整逐日行程':'Build a full itinerary instead'}</button>
   </div>${copyRow()}
 </div></div>`;
-  $('#live-si-q',chat)?.addEventListener('click',()=>{location.href='quote.html#mode=custom'});
+  $('#live-si-q',chat)?.addEventListener('click',(e)=>{
+    if(typeof window.DV_OPEN_CUSTOM_QUOTE==='function'){
+      window.DV_OPEN_CUSTOM_QUOTE({mode:'single_item',cityLabel:cityTxt,pax:intent.pax,opener:e.currentTarget});
+    }
+  });
   $('#live-si-plan',chat)?.addEventListener('click',()=>{
     launchIntent({...intent,stage:cities.length?'overview':'vague'});
   });

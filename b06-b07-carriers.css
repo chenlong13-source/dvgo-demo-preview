@@ -99,7 +99,8 @@
 .b07-sup-mini > div strong{display:block;font-size:14px;line-height:20px;color:var(--ink)}
 .b07-sup-mini > div span{display:block;font-size:12px;line-height:16px;color:var(--ink-3)}
 
-/* ───────── 4. 右侧纯白无卡片详情弹层（挂载于官方 .b04-drawer，零次级卡片壳/零阴影套娃） ───────── */
+/* ───────── 4. 右侧纯白无卡片详情弹层（挂载于官方 .b04-drawer，层级置于 #dv-flow-host 之上、模态框 .scrim/.layer 之下） ───────── */
+.b04-drawer.b06-drawer{z-index:38}
 .b06-drawer-top{
   flex:none;height:60px;padding:0 24px;border-bottom:1px solid var(--line);
   display:flex;align-items:center;gap:8px;background:var(--bg);
@@ -124,7 +125,8 @@
 .b06-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .b06-sec-head h2{font-size:20px;line-height:26px;color:var(--ink)}
 .b06-sec-head span{font-size:13px;line-height:18px;color:var(--ink-3)}
-.b06-prov-btn{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 8px 4px 0;font-size:14px;line-height:20px;color:var(--ink-2)}
+.b06-prov-row{display:flex;align-items:center;margin-top:8px}
+.b06-prov-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 0;font-size:14px;line-height:20px;color:var(--ink-2)}
 .b06-prov-btn:hover{color:var(--ink)}
 .b06-prov-btn strong{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
 .b06-prov-btn svg.is-ok{color:var(--ok)}
@@ -132,12 +134,19 @@
 .b06-ai-ask:hover{background:var(--fill);color:var(--ink)}
 .b06-ai-ask svg{width:16px;height:16px;fill:var(--ink);flex:none}
 
-/* Mindtrip × Layla 整程详情：一体化分段胶囊 + 上导语下通栏真实地图 + 城市日程定位条 + 左轨连续章节 */
-.b06-rmeta-pill{display:inline-flex;align-items:center;flex-wrap:wrap;margin-top:12px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--bg);overflow:hidden}
-.b06-rmeta-seg{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;line-height:18px;font-weight:600;color:var(--ink)}
-.b06-rmeta-seg + .b06-rmeta-seg{border-left:1px solid var(--line)}
-.b06-rmeta-seg.is-muted{font-weight:400;color:var(--ink-2)}
-.b06-rmeta-seg svg{width:14px;height:14px;color:var(--ok);flex:none}
+/* Mindtrip × Layla 整程详情：无框纯信息摘要行（与行程规划线框交互栏彻底区隔）+ 上导语下通栏真实地图 */
+.b06-rmeta-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px 0;margin-top:8px;font-size:13px;line-height:20px;color:var(--ink-2)}
+.b06-rmeta-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.b06-rmeta-item strong{font-weight:600;color:var(--ink)}
+.b06-rmeta-item + .b06-rmeta-item::before{content:"";width:1px;height:12px;background:var(--line-2);margin:0 12px;display:inline-block;flex:none}
+.b06-rmeta-item svg{width:14px;height:14px;color:var(--ok);flex:none}
+.b06-q-sup{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;margin-top:16px;padding:12px 16px;border-radius:16px;background:var(--fill)}
+.b06-q-sup-av{width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--bg)}
+.b06-q-sup-av img{width:100%;height:100%;object-fit:cover;display:block}
+.b06-q-sup-info{display:grid;gap:2px;min-width:0}
+.b06-q-sup-h{display:flex;align-items:center;gap:6px;font-size:15px;line-height:20px;color:var(--ink)}
+.b06-q-sup-h svg{color:var(--ok);flex:none}
+.b06-q-sup-info span{font-size:12px;line-height:16px;color:var(--ink-3)}
 .b06-rbrief-intro{margin-top:16px;font-size:14px;line-height:22px;color:var(--ink-2);max-width:720px}
 .b06-rmap-host{width:100%;height:280px;margin-top:16px}
 .b06-rdstrip{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-top:20px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}

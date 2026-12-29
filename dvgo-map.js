@@ -5,6 +5,10 @@
     : String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ic = (name, cls = 'ic') => {
     const id = String(name || 'pin').replace(/^i-/, '');
+    if (id === 'maximize' && typeof document !== 'undefined' && !document.getElementById('i-maximize')) {
+      const defs = document.querySelector('svg defs');
+      if (defs) defs.insertAdjacentHTML('beforeend', '<symbol id="i-maximize" viewBox="0 0 24 24" fill="none"><path d="M21 9V3H15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 15V21H9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 3L13.5 10.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 13.5L3 21" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>');
+    }
     return `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
   };
 

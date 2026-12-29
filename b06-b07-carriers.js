@@ -333,6 +333,45 @@
     };
   }
 
+  /* ───────── 商详页专属单服务商询价弹窗（锁定当前路线/商品所属唯一服务商，禁多选） ───────── */
+  function openSingleSupplierQuote({ supId = 'shanjv', itemTitle, itemMeta, refPriceUsd }) {
+    const sup = SUPPLIERS.find((x) => x.id === supId) || SUPPLIERS[0];
+    const supName = isEn() ? sup.nameEn : sup.nameZh;
+    const el = DV.openLayer({
+      kind: 'modal',
+      label: txt(`向 ${supName} 询价`, `Request quote from ${supName}`),
+      html: `
+        ${DV.X || ''}
+        <h3>${txt('向该服务商询价', 'Request a quote')}</h3>
+        <p class="sub" style="margin-top:4px">${txt('仅发送给本路线对应服务商，免费询价，接受报价后再付款', 'Sent only to this route’s host. Free to ask — pay only if you accept.')}</p>
+        <div class="b06-q-sup">
+          <div class="b06-q-sup-av"><img src="${sup.avatar}" alt="${esc(supName)}"></div>
+          <div class="b06-q-sup-info">
+            <div class="b06-q-sup-h"><strong>${esc(supName)}</strong>${ic('verified', 'ic ic-16')}</div>
+            <span>${esc(isEn() ? `${sup.roleEn} · ${sup.tzEn}` : `${sup.roleZh} · ${sup.tzZh}`)}</span>
+          </div>
+        </div>
+        <div class="b06-co-summary">
+          <div class="b06-co-row"><span>${txt('询价路线', 'Route')}</span><strong>${esc(itemTitle)}</strong></div>
+          <div class="b06-co-row"><span>${txt('规格与班期', 'Details')}</span><span>${esc(itemMeta)}</span></div>
+          ${refPriceUsd ? `<div class="b06-co-row num"><span>${txt('参考价格', 'Reference price')}</span><strong>${fmtPlain(refPriceUsd)}</strong></div>` : ''}
+        </div>
+        <div style="margin-top:16px">
+          <label for="b06-q-note" class="sub" style="display:block;margin-bottom:6px">${txt('补充调整需求（选填）', 'Adjustments or notes (optional)')}</label>
+          <textarea class="ta" id="b06-q-note" rows="3" placeholder="${txt('例如：想改成 4 天、升级酒店房型、或增加接机与儿童座椅', 'e.g. shorten to 4 days, upgrade hotel, or add airport pickup')}"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <button type="button" class="btn btn--m btn--line" id="b06-q-cancel" style="flex:1">${txt('取消', 'Cancel')}</button>
+          <button type="button" class="btn btn--m btn--brand" id="b06-q-send" style="flex:2">${txt('发送询价', 'Send quote request')}</button>
+        </div>`,
+    });
+    $('#b06-q-cancel', el).onclick = () => DV.closeLayer();
+    $('#b06-q-send', el).onclick = () => {
+      DV.closeLayer();
+      toast(txt(`已发送询价给 ${supName}，收到报价将第一时间通知你`, `Quote request sent to ${supName}`));
+    };
+  }
+
   /* ───────── 渲染 #s-products（整程路线 + 六类单品，兼容只读与空态） ───────── */
   function renderProducts() {
     const pkgGrid = $('#pkg-grid');
@@ -578,7 +617,7 @@
     if (!d) {
       d = document.createElement('aside');
       d.id = 'b06-drawer';
-      d.className = 'b04-drawer';
+      d.className = 'b04-drawer b06-drawer';
       d.setAttribute('aria-label', txt('商品与服务商详情', 'Item and supplier details'));
       d.hidden = true;
       document.body.append(d);
@@ -689,17 +728,19 @@
         <div class="b06-drawer-wrap">
           <section id="b06-r-top">
             <h1 style="font-size:32px;line-height:38px;margin-top:4px">${txt('徽州古村与景德镇 6 日私家线', 'Huizhou Villages & Jingdezhen 6-Day Private Route')}</h1>
-            <button type="button" class="b06-prov-btn" id="b06-open-prov" title="${txt('营业执照与经营许可已核验，点击查看企业档案', 'Licence verified · View supplier profile')}">
-              ${ic('verified', 'ic ic-16 is-ok')}
-              <strong>${txt('婺源山居旅行', 'Wuyuan Hillside Travel')}</strong>
-              ${ic('chev', 'ic ic-16')}
-            </button>
+            <div class="b06-prov-row">
+              <button type="button" class="b06-prov-btn" id="b06-open-prov" title="${txt('营业执照与经营许可已核验，点击查看企业档案', 'Licence verified · View supplier profile')}">
+                ${ic('verified', 'ic ic-16 is-ok')}
+                <strong>${txt('婺源山居旅行', 'Wuyuan Hillside Travel')}</strong>
+                ${ic('chev', 'ic ic-16')}
+              </button>
+            </div>
 
-            <div class="b06-rmeta-pill">
-              <span class="b06-rmeta-seg">${txt('6 天 5 晚 · 3 城', '6 days · 5 nights · 3 cities')}</span>
-              <span class="b06-rmeta-seg is-muted">${txt('私家团 · 英语导游', 'Private · English guide')}</span>
-              <span class="b06-rmeta-seg is-muted">${txt('商务专车 + 高铁', 'Private car + HSR')}</span>
-              <span class="b06-rmeta-seg is-muted">${ic('shield', 'ic')}${txt('全款含税 · 24h 确认', 'Taxes incl. · 24h confirm')}</span>
+            <div class="b06-rmeta-line" aria-label="${txt('路线基本信息', 'Route highlights')}">
+              <span class="b06-rmeta-item"><strong>${txt('6 天 5 晚 · 3 城', '6 days · 5 nights · 3 cities')}</strong></span>
+              <span class="b06-rmeta-item">${txt('私家团 · 英语导游', 'Private · English guide')}</span>
+              <span class="b06-rmeta-item">${txt('商务专车 + 高铁', 'Private car + HSR')}</span>
+              <span class="b06-rmeta-item">${ic('shield', 'ic')}${txt('全款含税 · 24h 确认', 'Taxes incl. · 24h confirm')}</span>
             </div>
 
             <p class="b06-rbrief-intro">${txt('串联宏村水墨古建、婺源梯田与瓷都景德镇，私家专车衔接高铁，含 5 晚精选酒店与核心门票。', 'Connects Hongcun villages, Wuyuan terraces and Jingdezhen porcelain studios by private car and high-speed rail, with 5 nights and key tickets included.')}</p>
@@ -854,7 +895,7 @@
           <span class="sub">${txt(`2 成人 · 6 天 5 晚${st.singleSup ? ' · 含单房差' : ''} · 独立整程下单`, `2 adults · 6 days · 5 nights${st.singleSup ? ' · single room' : ''} · standalone`)}</span>
         </div>
         <div class="b06-drawer-bottom-acts">
-          <button type="button" class="btn btn--m btn--line" id="b06-r-custom">${txt('按此微调询价', 'Tailor via quote')}</button>
+          <button type="button" class="btn btn--m btn--line" id="b06-r-custom">${txt('询价', 'Request quote')}</button>
           <button type="button" class="btn btn--l ${booked ? 'btn--brand-soft' : 'btn--brand'}" id="b06-r-book">${booked ? txt('查看已付订单', 'View booking') : txt('立即预订', 'Book now')}</button>
         </div>
       </div>`;
@@ -905,7 +946,14 @@
     $('#b06-r-ai', d).onclick = () => attachAiContext(txt('徽州古村与景德镇 6 日私家线', 'Huizhou & Jingdezhen 6-Day Route'));
     $$('[data-b06-dep]', d).forEach((b) => { b.onclick = () => { st.depIdx = Number(b.dataset.b06Dep); renderDrawer(); }; });
     $('#b06-sup-sw', d).onclick = () => { st.singleSup = !st.singleSup; renderDrawer(); };
-    $('#b06-r-custom', d).onclick = () => { closeDrawer(); $('#s-sups')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); toast(txt('已带入本路线参考，可选择服务商微调询价', 'Route attached — choose suppliers below')); };
+    $('#b06-r-custom', d).onclick = () => {
+      openSingleSupplierQuote({
+        supId: 'shanjv',
+        itemTitle: txt('徽州古村与景德镇 6 日私家线', 'Huizhou Villages & Jingdezhen 6-Day Private Route'),
+        itemMeta: `${isEn() ? dep.dateEn : dep.dateZh} · ${txt('2 成人', '2 adults')}${st.singleSup ? txt(' · 含单房差', ' · single room') : ''}`,
+        refPriceUsd: totalUsd,
+      });
+    };
     $('#b06-r-book', d).onclick = () => {
       if (booked) { toast(txt('已付整程订单：B-204602（已确认，原草稿保留）', 'Paid route booking: B-204602'), { info: true }); return; }
       openCheckout({

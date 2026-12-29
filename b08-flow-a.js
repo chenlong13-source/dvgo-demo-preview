@@ -663,6 +663,7 @@
               <p class="sub num">${esc(t(q.tripZh, q.tripEn))} · ${esc(t(sup.tz, sup.tzEn))} · ${t('1–2 工作日回复', 'Replies in 1–2 business days')}</p>
             </div>
           </div>
+          <button type="button" class="iconbtn" id="b08-more" aria-label="${t('更多操作', 'More options')}" aria-haspopup="menu" aria-expanded="false">${ic('more', 'ic ic-18')}</button>
         </header>
 
         <div class="b08-s3-mobbar">
@@ -721,7 +722,6 @@
                   <span class="sub">${t('接受前不扣款 · 改价自动作废旧版', 'No charge until checkout')}</span>
                 </div>
                 <div class="b08-s3-rdock-acts">
-                  <button type="button" class="btn btn--m btn--line" id="b08-pass-btn">${t('暂不考虑', 'Pass')}</button>
                   <button type="button" class="btn btn--m btn--brand-soft" id="b08-adjust-btn">${t('要求调整', 'Request changes')}</button>
                   <button type="button" class="btn btn--m btn--brand" id="b08-accept-btn"${isExpired ? ' disabled' : ''}>${t('接受并去结账', 'Accept & checkout')}</button>
                 </div>
@@ -1055,8 +1055,28 @@
     $$('[data-mobtab]', main).forEach(b => b.onclick = () => { ST.s3MobTab = b.dataset.mobtab; renderAll(); });
     const adjBtn = $('#b08-adjust-btn', main);
     if (adjBtn) adjBtn.onclick = openAdjustModal;
-    const passBtn = $('#b08-pass-btn', main);
-    if (passBtn) passBtn.onclick = () => { ST.chatMode = 'declined'; curQuote().status = 'closed'; renderAll(); toast(t('已标记暂不考虑', 'Marked as passed')); };
+    const moreBtn = $('#b08-more', main);
+    if (moreBtn) moreBtn.onclick = () => {
+      const existing = $('.qs-more-pop');
+      if (existing) { existing.remove(); moreBtn.setAttribute('aria-expanded', 'false'); return; }
+      const pop = document.createElement('div');
+      pop.className = 'layer layer--pop layer--menu qs-more-pop';
+      pop.setAttribute('role', 'menu');
+      pop.innerHTML = `
+        <a class="menu-item" role="menuitem" href="trip.html">${ic('pencil', 'ic ic-18')}<span>${t('回到行程继续编辑', 'Edit trip plan')}</span></a>
+        <button type="button" class="menu-item" role="menuitem" data-bm="sw">${ic('send', 'ic ic-18')}<span>${t('换一家服务商', 'Switch supplier')}</span></button>
+        <button type="button" class="menu-item menu-item--danger" role="menuitem" data-bm="close">${ic('x', 'ic ic-18')}<span>${t('结束本次询价', 'Close request')}</span></button>
+      `;
+      document.body.appendChild(pop);
+      const r = moreBtn.getBoundingClientRect();
+      pop.style.top = Math.round(r.bottom + 6) + 'px';
+      pop.style.right = Math.max(12, Math.round(innerWidth - r.right)) + 'px';
+      moreBtn.setAttribute('aria-expanded', 'true');
+      const closePop = () => { pop.remove(); moreBtn.setAttribute('aria-expanded', 'false'); };
+      $('[data-bm="sw"]', pop).onclick = () => { closePop(); openSwitchSupModal(); };
+      $('[data-bm="close"]', pop).onclick = () => { closePop(); ST.chatMode = 'declined'; curQuote().status = 'closed'; renderAll(); toast(t('已结束本次询价', 'Request closed')); };
+      setTimeout(() => document.addEventListener('pointerdown', e => { if (!pop.contains(e.target) && !moreBtn.contains(e.target)) closePop(); }, { once: true }), 0);
+    };
     const reBtn = $('#b08-reopen-q', main);
     if (reBtn) reBtn.onclick = () => { ST.chatMode = curQuote().v2 ? 'v2' : 'v1'; curQuote().status = 'quoted'; renderAll(); };
     const swBtn = $('#b08-switch-sup', main);

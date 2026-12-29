@@ -353,6 +353,12 @@ const DVStore={
     s.quotes[ref]=qObj;
     writeStore(s);
   },
+  patchQuote(ref,patch){
+    const s=readStore();
+    const cur=s.quotes[ref]||{};
+    s.quotes[ref]={...cur,...patch};
+    writeStore(s);
+  },
   addQuoteMsg(qid,sup,msg){
     const s=readStore();
     const k=`${qid}:${sup}`;

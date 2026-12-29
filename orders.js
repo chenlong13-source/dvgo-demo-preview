@@ -211,29 +211,45 @@ function quote(){
     return fallback||{av:'SP',name:k,base:''};
   };
   // 仅发给多家服务商时显示顶栏切换标签；单商直连不挂多余胶囊
-  let rightTab='quote',mobTab='quote';
+  let rightTab='quote',mobTab='quote',morePop=null;
+  const closeMorePop=()=>{if(morePop){morePop.remove();morePop=null;const mb=$('#q-more');mb&&mb.setAttribute('aria-expanded','false')}};
   function tabs(){
     if(q.sups.length<=1)return '';
     return `<div class="days filter" id="sups" role="tablist" aria-label="Suppliers">${q.sups.map(k=>`<button type="button" class="day${k===cur?' is-on':''}" role="tab" aria-selected="${k===cur}" aria-controls="sup-panel" data-k="${k}">${q.quote[k]?ic('i-check','ic-16 tab-q'):''}${esc(sup(k).name)}${q.quote[k]?'<span class="vh"> · sent a quote</span>':''}${unseen[k]?`<span class="cnt num">${unseen[k]}</span><span class="vh"> new</span>`:''}</button>`).join('')}</div>`;
   }
   function briefCard(){
-    return `<section class="qs-brief" aria-labelledby="a-h"><h2 id="a-h">What you asked for</h2><div class="fields">${q.ask.map(([k,v])=>`<div class="field"><span class="field-name">${k}</span><span class="field-val">${esc(v)}</span></div>`).join('')}</div></section>`;
+    return `<section class="qs-brief" aria-labelledby="a-h"><h2 id="a-h">What you asked for</h2><div class="fields">${q.ask.map(([k,v])=>`<div class="field"><span class="field-name">${esc(k)}</span><span class="field-val">${esc(v)}</span></div>`).join('')}</div></section>`;
   }
-  function card(k){const p=q.quote[k];
+  function card(k){
+    if(q.closed){
+      return `<article class="qs-closed-card">${window.DV&&DV.ui&&DV.ui.tag?DV.ui.tag({text:'Closed',cls:'dv-tag qs-tag--muted'}):'<span class="dv-tag qs-tag--muted">Closed</span>'}<h3>This quote request is closed</h3><p class="sub">Your messages on the left stay readable. Reopen anytime or switch to another supplier.</p><div class="qs-closed-acts"><button type="button" class="btn btn--m btn--brand-soft" data-reopen>Reopen quote</button><button type="button" class="btn btn--m btn--line" data-switch-sup>Switch supplier</button></div></article>${briefCard()}`;
+    }
+    const p=q.quote[k];
     if(!p){const qCat=(window.DV&&DV.ui&&DV.ui.emptyCat)?DV.ui.emptyCat('quote',{size:'sm'}):ic('i-clock','ic-18');
       return `<div class="qwait">${qCat}<div class="qwait-copy"><strong>No quote yet</strong><p>Usually within 1–2 business days. Updates show here and in Inbox.</p></div></div>${briefCard()}`;}
-    const each=Math.round(p.total/p.pax);
+    const each=Math.round(p.total/Math.max(1,p.pax));
+    const oldP=q.oldQuote&&q.oldQuote[k];
+    const diffAmt=oldP?(oldP.total-p.total):0;
+    const isV2=p.ver==='v2'||!!oldP;
+    const tagText=accepted?'Accepted':(isV2?'Updated quote v2':'Quote v1');
+    const isZh=window.DVLang&&DVLang.lang==='zh';
+    const diffLine=isZh?`较 v1 下调 ${usd(diffAmt)} · 已按你的调整要求更新`:`Reduced by ${usd(diffAmt)} vs v1 · Updated per your change request`;
     return `<article class="qq${accepted?' is-accepted':''}" id="quote" aria-labelledby="qq-h" tabindex="-1">
-<div class="qq-top"><div><p class="eyebrow">${accepted?`<span class="st st--ok">${ic('i-ok')}Accepted · waiting for payment</span>`:`Quote · sent ${D.clock(p.at).toLowerCase()}`}</p><h3 id="qq-h">${esc(p.name)}</h3><p class="sub">${esc(p.dates)}</p></div>
+<div class="qq-top"><div><p class="eyebrow">${window.DV&&DV.ui&&DV.ui.tag?DV.ui.tag({text:tagText,cls:'dv-tag'}):`<span class="dv-tag">${tagText}</span>`}</p><h3 id="qq-h">${esc(p.name)}</h3><p class="sub">${esc(p.dates)}</p></div>
 <div class="qq-price"><b class="num">${usd(p.total)}</b><span class="sub num">for ${p.pax} travellers · about ${usd(each)} each</span></div></div>
+${isV2&&diffAmt>0?`<div class="qs-diff-bar">${ic('i-check','ic-16')}<span>${esc(diffLine)}</span></div>`:''}
 <div class="qq-cols"><div><h4>Included</h4><ul class="ticks">${p.incl.map(x=>`<li>${ic('i-check','ic-16')}<span>${esc(x)}</span></li>`).join('')}</ul></div>
 <div><h4>Not included</h4><ul class="dots">${p.excl.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ul><h4 class="qq-pol-h">If you cancel</h4><ul class="dots">${p.policy.map(x=>`<li><span>${esc(D.pol(x))}</span></li>`).join('')}</ul></div></div>
-<button type="button" class="qq-file" data-pdf>${ic('i-clip','ic-18')}<span>${esc(p.file.split(' · ')[0])}</span><span class="sub">${esc(p.file.split(' · ')[1])}</span></button></article>`}
+<button type="button" class="qq-file" data-pdf>${ic('i-clip','ic-18')}<span>${esc(p.file.split(' · ')[0])}</span><span class="sub">${esc(p.file.split(' · ')[1]||'')}</span></button></article>
+${oldP?`<div class="qs-old-quote"><div><strong>${esc(oldP.name)} · ${usd(oldP.total)}</strong><p class="sub">Quote v1 · Superseded by v2, locked</p></div>${window.DV&&DV.ui&&DV.ui.tag?DV.ui.tag({text:'Superseded',cls:'dv-tag qs-tag--muted'}):'<span class="dv-tag qs-tag--muted">Superseded</span>'}</div>`:''}`}
   const showOrig={};
   function thread(k){const ms=q.msgs[k]||[];let newShown=false;const isZh=window.DVLang&&DVLang.lang==='zh';
     return `<ol class="thread" id="thread" aria-label="Messages with ${esc(sup(k).name)}">${ms.map((m,idx)=>{
       const div=m.fresh&&!newShown?(newShown=true,'<li class="m-new" aria-hidden="true"><span>New</span></li>'):'';
       if(m.who==='sys')return div+`<li class="m-sys">${m.quote?ic('i-clip','ic-16'):''}<span>${esc(D.clock(m.at))} · ${esc(m.text)}</span></li>`;
+      if(m.adj){
+        return div+`<li class="m m--me"><div><div class="qs-adj-card"><strong>Change request sent</strong><span>${esc(m.adj.reasons.join(' · '))}</span>${m.adj.target?`<small>${isZh?'期望目标价：':'Target: '}${esc(m.adj.target)}</small>`:''}${m.adj.note?`<small>${esc(m.adj.note)}</small>`:''}</div><span class="m-t num">${esc(D.clock(m.at))}</span></div></li>`;
+      }
       const showTrans=!isZh&&m.who==='sup'&&!!m.orig;
       const showingAlt=showTrans&&!!showOrig[`${k}:${idx}`];
       const bodyTxt=isZh&&m.orig?m.orig:(showingAlt?m.orig:m.text);
@@ -241,8 +257,120 @@ function quote(){
         ?`<span class="m-meta num">${esc(D.clock(m.at))} · ${showingAlt?'Original':'Translated'} · <button type="button" class="u" data-orig-key="${k}:${idx}">${showingAlt?'Show translation':'Show original'}</button></span>`
         :`<span class="m-t num">${esc(D.clock(m.at))}</span>`;
       return div+`<li class="m m--${m.who}">${m.who==='sup'?`<span class="sup-av sup-av--s" aria-hidden="true">${esc(sup(k).av)}</span>`:''}<div><p class="m-b${showingAlt?' is-orig':''}"${showingAlt?' translate="no" lang="zh-CN"':''}><span class="vh">${m.who==='me'?'You':esc(sup(k).name)}: </span>${esc(bodyTxt)}</p>${metaLine}</div></li>`}).join('')}</ol>`}
+
+  function openAdjustModal(opener){
+    const p=q.quote[cur];if(!p)return;
+    const isZh=window.DVLang&&DVLang.lang==='zh';
+    const reasons=isZh
+      ?['超出预算','更换酒店或房型','调整用车或导游','修改日期或天数','增减体验项目','其他需求']
+      :['Over budget','Change hotel or room','Adjust car or guide','Change dates or days','Add or remove activities','Other'];
+    const sug=Math.max(100,Math.round(p.total*0.86));
+    const el=DV.openLayer({
+      kind:'modal',label:'Request changes',opener,
+      html:`<button type="button" class="layer-x" data-close aria-label="Close">${ic('i-x','ic-18')}</button>
+<h3>Request changes</h3>
+<p class="sub">Tell the supplier what to adjust. Their updated quote will replace this one automatically.</p>
+<div class="qs-modal-body">
+  <div class="qs-field"><label>What to adjust</label><div class="qs-reason-grid">${reasons.map((r,i)=>`<label class="qs-reason-item">${DV.ui.checkbox({value:r,checked:i===0})}<span>${esc(r)}</span></label>`).join('')}</div></div>
+  <div class="qs-field"><label for="qs-target-p">Target total (optional)</label><div class="input-group"><span class="qs-cur-pre num">US$</span><input class="input num" id="qs-target-p" value="${sug}" inputmode="numeric"></div></div>
+  <div class="qs-field"><label for="qs-adj-note">Details (optional)</label><textarea class="input ta" id="qs-adj-note" rows="2" placeholder="${isZh?'如：保留专车与向导，酒店换轻一档即可':'e.g. keep private car and guide, simpler room tier'}"></textarea></div>
+</div>
+<div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="qs-send-adj">Send request</button></div>`
+    });
+    $('#qs-send-adj',el).onclick=()=>{
+      const picked=$$('.qs-reason-item input:checked',el).map(i=>i.value);
+      if(!picked.length){toast('Select at least one reason');return}
+      const targetRaw=$('#qs-target-p',el).value.trim();
+      const targetNum=parseInt(targetRaw.replace(/\D/g,''),10);
+      const noteVal=$('#qs-adj-note',el).value.trim();
+      const adjMsg={who:'me',at:demoNow(),adj:{reasons:picked,target:targetRaw?`US$${targetRaw}`:'',note:noteVal}};
+      (q.msgs[cur]=q.msgs[cur]||[]).push(adjMsg);
+      if(window.DVStore)DVStore.addQuoteMsg(id,cur,adjMsg);
+      DV.closeLayer();
+      render();
+      toast('Change request sent');
+      const targetCur=cur,oldOffer=JSON.parse(JSON.stringify(p));
+      setTimeout(()=>{
+        const newTotal=(targetNum&&targetNum>=100&&targetNum<oldOffer.total)?Math.round((oldOffer.total+targetNum)/2):Math.max(100,Math.round(oldOffer.total*0.88));
+        const saveAmt=Math.max(10,oldOffer.total-newTotal);
+        q.oldQuote=q.oldQuote||{};
+        if(!q.oldQuote[targetCur])q.oldQuote[targetCur]=oldOffer;
+        q.quote[targetCur]={
+          ...oldOffer,
+          ver:'v2',
+          total:newTotal,
+          at:new Date().toISOString(),
+          file:(oldOffer.file||'Proposal-v1.pdf · 880 KB').replace(/v1/i,'v2')
+        };
+        const sysMsg={who:'sys',at:new Date().toISOString(),text:isZh?`已更新报价 v2 · ${usd(newTotal)}`:`Updated to quote v2 · ${usd(newTotal)}`,quote:1};
+        const supMsg={
+          who:'sup',at:new Date().toISOString(),fresh:1,
+          text:`We adjusted the room tier while keeping the same private car and guide — saves ${usd(saveAmt)} in total. Updated quote v2 is on the right.`,
+          orig:`已按你的要求保留专车与向导、调整住宿房型，总价立减 ${usd(saveAmt)}，新版报价 v2 已更新在右侧。`
+        };
+        (q.msgs[targetCur]=q.msgs[targetCur]||[]).push(sysMsg,supMsg);
+        if(window.DVStore){
+          DVStore.patchQuote(id,{quote:q.quote,oldQuote:q.oldQuote});
+          DVStore.addQuoteMsg(id,targetCur,sysMsg);
+          DVStore.addQuoteMsg(id,targetCur,supMsg);
+        }
+        render();
+        toast('New quote v2 received');
+      },1200);
+    };
+  }
+
+  function openSwitchModal(opener){
+    const pool=Object.entries(Object.assign({},D.SUPS,q.supInfo||{})).filter(([k])=>k!==cur).slice(0,3);
+    if(!pool.length)return;
+    let pick=pool[0][0];
+    const el=DV.openLayer({
+      kind:'modal',label:'Switch supplier',opener,
+      html:`<button type="button" class="layer-x" data-close aria-label="Close">${ic('i-x','ic-18')}</button>
+<h3>Switch supplier</h3>
+<p class="sub">Your dates, edited itinerary and notes carry over automatically.</p>
+<div class="qs-sup-list">${pool.map(([k,s])=>`<button type="button" class="radio-card qs-sup-card${k===pick?' is-on':''}" data-sw="${esc(k)}"><span class="qs-sup-av">${esc(s.av||'SP')}</span><span class="qs-sup-info"><strong>${esc(s.name)}</strong>${s.base?`<span class="sub">${esc(s.base)}</span>`:''}</span></button>`).join('')}</div>
+<div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="qs-sw-go">Send to new supplier</button></div>`
+    });
+    $$('[data-sw]',el).forEach(b=>b.onclick=()=>{pick=b.dataset.sw;$$('[data-sw]',el).forEach(x=>x.classList.toggle('is-on',x.dataset.sw===pick))});
+    $('#qs-sw-go',el).onclick=()=>{
+      const next=Object.assign({},D.SUPS,q.supInfo||{})[pick];
+      if(!q.sups.includes(pick))q.sups=[pick];
+      cur=pick;q.closed=false;
+      q.msgs[pick]=q.msgs[pick]||[{who:'sys',at:demoNow(),text:`You sent your request to ${next.name}`}];
+      if(window.DVStore)DVStore.patchQuote(id,{sups:q.sups,closed:false,msgs:q.msgs});
+      DV.closeLayer();render();toast(`Switched to ${next.name}`);
+    };
+  }
+
+  function openMoreMenu(btn){
+    if(morePop){closeMorePop();return}
+    const pop=document.createElement('div');
+    pop.className='layer layer--pop layer--menu qs-more-pop';
+    pop.setAttribute('role','menu');
+    pop.innerHTML=`
+      <a class="menu-item" role="menuitem" href="${esc(q.tripHref||'trip.html')}">${ic('i-pencil','ic-18')}<span>Edit trip plan</span></a>
+      <button type="button" class="menu-item" role="menuitem" data-mact="switch">${ic('i-send','ic-18')}<span>Switch supplier</span></button>
+      <button type="button" class="menu-item menu-item--danger" role="menuitem" data-mact="close">${ic('i-x','ic-18')}<span>Close request</span></button>
+    `;
+    document.body.appendChild(pop);
+    const r=btn.getBoundingClientRect();
+    pop.style.top=Math.round(r.bottom+6)+'px';
+    pop.style.right=Math.max(12,Math.round(innerWidth-r.right))+'px';
+    btn.setAttribute('aria-expanded','true');
+    morePop=pop;
+    $('[data-mact="switch"]',pop).onclick=()=>{closeMorePop();openSwitchModal(btn)};
+    $('[data-mact="close"]',pop).onclick=()=>{
+      closeMorePop();q.closed=true;
+      if(window.DVStore)DVStore.patchQuote(id,{closed:true});
+      render();toast('Quote request closed');
+    };
+  }
+  document.addEventListener('pointerdown',e=>{if(morePop&&!morePop.contains(e.target)&&!e.target.closest('#q-more'))closeMorePop()});
+
   function render(focus){
-    const k=cur,s=sup(k),p=q.quote[k];
+    closeMorePop();
+    const k=cur,s=sup(k),p=q.closed?null:q.quote[k];
     const subHtml=s.base?`<span>${esc(q.trip)}</span> · <span>${esc(s.base)}</span>`:`<span>${esc(q.trip)}</span>`;
     wrap.innerHTML=`<div class="qs-work" id="sup-panel" role="tabpanel" aria-labelledby="qs-h">
 <header class="qs-bar">
@@ -250,7 +378,7 @@ function quote(){
     <a class="iconbtn qs-back" href="bookings.html#quotes" aria-label="Bookings">${ic('i-back','ic-18')}</a>
     <div class="qs-bar-id"><h1 id="qs-h" tabindex="-1">${esc(s.name)}</h1><p class="sub">${subHtml}</p></div>
   </div>
-  ${tabs()?`<div class="qs-bar-r">${tabs()}</div>`:''}
+  <div class="qs-bar-r">${tabs()}<button type="button" class="iconbtn" id="q-more" aria-label="More options" aria-haspopup="menu" aria-expanded="false">${ic('i-more','ic-18')}</button></div>
 </header>
 <div class="qs-mobbar"><div class="seg-pill" role="tablist" aria-label="View"><button type="button" class="${mobTab==='quote'?'is-on':''}" role="tab" aria-selected="${mobTab==='quote'}" data-mobtab="quote">Quote</button><button type="button" class="${mobTab==='chat'?'is-on':''}" role="tab" aria-selected="${mobTab==='chat'}" data-mobtab="chat">Chat</button></div></div>
 <div class="qs-split" data-mob="${mobTab}">
@@ -272,7 +400,7 @@ function quote(){
     <div class="qs-rscroll"><div class="qs-rinner">${(p&&rightTab==='brief')?briefCard():card(k)}</div></div>
     ${p&&rightTab==='quote'?`<footer class="qs-rdock">
       <div class="qs-rdock-p"><b class="num">${usd(p.total)}</b><span class="sub">${accepted?'Next you’ll check the details and pay. Nothing has been charged yet.':'Nothing is charged until you pay. You can keep messaging them.'}</span></div>
-      <div class="qs-rdock-acts"><button type="button" class="btn btn--m btn--line" data-ask>Ask about this quote</button>${accepted?`<button type="button" class="btn btn--m btn--brand" data-checkout>Continue to checkout</button>`:`<button type="button" class="btn btn--m btn--brand" data-accept>Accept quote</button>`}</div>
+      <div class="qs-rdock-acts">${accepted?`<button type="button" class="btn btn--m btn--brand" data-checkout>Continue to checkout</button>`:`<button type="button" class="btn btn--m btn--brand-soft" data-adjust>Request changes</button><button type="button" class="btn btn--m btn--brand" data-accept>Accept & checkout</button>`}</div>
     </footer>`:''}
   </section>
 </div></div>`;
@@ -288,11 +416,11 @@ function quote(){
       const replyCur=cur,supObj=sup(replyCur);
       setTimeout(()=>{
         const low=v.toLowerCase();
-        let enRep='Thanks for your note — we’ve noted that on your itinerary and will keep everything aligned. Let us know if you’d like any changes to the quote.';
-        let zhRep='收到你的留言，我们已同步记录在方案里。报价或日程还需微调随时告诉我们。';
+        let enRep='Thanks for your note — we’ve noted that on your itinerary and will keep everything aligned. Tap “Request changes” on the right anytime if you’d like an updated quote.';
+        let zhRep='收到你的留言，我们已同步记录在方案里。需要调价或改细节可直接点右侧「要求调整」，我会发新版报价给你确认。';
         if(/price|discount|cheaper|budget|价格|便宜|预算/.test(low)){
-          enRep='We can keep the same private car and guide while trimming accommodation by one tier — that saves about US$180 in total. Shall I update the quote?';
-          zhRep='我们可以保留同样的专车和向导，将其中两晚换为精品庭院房型，总价可节省约 180 美元，需要我更新报价单吗？';
+          enRep='We can keep the same private car and guide while trimming accommodation by one tier — tap “Request changes” on the right and I’ll send an updated quote v2.';
+          zhRep='我们可以保留同样的专车和向导，将住宿换轻一档，点右侧「要求调整」即可让我发一份新版报价 v2 给你。';
         }else if(/kid|child|lantern|family|孩子|亲子|花灯/.test(low)){
           enRep='Great! We’ll include the private lantern-making class for the kids at no extra charge on top of the current quote.';
           zhRep='太好了！我们会把孩子的传统花灯手工体验直接加进当前方案里，不额外加价。';
@@ -301,8 +429,9 @@ function quote(){
         (q.msgs[replyCur]=q.msgs[replyCur]||[]).push(supMsg);
         if(window.DVStore)DVStore.addQuoteMsg(id,replyCur,supMsg);
         if(cur===replyCur&&$('#thread')){redrawThread(true);$('#say').textContent=`New message from ${supObj.name}`}
-      },2200);
+      },2000);
     };
+    const mBtn=$('#q-more');if(mBtn)mBtn.onclick=()=>openMoreMenu(mBtn);
     $$('#sups .day').forEach(b=>b.onclick=()=>pickSup(b.dataset.k));
     $$('[data-rtab]').forEach(b=>b.onclick=()=>{rightTab=b.dataset.rtab;render()});
     $$('[data-mobtab]').forEach(b=>b.onclick=()=>{mobTab=b.dataset.mobtab;render()});
@@ -310,10 +439,8 @@ function quote(){
     if(window.DVInbox)DVInbox.seen(`${id}:${cur}`);   // 看到了这一家的对话：关于它的通知（新报价、新消息）算已读
   }
   function pickSup(k){cur=k;rightTab='quote';unseen[cur]=0;render();const b=$(`#sups .day[data-k="${cur}"]`);b&&b.focus()}
-  // 服务商分页的方向键：左右切到相邻一家，Home / End 到头尾
   wrap.addEventListener('keydown',e=>{const b=e.target.closest('#sups .day');if(!b)return;const k=q.sups.indexOf(b.dataset.k);
     const j={ArrowRight:(k+1)%q.sups.length,ArrowLeft:(k-1+q.sups.length)%q.sups.length,Home:0,End:q.sups.length-1}[e.key];if(j===undefined)return;e.preventDefault();pickSup(q.sups[j])});
-  // 重画对话。scroll：滚到最新一条（自己发的、或者本来就在底部附近）；不然只在底部出一个「N new messages」提示，不把人从正在看的地方拽走
   const sc=()=>$('.qs-tscroll')||$('.panel .scroll');
   const atBottom=()=>{const s=sc();return s.scrollTop+s.clientHeight>=s.scrollHeight-160};
   let pend=0;
@@ -323,29 +450,76 @@ function quote(){
     pend=n;b.hidden=!n;b.textContent=n===1?'1 new message':`${n} new messages`}
   function redrawThread(scroll){const near=atBottom();$('#thread').outerHTML=thread(cur);const l=$('#thread').lastElementChild;
     if(scroll||near){if(l)l.scrollIntoView({block:'nearest'});pill(0)}else pill(pend+1)}
+  function proceedCheckout(opener){
+    const p=q.quote[cur];
+    const goCheckout=()=>{
+      accepted=true;if(window.DVStore)DVStore.acceptQuote(id);
+      const oidQ=id==='Q-530914'?'&oid=B-205002':'';
+      location.href=`checkout.html#kind=quote&id=${encodeURIComponent(id)}${oidQ}`;
+    };
+    if(q.tripDirty){
+      const isZh=window.DVLang&&DVLang.lang==='zh';
+      const diffTxt=(q.dirtyDiff||[]).join(' · ')||(isZh?'收到报价后修改了行程':'Itinerary edited after quote');
+      const dirtyMsg=isZh?`${diffTxt}。建议先请服务商按最新行程更新报价，或确认仍按原报价结账。`:`${diffTxt}. Ask the supplier to reconfirm before paying, or continue under the original quote terms.`;
+      const el=DV.openLayer({
+        kind:'modal',label:'Your trip changed after this quote',opener,
+        html:`<button type="button" class="layer-x" data-close aria-label="Close">${ic('i-x','ic-18')}</button>
+<h3>Your trip changed after this quote</h3>
+<p class="sub">${esc(dirtyMsg)}</p>
+<div class="layer-foot"><button type="button" class="btn btn--m btn--line" id="qs-dirty-old">Pay original terms</button><button type="button" class="btn btn--m btn--brand" id="qs-dirty-sync">Request updated quote</button></div>`
+      });
+      $('#qs-dirty-old',el).onclick=()=>{DV.closeLayer();goCheckout()};
+      $('#qs-dirty-sync',el).onclick=()=>{DV.closeLayer();openAdjustModal(opener)};
+      return;
+    }
+    dialog({title:'Accept this quote?',opener,body:`${p.name} · ${usd(p.total)} · ${p.dates}. Next you’ll check the details and pay. Nothing is charged yet.`,ok:'Accept & checkout',onOk:goCheckout});
+  }
   wrap.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t)return;
     if(t.hasAttribute('data-pdf')){
       const p=q.quote[cur];
       DV.openDocModal({
-        title:p?p.name:q.trip,
-        subtitle:`${sup(cur).name} · ${id}`,
-        code:id,
-        rows:q.ask||[],
+        title:p?p.name:q.trip,subtitle:`${sup(cur).name} · ${id}`,code:id,rows:q.ask||[],
         sections:p?[{h:'Included',items:p.incl||[]},{h:'Not included',items:p.excl||[]}]:[],
         priceLines:p?[[`${p.name} · ${p.pax} travellers`,usd(p.total)]]:[],
-        total:p?usd(p.total):'',
-        policy:p?(p.policy||[]).map(D.pol):[],
-        opener:t
+        total:p?usd(p.total):'',policy:p?(p.policy||[]).map(D.pol):[],opener:t
       });
     }
-    else if(t.hasAttribute('data-ask')){if(innerWidth<1024&&mobTab!=='chat'){mobTab='chat';render()}const m=$('#msg');m&&m.focus()}
+    else if(t.hasAttribute('data-adjust'))openAdjustModal(t);
+    else if(t.hasAttribute('data-reopen')){q.closed=false;if(window.DVStore)DVStore.patchQuote(id,{closed:false});render();toast('Quote reopened')}
+    else if(t.hasAttribute('data-switch-sup'))openSwitchModal(t);
     else if(t.hasAttribute('data-orig-key')){const ok=t.dataset.origKey;showOrig[ok]=!showOrig[ok];const y=sc().scrollTop;$('#thread').outerHTML=thread(cur);sc().scrollTop=y;const nb=$(`[data-orig-key="${ok}"]`);nb&&nb.focus({preventScroll:true})}
     else if(t.hasAttribute('data-checkout')){const oidQ=id==='Q-530914'?'&oid=B-205002':'';location.href=`checkout.html#kind=quote&id=${encodeURIComponent(id)}${oidQ}`}
-    else if(t.hasAttribute('data-accept')){const p=q.quote[cur];
-      dialog({title:'Accept this quote?',opener:t,body:`${p.name} · ${usd(p.total)} · ${p.dates}. Next you’ll check the details and pay. Nothing is charged yet.`,ok:'Accept quote',
-        onOk:()=>{accepted=true;if(window.DVStore)DVStore.acceptQuote(id);render();toast('Quote accepted');return $('[data-checkout]')}})}
+    else if(t.hasAttribute('data-accept'))proceedCheckout(t);
   });
+  // 从行程页新发出的询价单：先展示真实等待态，2.2 秒后自动收到贴合该行程的首版报价 v1，完整串通议价与结账
+  if(!q.quote[cur]&&q.autoQuoteSeed&&!q.closed){
+    const targetCur=cur;
+    setTimeout(()=>{
+      if(q.quote[targetCur]||q.closed)return;
+      const seed=q.autoQuoteSeed;
+      q.quote[targetCur]={
+        ver:'v1',name:seed.name,total:seed.total,pax:seed.pax,dates:seed.dates,
+        incl:seed.incl,excl:seed.excl,
+        policy:[['Full refund if you cancel by',D.relBJ(7,23,59)],['50% back if you cancel by',D.relBJ(14,23,59)],'No refund after that'],
+        file:seed.file,at:new Date().toISOString()
+      };
+      const sysM={who:'sys',at:new Date().toISOString(),text:`Quote v1 received · ${usd(seed.total)}`,quote:1};
+      const supM={
+        who:'sup',at:new Date().toISOString(),fresh:1,
+        text:'Thanks for sharing your edited itinerary. Here is our initial quote on the right — tap “Request changes” anytime if you’d like to adjust budget or details.',
+        orig:'收到你刚编辑好的行程单，首版报价已发在右侧。如需微调预算或房型，随时点右下角「要求调整」。'
+      };
+      (q.msgs[targetCur]=q.msgs[targetCur]||[]).push(sysM,supM);
+      if(window.DVStore){
+        DVStore.patchQuote(id,{quote:q.quote,autoQuoteSeed:null});
+        DVStore.addQuoteMsg(id,targetCur,sysM);
+        DVStore.addQuoteMsg(id,targetCur,supM);
+      }
+      render();
+      toast('Quote v1 received');
+    },2200);
+  }
   // 人就在这一页：服务商的新消息直接出现在对话里（不弹提醒，inbox.js 已经标了已读）；看的不是这一家就在分页上记个数
   document.addEventListener('dvinbox:arrive',e=>{const {rec,msg}=e.detail;if(!rec.thread||!rec.thread.startsWith(`${id}:`)||!msg)return;
     const tk=rec.thread.split(':')[1];if(!tk)return;

@@ -478,20 +478,9 @@ window.DVB03_RENDER_COND_EMPTY=function(opts={}){
     cityKey:opts.cityKey||(cityList[0]&&cityList[0].key)||'',
     cityLabel:opts.cityLabel||(cityList.length?cityList.map(c=>c.en).join(' & '):''),
     days:opts.days!=null?+opts.days:null,
+    daysRaw:opts.days!=null?String(opts.days):'',
     over14:Boolean(opts.over14||(opts.days!=null&&+opts.days>14))
   };
-  const CITY_OPTS=[
-    {value:'chengdu',label:'Chengdu'},{value:'beijing',label:'Beijing'},
-    {value:'shanghai',label:'Shanghai'},{value:'xian',label:'Xi’an'},
-    {value:'hangzhou',label:'Hangzhou'},{value:'guangzhou',label:'Guangzhou'},
-    {value:'wuyuan',label:'Wuyuan'},{value:'guilin',label:'Guilin'},
-    {value:'huangshan',label:'Huangshan'},{value:'lijiang',label:'Lijiang'}
-  ];
-  const DAY_OPTS=[
-    {value:'3',label:'3 days'},{value:'5',label:'5 days'},
-    {value:'7',label:'7 days'},{value:'10',label:'10 days'},
-    {value:'14',label:'14 days'},{value:'18',label:'Over 14 days (custom quote)'}
-  ];
   const QUICK_PICKS=[
     {cityKey:'chengdu',cityLabel:'Chengdu',days:5,label:'Chengdu · 5 days'},
     {cityKey:'xian',cityKeys:['xian','chengdu'],cityLabel:'Xi’an & Chengdu',days:7,label:'Xi’an + Chengdu · 7 days'},
@@ -501,108 +490,561 @@ window.DVB03_RENDER_COND_EMPTY=function(opts={}){
     ?DV.ui.emptyCat('trips',{size:'md'})
     :`<div class="empty-cat empty-cat--md" aria-hidden="true"><div class="empty-cat-motion is-settle"><img class="empty-cat-img" src="img/empty-cats/trips.png" alt=""></div></div>`;
 
-  const paint=()=>{
-    const hasCity=Boolean(state.cityLabel);
-    const hasValidDays=state.days!=null&&state.days>=1&&state.days<=14;
-    const doneCnt=(hasCity?1:0)+(hasValidDays?1:0);
-    const title=opts.title||(opts.hideCard
-      ?'Your itinerary will appear here'
-      :state.over14?'Custom trips over 14 days':'Your itinerary will appear here');
-    const sub=opts.sub||(opts.hideCard
-      ?'Tell me your China city and trip length to build a daily plan automatically.'
-      :state.over14
-        ?'Auto-planning supports 1–14 days. Request a free custom quote for longer routes, or start with a core segment.'
-        :hasCity&&!hasValidDays
-          ?`${state.cityLabel} is set — add trip length to auto-build your daily plan.`
-          :!hasCity&&hasValidDays
-            ?`${state.days} days noted — pick a China destination to auto-build your daily plan.`
-            :'Add a China destination and length (1–14 days) to auto-build your daily plan.');
+  const tr=(s)=>(window.DVLang&&typeof DVLang.word==='function'&&DVLang.lang&&DVLang.lang!=='en')?DVLang.word(s):s;
+  const parseDays=(raw)=>{
+    const s=String(raw||'').trim();
+    if(!s)return {val:null,invalid:false,over14:false};
+    const m=s.match(/^(\d+)\s*(?:天|日|days?|d|jours?)?$/i);
+    if(!m)return {val:null,invalid:true,over14:false};
+    const n=+m[1];
+    if(!Number.isFinite(n)||n<1)return {val:null,invalid:true,over14:false};
+    if(n>14)return {val:n,invalid:false,over14:true};
+    return {val:n,invalid:false,over14:false};
+  };
 
-    const actionHtml=opts.actionBtn
-      ?`<div class="b03-cond-act"><a class="btn btn--m btn--brand" href="${esc(opts.actionBtn.href||'quote.html#mode=custom')}">${esc(opts.actionBtn.text||'Request custom quote')}</a></div>`
-      :'';
+  const resolveCityPayload=(payload)=>{
+    const lbl=String(payload.cityLabel||'').trim();
+    let cObjs=[];
+    let keys=[];
+    if(window.DVIntent){
+      if(Array.isArray(payload.cityKeys)&&payload.cityKeys.length&&payload._fromQuick){
+        cObjs=payload.cityKeys.map(k=>DVIntent.getCityByKey(k)).filter(Boolean);
+        keys=cObjs.map(c=>c.key);
+      }
+      if(!cObjs.length&&lbl&&typeof DVIntent.classify==='function'){
+        const cls=DVIntent.classify(`${lbl} ${payload.days} days`);
+        if(cls&&Array.isArray(cls.cities)&&cls.cities.length){
+          cObjs=cls.cities;
+          keys=cObjs.map(c=>c.key);
+        }
+      }
+      if(!cObjs.length&&payload.cityKey){
+        const byKey=DVIntent.getCityByKey(payload.cityKey);
+        if(byKey){cObjs=[byKey];keys=[byKey.key]}
+      }
+      if(!cObjs.length){
+        const fallback=DVIntent.getCityByKey('chengdu');
+        const safeLbl=lbl||'Chengdu';
+        if(fallback){
+          cObjs=[{...fallback,zh:safeLbl,en:safeLbl}];
+          keys=[fallback.key];
+        }
+      }
+    }
+    return {...payload,cityLabel:lbl||'Chengdu',cityKey:keys[0]||payload.cityKey||'chengdu',cityKeys:keys,cities:cObjs};
+  };
 
-    const cardHtml=opts.hideCard?actionHtml:`
-      <div class="b03-cond-card">
-        <div class="b03-cond-hd">
-          <strong>Required to auto-build</strong>
-          <span class="b03-cond-badge${doneCnt===2?' is-done':''}">${doneCnt} / 2 ready</span>
-        </div>
-        <div class="b03-cond-grid">
-          <button type="button" class="b03-cond-slot${hasCity?' is-done':''}" id="b03-cond-city" aria-haspopup="menu">
-            <span class="b03-cond-ic">${hasCity?ic('i-check','ic ic-16'):'1'}</span>
-            <span class="b03-cond-txt">
-              <span class="b03-cond-k">Destination</span>
-              <span class="b03-cond-v">${esc(hasCity?state.cityLabel:'Pick a China city')}</span>
-            </span>
-          </button>
-          <button type="button" class="b03-cond-slot${hasValidDays?' is-done':(state.over14?' is-warn':'')}" id="b03-cond-days" aria-haspopup="menu">
-            <span class="b03-cond-ic">${hasValidDays?ic('i-check','ic ic-16'):'2'}</span>
-            <span class="b03-cond-txt">
-              <span class="b03-cond-k">Trip length (1–14 days)</span>
-              <span class="b03-cond-v">${esc(hasValidDays?`${state.days} days`:(state.over14?`${state.days} days (over 14)`:'Pick days'))}</span>
-            </span>
-          </button>
-        </div>
-        ${state.over14?`<div class="b03-cond-over"><p>For trips over 14 days, local suppliers can tailor a multi-stage plan and quote.</p><button type="button" class="btn btn--s btn--brand-soft" id="b03-cond-quote">Request custom quote</button></div>`:''}
-        <p class="b03-cond-note">Auto-builds once city and days are set. Add travellers or budget in chat anytime.</p>
+  const triggerReady=(rawPayload)=>{
+    const payload=resolveCityPayload(rawPayload);
+    if(typeof opts.onReady==='function'){opts.onReady(payload);return}
+    if(window.DVIntent&&window.DVStore){
+      const cObjs=payload.cities||[];
+      const keys=payload.cityKeys||[];
+      const rec=DVIntent.buildTripRecord({stage:'full',multi:cObjs.length>=2,raw:`${payload.cityLabel} ${payload.days} days`,cities:cObjs,cityKeys:keys,days:payload.days,pax:opts.pax!=null?opts.pax:null,purpose:'leisure',isBigGroup:false,attachments:[]});
+      const saved=DVStore.createTrip(rec);
+      location.hash=`#tid=${encodeURIComponent(saved.id)}&gen=1`;
+      location.reload();
+    }
+  };
+
+  const initHasCity=Boolean(state.cityLabel);
+  const initHasDays=state.days!=null&&state.days>=1&&state.days<=14;
+  const initDone=(initHasCity?1:0)+(initHasDays?1:0);
+  const title=opts.title||(opts.hideCard
+    ?'Your itinerary will appear here'
+    :state.over14?'Custom trips over 14 days':'Your itinerary will appear here');
+  const sub=opts.sub||(opts.hideCard
+    ?'Tell me your China city and trip length to build a daily plan automatically.'
+    :state.over14
+      ?'Auto-planning supports 1–14 days. Request a free custom quote for longer routes, or start with a core segment.'
+      :initHasCity&&!initHasDays
+        ?`${state.cityLabel} is set — add trip length to auto-build your daily plan.`
+        :!initHasCity&&initHasDays
+          ?`${state.days} days noted — enter a China destination to auto-build your daily plan.`
+          :'Enter a China destination and length (1–14 days) to build your daily plan.');
+
+  const actionHtml=opts.actionBtn
+    ?`<div class="b03-cond-act"><button type="button" class="btn btn--m btn--brand" id="b03-cond-act-btn">${esc(opts.actionBtn.text||'Request custom quote')}</button></div>`
+    :'';
+
+  const initCityVal=initHasCity?tr(state.cityLabel):'';
+  const cardHtml=opts.hideCard?actionHtml:`
+    <div class="b03-cond-card">
+      <div class="b03-cond-hd">
+        <strong>Required to auto-build</strong>
+        <span class="b03-cond-badge${initDone===2?' is-done':''}" id="b03-cond-badge">${initDone} / 2 ready</span>
       </div>
-      ${doneCnt===0&&!state.over14?`<div class="b03-cond-quick"><span class="b03-cond-quick-lbl">Not sure yet? Try:</span><div class="chips">${QUICK_PICKS.map((p,i)=>`<button type="button" class="chip" data-cond-quick="${i}">${esc(p.label)}</button>`).join('')}</div></div>`:''}`;
+      <div class="b03-cond-grid">
+        <div class="b03-cond-item${initHasCity?' is-done':''}" id="b03-cond-f-city">
+          <div class="b03-cond-lbl">
+            <span class="b03-cond-ic" id="b03-cond-ic-city">${initHasCity?ic('i-check','ic ic-14'):'1'}</span>
+            <label class="b03-cond-k" for="b03-cond-city-in">Destination</label>
+          </div>
+          <input type="text" class="input" id="b03-cond-city-in" autocomplete="off" placeholder="e.g. Chengdu, Xi’an" value="${esc(initCityVal)}">
+        </div>
+        <div class="b03-cond-item${initHasDays?' is-done':(state.over14?' is-warn':'')}" id="b03-cond-f-days">
+          <div class="b03-cond-lbl">
+            <span class="b03-cond-ic" id="b03-cond-ic-days">${initHasDays?ic('i-check','ic ic-14'):'2'}</span>
+            <label class="b03-cond-k" for="b03-cond-days-in">Trip length (1–14 days)</label>
+          </div>
+          <input type="text" inputmode="numeric" class="input num" id="b03-cond-days-in" autocomplete="off" placeholder="Enter 1–14" value="${esc(state.daysRaw)}">
+        </div>
+      </div>
+      <p class="b03-cond-err" id="b03-cond-err" role="alert" hidden>Enter a number from 1 to 14.</p>
+      <div class="b03-cond-over" id="b03-cond-over"${state.over14?'':' hidden'}>
+        <p>For trips over 14 days, local suppliers can tailor a multi-stage plan and quote.</p>
+        <button type="button" class="btn btn--s btn--brand-soft" id="b03-cond-quote">Request custom quote</button>
+      </div>
+      <button type="button" class="btn btn--m btn--brand b03-cond-go" id="b03-cond-go"${initDone===2?'':' disabled'}>Generate itinerary</button>
+      <p class="b03-cond-note">Add travellers or budget in chat anytime.</p>
+    </div>
+    ${initDone===0&&!state.over14?`<div class="b03-cond-quick"><span class="b03-cond-quick-lbl">Not sure yet? Try:</span><div class="chips">${QUICK_PICKS.map((p,i)=>`<button type="button" class="chip" data-cond-quick="${i}">${esc(p.label)}</button>`).join('')}</div></div>`:''}`;
 
-    let box=$('#b03-cond-empty',wrap);
-    if(!box){box=document.createElement('div');box.id='b03-cond-empty';box.className='b03-cond-empty';wrap.append(box)}
-    box.innerHTML=`${catHtml}<h2 class="b03-cond-title">${esc(title)}</h2><p class="b03-cond-sub">${esc(sub)}</p>${cardHtml}`;
+  let box=$('#b03-cond-empty',wrap);
+  if(!box){box=document.createElement('div');box.id='b03-cond-empty';box.className='b03-cond-empty';wrap.append(box)}
+  box.innerHTML=`${catHtml}<h2 class="b03-cond-title">${esc(title)}</h2><p class="b03-cond-sub">${esc(sub)}</p>${cardHtml}`;
 
-    const triggerReady=(payload)=>{
-      if(typeof opts.onReady==='function'){opts.onReady(payload);return}
-      if(window.DVIntent&&window.DVStore){
-        const keys=payload.cityKeys||[payload.cityKey||'chengdu'];
-        const cObjs=keys.map(k=>DVIntent.getCityByKey(k)).filter(Boolean);
-        const rec=DVIntent.buildTripRecord({stage:'full',multi:cObjs.length>=2,raw:`${payload.cityLabel} ${payload.days} days`,cities:cObjs,cityKeys:keys,days:payload.days,pax:opts.pax!=null?opts.pax:null,purpose:'leisure',isBigGroup:false,attachments:[]});
-        const saved=DVStore.createTrip(rec);
-        location.hash=`#tid=${encodeURIComponent(saved.id)}&gen=1`;
-        location.reload();
+  const cityIn=$('#b03-cond-city-in',box);
+  const daysIn=$('#b03-cond-days-in',box);
+  const fCity=$('#b03-cond-f-city',box);
+  const fDays=$('#b03-cond-f-days',box);
+  const icCity=$('#b03-cond-ic-city',box);
+  const icDays=$('#b03-cond-ic-days',box);
+  const badge=$('#b03-cond-badge',box);
+  const errEl=$('#b03-cond-err',box);
+  const overEl=$('#b03-cond-over',box);
+  const goBtn=$('#b03-cond-go',box);
+
+  const initCityRaw=initCityVal;
+  const syncUI=()=>{
+    const cityVal=(cityIn?cityIn.value:'').trim();
+    const dInfo=parseDays(daysIn?daysIn.value:'');
+    if(cityVal!==initCityRaw)state.cityKey='';
+    state.cityLabel=cityVal;
+    state.days=dInfo.val;
+    state.over14=dInfo.over14;
+    const hasCity=Boolean(cityVal);
+    const hasValidDays=dInfo.val!=null&&!dInfo.over14&&!dInfo.invalid;
+    const doneCnt=(hasCity?1:0)+(hasValidDays?1:0);
+    if(fCity)fCity.classList.toggle('is-done',hasCity);
+    if(icCity)icCity.innerHTML=hasCity?ic('i-check','ic ic-14'):'1';
+    if(fDays){
+      fDays.classList.toggle('is-done',hasValidDays);
+      fDays.classList.toggle('is-warn',dInfo.over14||dInfo.invalid);
+    }
+    if(icDays)icDays.innerHTML=hasValidDays?ic('i-check','ic ic-14'):'2';
+    if(badge){
+      badge.classList.toggle('is-done',doneCnt===2);
+      badge.textContent=tr(`${doneCnt} / 2 ready`);
+    }
+    if(errEl)errEl.hidden=!dInfo.invalid;
+    if(daysIn){
+      daysIn.classList.toggle('is-err',dInfo.invalid);
+      daysIn.setAttribute('aria-invalid',dInfo.invalid?'true':'false');
+    }
+    if(overEl)overEl.hidden=!dInfo.over14;
+    if(goBtn)goBtn.disabled=!(hasCity&&hasValidDays);
+    if(typeof opts.onPartial==='function')opts.onPartial({...state});
+  };
+
+  const trySubmit=()=>{
+    const cityVal=(cityIn?cityIn.value:'').trim();
+    const dInfo=parseDays(daysIn?daysIn.value:'');
+    if(!cityVal){cityIn?.focus();return}
+    if(dInfo.over14){$('#b03-cond-quote',box)?.focus();return}
+    if(dInfo.val==null||dInfo.invalid){if(errEl)errEl.hidden=false;daysIn?.focus();return}
+    triggerReady({cityKey:state.cityKey,cityLabel:cityVal,days:dInfo.val});
+  };
+
+  let imeComposing=false;
+  [cityIn,daysIn].filter(Boolean).forEach((inp)=>{
+    inp.addEventListener('compositionstart',()=>{imeComposing=true});
+    inp.addEventListener('compositionend',()=>{imeComposing=false;syncUI()});
+    inp.addEventListener('input',syncUI);
+    inp.addEventListener('keydown',(e)=>{
+      if(e.key==='Enter'&&!imeComposing){
+        e.preventDefault();
+        if(inp===cityIn&&!(daysIn&&daysIn.value.trim())){daysIn?.focus();return}
+        trySubmit();
+      }
+    });
+  });
+  if(goBtn)goBtn.onclick=trySubmit;
+
+  const actBtn=$('#b03-cond-act-btn',box);
+  if(actBtn){
+    actBtn.onclick=()=>{
+      if(opts.actionBtn&&typeof opts.actionBtn.onClick==='function'){opts.actionBtn.onClick();return}
+      if(typeof window.DV_OPEN_CUSTOM_QUOTE==='function'){
+        window.DV_OPEN_CUSTOM_QUOTE({
+          mode:opts.customMode||'single_item',
+          cityLabel:state.cityLabel,
+          days:state.days,
+          pax:opts.pax,
+          opener:actBtn
+        });
       }
     };
+  }
 
-    const cityBtn=$('#b03-cond-city',box);
-    if(cityBtn&&window.DV&&DV.ui&&DV.ui.openSelectMenu){
-      cityBtn.onclick=()=>DV.ui.openSelectMenu({
-        anchor:cityBtn,label:'Pick a China city',items:CITY_OPTS,value:state.cityKey,
-        onSelect:(val,it)=>{
-          state.cityKey=val;state.cityLabel=it.label;
-          if(state.days!=null&&state.days>=1&&state.days<=14){
-            triggerReady({cityKey:state.cityKey,cityKeys:[state.cityKey],cityLabel:state.cityLabel,days:state.days});
-            return;
-          }
-          paint();
-          if(typeof opts.onPartial==='function')opts.onPartial({...state});
-        }
-      });
+  const qBtn=$('#b03-cond-quote',box);
+  if(qBtn)qBtn.onclick=()=>{
+    const liveCity=(cityIn?cityIn.value:'').trim()||state.cityLabel;
+    const liveDaysInfo=parseDays(daysIn?daysIn.value:'');
+    const liveDays=liveDaysInfo.val||state.days||18;
+    if(typeof window.DV_OPEN_CUSTOM_QUOTE==='function'){
+      window.DV_OPEN_CUSTOM_QUOTE({mode:'over14',cityLabel:liveCity,days:liveDays,pax:opts.pax,opener:qBtn});
     }
-    const daysBtn=$('#b03-cond-days',box);
-    if(daysBtn&&window.DV&&DV.ui&&DV.ui.openSelectMenu){
-      daysBtn.onclick=()=>DV.ui.openSelectMenu({
-        anchor:daysBtn,label:'Pick days',items:DAY_OPTS,value:state.days!=null?String(state.days):undefined,
-        onSelect:(val)=>{
-          const d=+val;state.days=d;state.over14=d>14;
-          if(!state.over14&&state.cityLabel){
-            triggerReady({cityKey:state.cityKey,cityKeys:[state.cityKey],cityLabel:state.cityLabel,days:d});
-            return;
-          }
-          paint();
-          if(typeof opts.onPartial==='function')opts.onPartial({...state});
-        }
-      });
-    }
-    const qBtn=$('#b03-cond-quote',box);
-    if(qBtn)qBtn.onclick=()=>{location.href='quote.html#mode=custom'};
-    $$('[data-cond-quick]',box).forEach(b=>b.onclick=()=>{
-      const p=QUICK_PICKS[+b.dataset.condQuick];if(!p)return;
-      triggerReady({cityKey:p.cityKey,cityKeys:p.cityKeys||[p.cityKey],cityLabel:p.cityLabel,days:p.days});
-    });
   };
-  paint();
+  $$('[data-cond-quick]',box).forEach(b=>b.onclick=()=>{
+    const p=QUICK_PICKS[+b.dataset.condQuick];if(!p)return;
+    triggerReady({_fromQuick:true,cityKey:p.cityKey,cityKeys:p.cityKeys||[p.cityKey],cityLabel:p.cityLabel,days:p.days});
+  });
+};
+
+// [1b] 需求级定制询价弹窗（>14 天长程 / 纯单项服务 / 零供给 · 匹配 6 家服务商、默认展前 3 家可展开全部、单次任选 1–3 家）
+const CUSTOM_SUPPLIERS=[
+  {id:'cq_shu',av:'SC',avZh:'蜀',regions:['chengdu','sichuan','chongqing','yunnan','guilin'],
+    nameZh:'蜀韵慢游定制社',nameEn:'Shu Slow Travel Studio',
+    shortZh:'成都 · 英/中 · 跨省长线专车',shortEn:'Chengdu · EN/ZH · Multi-province routes',
+    baseZh:'成都 · 覆盖川渝云贵 · 英语 / 中文',baseEn:'Chengdu · Sichuan, Yunnan & Chongqing · English, Chinese',
+    specZh:'15–30 天跨省慢游、独行与小团专车分段规划',specEn:'15–30 day multi-province routes · solo & private MPV pacing',
+    groupZh:'1–16 人私家团 / 独行友好',groupEn:'1–16 guests · solo-friendly',
+    bioZh:'常驻成都自有车队与签约英语向导，熟悉西南跨省高铁衔接与长程分段住宿安排，支持按阶段灵活调宿与自由日留白。',
+    bioEn:'Chengdu-based licensed agency with in-house vehicles and English guides, focused on unhurried multi-week southwest China routes.'},
+  {id:'cq_west',av:'WS',avZh:'西',regions:['chengdu','xian','beijing','dunhuang','xinjiang','yunnan'],
+    nameZh:'西行丝路旅业',nameEn:'Westbound Silk Road Travel',
+    shortZh:'成都 / 西安 · 英/法/中 · 跨省大环线',shortEn:'Chengdu & Xi’an · EN/FR/ZH · Cross-China loops',
+    baseZh:'成都 / 西安 · 跨省长线自营 · 英语 / 法语 / 中文',baseEn:'Chengdu & Xi’an · Multi-province routes · English, French, Chinese',
+    specZh:'古都+西南大环线、高铁与包车联运、外宾酒店代订',specEn:'Imperial + southwest loops · rail & private car · foreign-guest hotels',
+    groupZh:'1–24 人定制与小团',groupEn:'1–24 guests · private & small groups',
+    bioZh:'在西安与成都双城设接待点，专攻 14 天以上中国纵贯线路，可提供分段报价与多口岸异地开口程衔接。',
+    bioEn:'Dual offices in Xi’an and Chengdu handling 14+ day cross-China routes, open-jaw airport transfers and bilingual support.'},
+  {id:'cq_panda',av:'PB',avZh:'巴',regions:['chengdu','chongqing','guilin','zhangjiajie'],
+    nameZh:'巴蜀行旅规划',nameEn:'Bashu Private Journeys',
+    shortZh:'成都 · 英/日/中 · 深度美食与包车接送',shortEn:'Chengdu · EN/JA/ZH · Local food & private cars',
+    baseZh:'成都 · 覆盖四川全境 · 英语 / 日语 / 中文',baseEn:'Chengdu · All of Sichuan · English, Japanese, Chinese',
+    specZh:'深度美食人文、大熊猫研学、单品接送与专车包日',specEn:'Food & heritage · panda conservation · private cars & pickups',
+    groupZh:'1–12 人定制小团',groupEn:'1–12 guests · boutique private trips',
+    bioZh:'专注四川本地深度与慢节奏体验，支持整程定制，也承接单独机场接送、包车与英文陪同等单项服务。',
+    bioEn:'Local Sichuan operator supporting both multi-week custom itineraries and standalone airport transfers, day cars and guides.'},
+  {id:'cq_shanjv',av:'WY',avZh:'婺',regions:['wuyuan','jingdezhen','huangshan','hangzhou','shanghai'],
+    nameZh:'婺源山居旅行',nameEn:'Wuyuan Hillside Travel',
+    shortZh:'婺源 · 英/中 · 徽州古村与华东手作',shortEn:'Wuyuan · EN/ZH · Huizhou villages & craft',
+    baseZh:'婺源 · 覆盖徽州/景德镇/华东 · 英语 / 中文',baseEn:'Wuyuan · Huizhou, Jingdezhen & East China · English, Chinese',
+    specZh:'江南徽州慢游、手工艺深度线与小众古村连住',specEn:'East China villages · craft workshops & boutique stays',
+    groupZh:'1–12 人私家团',groupEn:'1–12 guests · private trips',
+    bioZh:'扎根婺源与皖南徽州，可与华东高铁网络无缝衔接，适合将江南古村、瓷都手作纳入长程路线。',
+    bioEn:'Boutique operator across Wuyuan, Huizhou and Jingdezhen connecting seamlessly to Shanghai and Hangzhou rail hubs.'},
+  {id:'cq_gba',av:'GB',avZh:'华',regions:['guangzhou','shenzhen','shanghai','beijing','hangzhou'],
+    nameZh:'华南商旅定制社',nameEn:'South China Corporate & Leisure',
+    shortZh:'广州 · 英/日/中 · 展会车译与商旅延伸',shortEn:'Guangzhou · EN/JA/ZH · Trade fairs & MPVs',
+    baseZh:'广州 · 覆盖大湾区及一线枢纽 · 英语 / 中文 / 日语',baseEn:'Guangzhou · Greater Bay & major hubs · English, Chinese, Japanese',
+    specZh:'广交会展期车译、企业收据开具及商旅混合延伸线',specEn:'Trade fairs, interpreters, corporate receipts & bleisure routes',
+    groupZh:'1–30 人商旅与定制团',groupEn:'1–30 guests · corporate & private',
+    bioZh:'专精广交会与华南商旅接待，自有 7–19 座商务车队与行业双语口译，亦支持商旅后衔接西南或华东休闲行程。',
+    bioEn:'Corporate and private DMC in Guangzhou providing exhibition MPVs, bilingual interpreters, company invoices and leisure extensions.'},
+  {id:'cq_china',av:'CN',avZh:'神',regions:['beijing','shanghai','xian','chengdu','guilin','yunnan','hangzhou','guangzhou'],
+    nameZh:'神州慢行定制',nameEn:'China Horizon Custom Travel',
+    shortZh:'北京 / 上海 · 英/法/中 · 全国跨区长线',shortEn:'Beijing & Shanghai · EN/FR/ZH · Nationwide trips',
+    baseZh:'北京 / 上海 · 全国重点城市联运 · 英语 / 法语 / 中文',baseEn:'Beijing & Shanghai · Nationwide network · English, French, Chinese',
+    specZh:'15–30 天跨区长线统筹、多城口岸进出与全包分段报价',specEn:'15–30 day cross-China coordination · multi-hub open-jaw routing',
+    groupZh:'1–36 人散客与同业大团',groupEn:'1–36 guests · FIT & trade groups',
+    bioZh:'覆盖国内主要入境口岸与旅游大区，由固定英文行程顾问统筹跨省车、房、高铁衔接，适合超 14 天多省联游。',
+    bioEn:'Nationwide licensed China operator coordinating long multi-region trips, open-jaw arrival logistics and single-invoice quotes.'}
+];
+
+window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
+  if(!window.DV||!DV.openLayer)return;
+  const isZh=window.DVLang&&(DVLang.lang==='zh'||DVLang.lang==='zh-Hant');
+  const tr=(s)=>(window.DVLang&&typeof DVLang.word==='function'&&DVLang.lang&&DVLang.lang!=='en')?DVLang.word(s):s;
+  const t2=(zhStr,enStr)=>isZh?zhStr:enStr;
+  const mode=opts.mode||'over14';
+  const rawCity=String(opts.cityLabel||'').trim();
+  const matchedCls=rawCity&&window.DVIntent&&DVIntent.classify?DVIntent.classify(rawCity):null;
+  const cityKeys=(matchedCls&&matchedCls.cities||[]).map(c=>c.key);
+  const scored=CUSTOM_SUPPLIERS.map((s,idx)=>{
+    const hits=cityKeys.filter(k=>s.regions.includes(k)).length;
+    return {s,score:hits*10+(CUSTOM_SUPPLIERS.length-idx)};
+  }).sort((a,b)=>b.score-a.score).map(x=>x.s);
+  const suppliers=opts.zeroMatch?[]:scored;
+  const MAX_PICK=3;
+  const DEFAULT_SHOW=3;
+  const selected=new Set(suppliers.slice(0,Math.min(2,suppliers.length)).map(s=>s.id));
+  let showAll=false;
+
+  const initDays=opts.days!=null&&opts.days!==''?String(opts.days):'';
+  const initWhen=mode==='single_item'
+    ?(initDays?`${initDays} ${isZh?'天':'days'}`:'')
+    :(initDays?`${initDays} ${isZh?'天':'days'}`:'');
+  const initPax=opts.pax!=null&&+opts.pax>0?String(opts.pax):'';
+  const scopeBadge=mode==='over14'
+    ?'Over 14 days · Custom request'
+    :mode==='single_item'?'Single service · Custom request':'Demand-level custom request';
+  const notePh=mode==='single_item'
+    ?'Pickup time, luggage count, vehicle size or interpreter language'
+    :'Pacing, hotel level, vehicle type or stage split preferences';
+
+  const supRowHtml=(s,idx)=>{
+    const name=t2(s.nameZh,s.nameEn);
+    const shortLine=t2(s.shortZh,s.shortEn);
+    const on=selected.has(s.id);
+    const chkHtml=(DV.ui&&DV.ui.checkbox)
+      ?DV.ui.checkbox({value:s.id,checked:on,label:name})
+      :`<span class="chk"><input type="checkbox" value="${esc(s.id)}"${on?' checked':''}><span class="chk-box" aria-hidden="true">${ic('i-chk-off','ic chk-off')}${ic('i-chk-on','ic chk-on')}</span></span>`;
+    return `<label class="pickrow b03-cq-row${on?' is-on':''}" data-cq-row="${esc(s.id)}"${idx>=DEFAULT_SHOW?' hidden':''}>
+      ${chkHtml}
+      <span class="av" translate="no">${esc(t2(s.avZh||s.av,s.av))}</span>
+      <span class="b03-cq-row-main">
+        <span class="b03-cq-row-info"><b>${esc(name)}</b><small>${esc(shortLine)}</small></span>
+        <button type="button" class="b03-cq-prof-btn" data-cq-prof="${esc(s.id)}">Company profile</button>
+      </span>
+    </label>`;
+  };
+
+  const supsBlock=suppliers.length?`
+    <div class="b03-cq-sups">
+      <div class="b03-cq-sups-hd">
+        <strong>Select local suppliers</strong>
+        <span class="b03-cond-badge is-done" id="b03-cq-cnt">${selected.size} / ${MAX_PICK} selected</span>
+      </div>
+      <p class="b03-cq-sups-sub" id="b03-cq-sub">Matched ${suppliers.length} verified local suppliers · pick up to ${MAX_PICK}</p>
+      <div class="pick-list b03-cq-list" id="b03-cq-list">${suppliers.map(supRowHtml).join('')}</div>
+      ${suppliers.length>DEFAULT_SHOW?`<div class="b03-cq-more-wrap"><button type="button" class="b03-cq-more-link" id="b03-cq-more" aria-expanded="false">Show all ${suppliers.length} matching suppliers</button></div>`:''}
+    </div>`:`
+    <div class="b03-cq-zero">
+      <p>No verified local suppliers cover this destination yet. Submit your brief and our team will follow up by email within 1 business day.</p>
+      <button type="button" class="btn btn--m btn--brand-soft" id="b03-cq-assist">Submit platform assistance</button>
+    </div>`;
+
+  const el=DV.openLayer({
+    kind:'modal',
+    cls:'b03-cq-wide',
+    label:'Request custom quote',
+    opener:opts.opener,
+    html:`${DV.X||''}
+      <div class="b03-cq-top">
+        <div class="b03-cq-head">
+          <h3>Request custom quote</h3>
+          <span class="b03-cq-tag">${esc(scopeBadge)}</span>
+        </div>
+      </div>
+      <div class="b03-cq-body">
+        <div class="b03-cq-grid">
+          <div class="b03-cq-item">
+            <label class="b03-cq-lbl" for="b03-cq-dest">Destination</label>
+            <input type="text" class="input" id="b03-cq-dest" autocomplete="off" placeholder="e.g. Chengdu, Xi’an" value="${esc(rawCity)}">
+          </div>
+          <div class="b03-cq-item">
+            <label class="b03-cq-lbl" for="b03-cq-when">Length or dates</label>
+            <input type="text" class="input num" id="b03-cq-when" autocomplete="off" placeholder="e.g. 18 days · Oct" value="${esc(initWhen)}">
+          </div>
+          <div class="b03-cq-item">
+            <label class="b03-cq-lbl" for="b03-cq-pax">Travellers</label>
+            <input type="text" class="input num" id="b03-cq-pax" autocomplete="off" placeholder="e.g. 2 adults" value="${esc(initPax)}">
+          </div>
+          <div class="b03-cq-item is-full">
+            <label class="b03-cq-lbl" for="b03-cq-note">Notes (optional)</label>
+            <textarea class="input b03-cq-ta" id="b03-cq-note" rows="2" placeholder="${esc(notePh)}">${esc(opts.note||'')}</textarea>
+          </div>
+        </div>
+        <p class="b03-cq-err" id="b03-cq-err" role="alert" hidden>Enter destination, length or dates, and travellers to send.</p>
+        ${supsBlock}
+      </div>
+      ${suppliers.length?`<div class="b03-cq-foot"><p class="b03-cq-sla">Quotes are free — pay only if you accept · Replies in 1–2 business days</p>
+      <button type="button" class="btn btn--l btn--brand btn--block" id="b03-cq-send">Send request (${selected.size})</button></div>`:''}`
+  });
+
+  const destIn=$('#b03-cq-dest',el);
+  const whenIn=$('#b03-cq-when',el);
+  const paxIn=$('#b03-cq-pax',el);
+  const noteIn=$('#b03-cq-note',el);
+  const errEl=$('#b03-cq-err',el);
+  const cntEl=$('#b03-cq-cnt',el);
+  const moreBtn=$('#b03-cq-more',el);
+  const sendBtn=$('#b03-cq-send',el);
+
+  const syncModal=()=>{
+    const n=selected.size;
+    $$('[data-cq-row]',el).forEach((row)=>{
+      const sid=row.dataset.cqRow;
+      const inp=$('input[type="checkbox"]',row);
+      const isOn=selected.has(sid);
+      if(inp)inp.checked=isOn;
+      row.classList.toggle('is-on',isOn);
+      const capped=!isOn&&n>=MAX_PICK;
+      row.classList.toggle('is-cap',capped);
+      if(inp)inp.setAttribute('aria-disabled',capped?'true':'false');
+    });
+    if(cntEl){
+      cntEl.classList.toggle('is-done',n>0);
+      cntEl.textContent=tr(`${n} / ${MAX_PICK} selected`);
+    }
+    const okReq=Boolean((destIn?.value||'').trim()&&(whenIn?.value||'').trim()&&(paxIn?.value||'').trim());
+    if(errEl&&okReq)errEl.hidden=true;
+    [destIn,whenIn,paxIn].forEach(i=>{if(i&&(i.value||'').trim())i.classList.remove('is-err')});
+    if(sendBtn){
+      sendBtn.disabled=!(n>=1&&okReq);
+      sendBtn.textContent=n>0?tr(`Send request (${n})`):tr('Select at least 1 supplier');
+    }
+  };
+
+  [destIn,whenIn,paxIn].filter(Boolean).forEach(i=>i.addEventListener('input',syncModal));
+
+  $$('[data-cq-row]',el).forEach((row)=>{
+    const sid=row.dataset.cqRow;
+    const inp=$('input[type="checkbox"]',row);
+    if(!inp)return;
+    inp.addEventListener('change',()=>{
+      if(inp.checked){
+        if(selected.size>=MAX_PICK){
+          inp.checked=false;
+          if(window.DVToast)DVToast(tr('Up to 3 suppliers per request — uncheck one to swap.'),{info:true});
+          return;
+        }
+        selected.add(sid);
+      }else{
+        selected.delete(sid);
+      }
+      syncModal();
+    });
+  });
+
+  if(moreBtn){
+    moreBtn.onclick=()=>{
+      showAll=!showAll;
+      $$('[data-cq-row]',el).forEach((row,idx)=>{
+        if(idx>=DEFAULT_SHOW)row.hidden=!showAll;
+      });
+      moreBtn.setAttribute('aria-expanded',String(showAll));
+      moreBtn.textContent=showAll?tr('Show top 3'):tr(`Show all ${suppliers.length} matching suppliers`);
+    };
+  }
+
+  $$('[data-cq-prof]',el).forEach((btn)=>{
+    btn.addEventListener('click',(e)=>{
+      e.preventDefault();
+      e.stopPropagation();
+      const sid=btn.dataset.cqProf;
+      const s=suppliers.find(x=>x.id===sid);
+      if(!s)return;
+      const sName=t2(s.nameZh,s.nameEn);
+      const isPicked=selected.has(sid);
+      const backHtml=(DV.ui&&DV.ui.modalBack)?DV.ui.modalBack({label:'Back'}):`<button type="button" class="layer-back" data-close aria-label="Back">${ic('i-back','ic ic-18')}</button>`;
+      const pe=DV.openLayer({
+        kind:'modal',
+        nested:true,
+        label:sName,
+        opener:btn,
+        html:`${backHtml}${DV.X||''}
+          <h3 class="b03-cq-prof-h">${esc(sName)}</h3>
+          <p class="sub b03-cq-prof-h">${esc(t2('DVGO 已核验营业执照与旅行社资质 · 北京时间 (UTC+8)','Licence verified by DVGO · Beijing Time (UTC+8)'))}</p>
+          <div class="b03-cq-prof-meta">
+            <div class="b03-cq-prof-row"><span>${esc(t2('驻地与覆盖','Base & coverage'))}</span><strong>${esc(t2(s.baseZh,s.baseEn))}</strong></div>
+            <div class="b03-cq-prof-row"><span>${esc(t2('擅长业务','Specialties'))}</span><strong>${esc(t2(s.specZh,s.specEn))}</strong></div>
+            <div class="b03-cq-prof-row"><span>${esc(t2('可接人数','Group size'))}</span><strong>${esc(t2(s.groupZh,s.groupEn))}</strong></div>
+          </div>
+          <p class="b03-cq-prof-bio">${esc(t2(s.bioZh,s.bioEn))}</p>
+          <div class="layer-foot">
+            <button type="button" class="btn btn--m btn--line" data-cq-back>Back</button>
+            <button type="button" class="btn btn--m ${isPicked?'btn--line':'btn--brand'}" id="b03-cq-prof-tog">${isPicked?tr('Remove from request'):tr('Add to request')}</button>
+          </div>`
+      });
+      const goBack=()=>DV.closeLayer();
+      $('.layer-back',pe)?.addEventListener('click',goBack);
+      $('[data-cq-back]',pe)?.addEventListener('click',goBack);
+      $('#b03-cq-prof-tog',pe)?.addEventListener('click',()=>{
+        if(selected.has(sid)){
+          selected.delete(sid);
+          syncModal();
+          DV.closeLayer();
+        }else{
+          if(selected.size>=MAX_PICK){
+            if(window.DVToast)DVToast(tr('Up to 3 suppliers per request — uncheck one to swap.'),{info:true});
+            return;
+          }
+          selected.add(sid);
+          syncModal();
+          DV.closeLayer();
+        }
+      });
+    });
+  });
+
+  const assistBtn=$('#b03-cq-assist',el);
+  if(assistBtn){
+    assistBtn.onclick=()=>{
+      const dest=(destIn?.value||'').trim();
+      const when=(whenIn?.value||'').trim();
+      const pax=(paxIn?.value||'').trim();
+      if(!dest||!when||!pax){
+        if(errEl)errEl.hidden=false;
+        [destIn,whenIn,paxIn].forEach(i=>{if(i&&!(i.value||'').trim())i.classList.add('is-err')});
+        return;
+      }
+      DV.closeLayer();
+      if(window.DVToast)DVToast(tr('Received — we’ll follow up by email within 1 business day.'));
+    };
+  }
+
+  if(sendBtn){
+    sendBtn.onclick=()=>{
+      const dest=(destIn?.value||'').trim();
+      const when=(whenIn?.value||'').trim();
+      const pax=(paxIn?.value||'').trim();
+      const note=(noteIn?.value||'').trim();
+      if(!dest||!when||!pax){
+        if(errEl)errEl.hidden=false;
+        [destIn,whenIn,paxIn].forEach(i=>{if(i&&!(i.value||'').trim())i.classList.add('is-err')});
+        (!dest?destIn:!when?whenIn:paxIn)?.focus();
+        return;
+      }
+      const chosenIds=[...selected];
+      if(!chosenIds.length)return;
+      const chosen=chosenIds.map(id=>suppliers.find(x=>x.id===id)).filter(Boolean);
+      const qRef='Q-'+String(Math.floor(700000+Math.random()*299999));
+      const nowIso=new Date().toISOString();
+      const tripTitle=mode==='single_item'
+        ?`${dest} · ${t2('单项定制服务','Single service')}`
+        :`${dest} · ${when}`;
+      const askRows=[
+        ['Destination',dest],
+        ['Length or dates',when],
+        ['Travellers',pax],
+        ['Request type',tr(scopeBadge)]
+      ];
+      if(note)askRows.push(['Notes',note]);
+      const supInfo=Object.fromEntries(chosen.map(s=>[s.id,{av:t2(s.avZh||s.av,s.av),name:t2(s.nameZh,s.nameEn),base:t2(s.baseZh,s.baseEn)}]));
+      const msgs=Object.fromEntries(chosen.map(s=>[s.id,[{who:'sys',at:nowIso,text:`You sent your request to ${t2(s.nameZh,s.nameEn)}`}]]));
+      if(window.DVStore&&typeof DVStore.addQuote==='function'){
+        DVStore.addQuote(qRef,{
+          trip:tripTitle,
+          img:(matchedCls&&matchedCls.cities&&matchedCls.cities[0]&&matchedCls.cities[0].img)||'pool-tea-houses.jpg',
+          sent:nowIso,
+          sum:`${dest} · ${when} · ${pax}`,
+          ask:askRows,
+          sups:chosenIds,
+          supInfo,
+          quote:{},
+          msgs
+        });
+      }
+      if(chat){
+        const rowsHtml=chosen.map(s=>`<li><span class="av" translate="no">${esc(t2(s.avZh||s.av,s.av))}</span><span>${esc(t2(s.nameZh,s.nameEn))}<small>${ic('i-clock','ic ic-14')}${esc(tr('Waiting for a reply'))}</small></span></li>`).join('');
+        const oldCard=$('#qcard',chat);if(oldCard)oldCard.remove();
+        chat.insertAdjacentHTML('beforeend',`<div class="qcard" id="qcard"><p class="qcard-h">${ic('i-send','ic ic-18')}<b>${esc(tr('Quote requests sent'))}</b></p><ul>${rowsHtml}</ul><p class="qcard-f num">${esc(tr('Reference'))} <span class="nw">${esc(qRef)}</span></p></div>`);
+        chat.scrollTop=chat.scrollHeight;
+      }
+      const whoText=chosen.length===1?t2(chosen[0].nameZh,chosen[0].nameEn):t2(`已选的 ${chosen.length} 家当地服务商`,`${chosen.length} local suppliers`);
+      DV.openLayer({
+        kind:'modal',
+        label:'Request sent',
+        html:`<div class="done-view"><svg class="cheer" viewBox="0 0 56 56" aria-hidden="true"><path d="M18.5 28.5l6.5 6.5 12.5-13.5"/></svg><h3>Request sent</h3><p>${esc(t2(`${whoText}已收到你的定制询价（${dest} · ${when}），收到报价后会立即通知你。`,`${whoText} received your custom brief (${dest} · ${when}). We’ll notify you as soon as a quote arrives.`))}</p><p class="sub num">Reference <span class="nw">${esc(qRef)}</span></p></div>
+        <div class="layer-foot" style="justify-content:stretch"><a class="btn btn--l btn--brand" style="flex:1" href="quote.html#id=${encodeURIComponent(qRef)}">View quote request</a><button type="button" class="btn btn--l btn--line" data-close data-focus>Done</button></div>`
+      });
+    };
+  }
+  syncModal();
 };
 
 // [2a] 态 1（0/2 无城无天 · 英文源文本由 i18n.js 全自动 5 语翻译；满足城+天自动生成）
@@ -680,7 +1122,7 @@ function renderB03VagueCity(){
       location.hash='#b03=nights';location.reload();
     }
   };
-  window.DVB03_RENDER_COND_EMPTY({cityKey:'chengdu',cityLabel:'Chengdu',pax:1,onReady:p=>goCd(p.days||5)});
+  window.DVB03_RENDER_COND_EMPTY({cityKey:'chengdu',cityLabel:'Chengdu',pax:1});
   $$('[data-cd-days]').forEach(b=>b.onclick=()=>goCd(+b.dataset.cdDays||5));
 }
 
