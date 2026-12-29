@@ -30,7 +30,7 @@ const fmtCap=(amt,storedCur)=>{
 };
 const budgetSegText=(amt,cur)=>amt>0?`Up to ${fmtCap(amt,cur)}`:'Budget';
 const stored=h.get('demo')?(DV.clear(),null):DV.load();
-if(stored){for(const k of KEEP)if(k in stored)S[k]=stored[k];S.days=Math.max(1,Math.min(30,+(S.days||3)));S.start=toDate(stored.start);if(stored.chat)chat.innerHTML=stored.chat}
+if(stored){for(const k of KEEP)if(k in stored)S[k]=stored[k];S.days=Math.max(1,Math.min(14,+(S.days||3)));S.start=toDate(stored.start);if(stored.chat)chat.innerHTML=stored.chat}
 let deleted=false;
 const snapshot=()=>{const o={start:toISO(S.start)};for(const k of KEEP)o[k]=JSON.parse(JSON.stringify(S[k]));return o};
 const applyShared=o=>{for(const k of KEEP)if(k in o)S[k]=JSON.parse(JSON.stringify(o[k]));if(o.start)S.start=toDate(o.start)};
@@ -44,7 +44,7 @@ const OVERSEAS_CITY_RE=/\b(london|new york|nyc|los angeles|san francisco|chicago
 const SUPS={wh:{av:'WH',name:'Wuyuan Hillside Travel',base:'Based in Wuyuan · English, Chinese',pick:true},
   jh:{av:'JH',name:'Jiangxi Heritage Tours',base:'Based in Nanchang · English, Chinese, Japanese'},
   hs:{av:'HS',name:'Huizhou Slow Journeys',base:'Based in Wuyuan · Chinese'}};
-const tripDays=()=>Math.max(1,Math.min(30,+(S.days||3)));
+const tripDays=()=>Math.max(1,Math.min(14,+(S.days||3)));
 const range=(a=S.start)=>DV.range(a,Math.max(0,tripDays()-1));
 const paxText=(n=S.pax)=>DV.paxText(n);
 const nightly=()=>STAYS[S.stay].rooms[S.room[S.stay]].p+(S.repriced&&S.stay==='lakeside'&&S.room.lakeside===0?4:0), stayName=()=>STAYS[S.stay].name;
@@ -474,7 +474,7 @@ const UNDO={
   add(k){S.added=S.added.filter(x=>x!==k);delete S.tix[k]},
   remove(k){if(!S.added.includes(k))S.added.push(k)},
   pax(n){S.pax=+n},
-  dates(iso,daysN,oldName){S.start=toDate(iso);if(daysN)S.days=Math.max(1,Math.min(30,+daysN));if(oldName)S.name=decodeURIComponent(oldName)},
+  dates(iso,daysN,oldName){S.start=toDate(iso);if(daysN)S.days=Math.max(1,Math.min(14,+daysN));if(oldName)S.name=decodeURIComponent(oldName)},
   budget(n,cur){S.budget=+n||0;S.budgetCur=cur||''},
   room(stay,i){S.room[stay]=+i},
   tix(k,v){const c=JSON.parse(decodeURIComponent(v));if(c)S.tix[k]=c;else delete S.tix[k]},
@@ -692,7 +692,7 @@ chat.addEventListener('click',e=>{
   if(b.dataset.fb==='down'){fb.insertAdjacentHTML('afterend','<div class="fb-why"><p>What was off?</p><div class="chips"><button class="chip" data-why>Not what I asked for</button><button class="chip" data-why>Wrong details</button><button class="chip" data-why>Too much to read</button></div></div>');toEnd()}
 });
 
-// ───────── 改日期、改人数：就地小面板（支持起止日期区间选择，1–30 天） ─────────
+// ───────── 改日期、改人数：就地小面板（支持起止日期区间选择，1–14 天） ─────────
 function openDates(){
   const rec=window.DVB03_ACTIVE_TRIP;
   const origStart=isCustomTrip()&&rec?toDate(rec.start):new Date(S.start);
@@ -739,7 +739,7 @@ function openDates(){
           renderAll();renderMoney(true);flashSeg('#segdates');tripChanged();
           const diff=newDays-prevDays;
           const lead=diff>0
-            ?`Extended to ${rngStr} (${pl(newDays,'day')}). Added ${pl(diff,'open day')} on the right.`
+            ?`Extended to ${rngStr} (${pl(newDays,'day')}) and updated the added days.`
             :`Updated to ${rngStr} (${pl(newDays,'day')}).`;
           logChange({label:`Dates changed to ${rngStr} · ${pl(newDays,'day')}`,key:`dates:${prevIso}:${prevDays}:${encodeURIComponent(prevName)}`,lead,toastMsg:`Updated to ${rngStr} · ${pl(newDays,'day')}`});
         }

@@ -625,7 +625,7 @@ function hydrateLiveTrip(){
   window.DVB03_SYNC_DATE_RANGE=(newStartDate,newDays)=>{
     const prev={start:rec.start,days:rec.days,name:rec.name,facts:rec.facts,budgetLo:rec.budgetLo,budgetHi:rec.budgetHi,daysData:JSON.parse(JSON.stringify(rec.daysData||[]))};
     const nextStart=DV.toISO(newStartDate);
-    const dCnt=Math.max(1,Math.min(30,+newDays||rec.days||3));
+    const dCnt=Math.max(1,Math.min(14,+newDays||rec.days||3));
     const curArr=Array.isArray(rec.daysData)?rec.daysData.map(x=>JSON.parse(JSON.stringify(x))):[];
     const destName=rec.dest||rec.name||'Destination';
     while(curArr.length<dCnt){

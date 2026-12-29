@@ -821,25 +821,29 @@ function mountQuoteSync(){
 
 function applyConflict(){
   const d1=$('.daypanel[data-panel="1"] .stops');
+  const st=T&&T.S&&T.S.start?T.S.start:new Date();
+  const d1Txt=window.DV?DV.md(st):'Day 1';
+  const d3Txt=window.DV?DV.md(new Date(st.getTime()+2*86400000)):'Day 3';
+  const rngTxt=window.DV?DV.range(st,2):'current dates';
   if(d1&&!d1.querySelector('[data-id="pickup"]')&&T&&T.renderStopCard){
-    d1.insertAdjacentHTML('afterbegin',T.renderStopCard({id:'pickup',move:true,noChev:true,ic:'car',extraCls:'is-conflict',name:'Station pickup by the hosts',time:'Dec 9 · 2:10 PM',metaExtraHtml:`<span class="stop-lock">${ic('i-lock')}<span>Booked &amp; locked</span></span><button type="button" class="u driver-btn" data-driver="pickup">Show to driver</button>`,noteHtml:`${ic('i-alert')}<span>Your new start date (Dec 11) clashes with this paid pickup. It stays locked until support helps change it.</span>`,endHtml:'<a class="u" href="order.html#id=B-204517">Contact support</a>'}));
+    d1.insertAdjacentHTML('afterbegin',T.renderStopCard({id:'pickup',move:true,noChev:true,ic:'car',extraCls:'is-conflict',name:'Station pickup by the hosts',time:`${d1Txt} · 2:10 PM`,metaExtraHtml:`<span class="stop-lock">${ic('i-lock')}<span>Booked &amp; locked</span></span><button type="button" class="u driver-btn" data-driver="pickup">Show to driver</button>`,noteHtml:`${ic('i-alert')}<span>Your new start date (${d3Txt}) clashes with this paid pickup. It stays locked until support helps change it.</span>`,endHtml:'<a class="u" href="order.html#id=B-204517">Contact support</a>'}));
   }
   const msg=document.createElement('div');msg.className='msg-ai';
   msg.innerHTML=`<div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body">
-<p class="lead">Kept your Day 1 station pickup and Day 2 village walk unchanged. Moving your trip to Dec 11 conflicts with one paid item.</p>
+<p class="lead">Kept your Day 1 station pickup and Day 2 village walk unchanged. Moving your trip to ${d3Txt} conflicts with one paid item.</p>
 <p>Check the locked item in <button type="button" class="anchor-link" data-anchor="s-days">Day 1 itinerary</button>, or choose how you’d like to continue.</p>
 <div class="clarify-card">
-  <p><b>Station pickup is already paid for Dec 9</b></p>
+  <p><b>Station pickup is already paid for ${d1Txt}</b></p>
   <div class="clarify-acts">
-    <button type="button" class="btn btn--s btn--line" id="cf-keep">Keep original Dec 9</button>
-    <button type="button" class="btn btn--s btn--line" id="cf-move">Move other days to Dec 11</button>
+    <button type="button" class="btn btn--s btn--line" id="cf-keep">Keep original ${d1Txt}</button>
+    <button type="button" class="btn btn--s btn--line" id="cf-move">Move other days to ${d3Txt}</button>
   </div>
 </div>
 <p class="cite">Paid bookings cannot be changed automatically by AI.</p>
 </div>`;
   chat.append(msg);chat.scrollTop=chat.scrollHeight;
-  $('#cf-keep').onclick=()=>{toast('Kept your original Dec 9–11 dates');$('.clarify-card',msg).innerHTML=`<p class="collapsed-q">${ic('i-check')}<span>Kept Dec 9–11 dates</span></p>`};
-  $('#cf-move').onclick=()=>{toast('Other days updated. Contact support for the pickup.',{info:true});$('.clarify-card',msg).innerHTML=`<p class="collapsed-q">${ic('i-check')}<span>Other days moved to Dec 11 · pickup locked</span></p>`};
+  $('#cf-keep').onclick=()=>{toast(`Kept your original ${rngTxt} dates`);$('.clarify-card',msg).innerHTML=`<p class="collapsed-q">${ic('i-check')}<span>Kept ${rngTxt} dates</span></p>`};
+  $('#cf-move').onclick=()=>{toast('Other days updated. Contact support for the pickup.',{info:true});$('.clarify-card',msg).innerHTML=`<p class="collapsed-q">${ic('i-check')}<span>Other days moved to ${d3Txt} · pickup locked</span></p>`};
   setTimeout(()=>$('#s-days')?.scrollIntoView({block:'start',behavior:'instant'}),60);
 }
 

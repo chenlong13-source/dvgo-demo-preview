@@ -507,7 +507,7 @@ document.addEventListener('keydown',e=>{
 });
 const X='<button type="button" class="layer-x" data-close aria-label="Close">'+ic('x')+'</button>';
 
-function pickDate({anchor,label,start,end=null,span=0,range:isRange=false,minDays=1,maxDays=30,sum,note='',onOk,nested,allowClear=false,minDate=null,okLabel='Update',onClear}){
+function pickDate({anchor,label,start,end=null,span=0,range:isRange=false,minDays=1,maxDays=14,sum,note='',onOk,nested,allowClear=false,minDate=null,okLabel='Update',onClear}){
   const init=start?new Date(start):addDays(new Date(),7);
   const initStart=new Date(init.getFullYear(),init.getMonth(),init.getDate());
   const initEndRaw=end?new Date(end):addDays(initStart,span);
@@ -1138,8 +1138,10 @@ function mountGlobalFlowMenu(){
       ]}
     ],
     b03:isZh?[
-      {lbl:'B03 v5.0 · 极简左栏对话、破冰与单文件解析',items:[
-        ['trip.html','1. 常规工作台 (极简首稿+实体定位)'],['trip.html#b03=vague','2a. 模糊破冰 + 右侧 3 张快启卡'],['trip.html#b03=vague-city','2b. 有城缺天成都体感对比'],
+      {lbl:'B03 v5.0 · 极简左栏对话、条件引导空态与自动生成',items:[
+        ['trip.html','1. 常规工作台 (极简首稿+中国入境枢纽)'],['trip.html#b03=vague','2a. 条件未齐空态 (0/2 品牌猫+自动生成)'],['trip.html#b03=vague-city','2b. 有城缺天 (1/2 成都自动生成)'],
+        ['trip.html#intent=daysonly&q=我有7天假想去中国','2c. 有天无城 (1/2 保留7天不失忆)'],['trip.html#intent=over14&q=成都20天','2d. 超14天定制询价引导'],
+        ['trip.html#intent=single_item&q=我只要上海浦东接机和2天英文口译，不用排路线','2e. 纯单项服务直导 (不卡天数)'],
         ['trip.html#b03=nopax','3. 缺人数单价分行'],['trip.html#b03=nights','4. 多城 7 日详程 (西安+成都)'],
         ['trip.html#b03=biz','5. 商务日 4 天与单人间'],['trip.html#b03=biggroup','6. ≥7 人云南 8 日大团模式']
       ]},
@@ -1150,8 +1152,10 @@ function mountGlobalFlowMenu(){
         ['trip.html#b03=security','9b. 复合含已付售后直达卡']
       ]}
     ]:[
-      {lbl:'B03 v5.0 · Advisor Flow & Planning',items:[
-        ['trip.html','1. Default (Concise lead + Entity jump)'],['trip.html#b03=vague','2a. Vague start + 3 starter cards'],['trip.html#b03=vague-city','2b. Chengdu pacing contrast'],
+      {lbl:'B03 v5.0 · Advisor Flow & Condition-Guided Empty State',items:[
+        ['trip.html','1. Default (Concise lead + China hubs)'],['trip.html#b03=vague','2a. Empty cat + 0/2 condition guide'],['trip.html#b03=vague-city','2b. City set 1/2 (auto-build on days)'],
+        ['trip.html#intent=daysonly&q=7+days+in+China','2c. Days only 1/2 (keeps 7 days)'],['trip.html#intent=over14&q=20+days+in+Chengdu','2d. Over 14 days custom quote'],
+        ['trip.html#intent=single_item&q=I+only+need+airport+pickup+and+an+interpreter','2e. Single-item direct quote'],
         ['trip.html#b03=nopax','3. Missing pax unit rates'],['trip.html#b03=nights','4. Multi-city 7d (Xi’an + Chengdu)'],
         ['trip.html#b03=biz','5. Business day 4d & rooms'],['trip.html#b03=biggroup','6. 7+ Yunnan 8d group mode']
       ]},
@@ -1192,7 +1196,7 @@ function mountGlobalFlowMenu(){
       ]}
     ],
     b12:isZh?[
-      {lbl:'B12 v2.0 · 通知中心全页态',items:[
+      {lbl:'B12 v2.1 · 通知中心全页态',items:[
         ['inbox.html','通知中心（12 类精简事件）'],['inbox.html#demo=group','单分组为空态（行程）'],
         ['inbox.html#demo=empty','首次无通知空态'],['inbox.html#demo=loading','5 行骨架加载态'],
         ['inbox.html#demo=loadfail','加载失败（保分组重试）'],['inbox.html#demo=pagefail','翻页超时保列表重试'],

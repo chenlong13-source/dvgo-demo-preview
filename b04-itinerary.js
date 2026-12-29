@@ -1770,7 +1770,8 @@ function renderB04Nodes(){
   mountCompanionBars(false);
   stateNote('Typed stop menus & drag reorder','Open … on any stop to see actions tailored to its type and lock state. Drag unlocked stops or press Alt + ↑ / ↓ on desktop.',[['hotel','Stay menu'],['activity','Activity menu'],['dining','Dining menu'],['paid','Paid booking menu']]);
   const d1=$('#day-1 .stops');
-  if(d1&&!$('[data-id="pickup"]',d1)&&window.DVTRIP&&DVTRIP.renderStopCard)d1.insertAdjacentHTML('afterbegin',DVTRIP.renderStopCard({id:'pickup',move:true,noChev:true,ic:'car',extraCls:'is-conflict',attrs:'data-paid="1"',name:'Station pickup by the hosts',time:'Dec 9 · 2:10 PM',metaExtraHtml:`<span class="stop-lock">${ic('i-lock')}<span>Paid &amp; locked</span></span>`,endHtml:'<span class="sub">Paid</span>'}));
+  const d1Date=window.DV&&window.DVTRIP&&DVTRIP.S?DV.md(DVTRIP.S.start):'Day 1';
+  if(d1&&!$('[data-id="pickup"]',d1)&&window.DVTRIP&&DVTRIP.renderStopCard)d1.insertAdjacentHTML('afterbegin',DVTRIP.renderStopCard({id:'pickup',move:true,noChev:true,ic:'car',extraCls:'is-conflict',attrs:'data-paid="1"',name:'Station pickup by the hosts',time:`${d1Date} · 2:10 PM`,metaExtraHtml:`<span class="stop-lock">${ic('i-lock')}<span>Paid &amp; locked</span></span>`,endHtml:'<span class="sub">Paid</span>'}));
   const pick={hotel:'#day-1 .stop--hotel',activity:'#day-2 .stop[data-id="terraces"],#day-2 .stop[data-id="huangling"]',dining:'#day-2 .stop[data-id="lunch"],#day-1 .stop[data-id="river"]',paid:'#day-1 .stop[data-id="pickup"]'};
   const open=k=>{const li=$(pick[k]);if(!li)return;li.scrollIntoView({block:'center',behavior:'instant'});setTimeout(()=>{const b=$('[data-stop-more]',li);if(b)openTypedStopMenu(b);$$('#b04-sub .chip').forEach(x=>x.classList.toggle('is-on',x.dataset.sub===k))},120)};
   $$('#b04-sub .chip').forEach(b=>b.onclick=()=>open(b.dataset.sub));
@@ -1780,9 +1781,11 @@ function renderB04Nodes(){
 function renderB04DelDays(){
   mountCompanionBars(false);
   const d1=$('#day-1 .stops');
-  if(d1&&!$('[data-id="pickup"]',d1)&&window.DVTRIP&&DVTRIP.renderStopCard)d1.insertAdjacentHTML('afterbegin',DVTRIP.renderStopCard({id:'pickup',move:true,noChev:true,ic:'car',extraCls:'is-conflict',attrs:'data-paid="1"',name:'Station pickup by the hosts',time:'Dec 9 · 2:10 PM',metaExtraHtml:`<span class="stop-lock">${ic('i-lock')}<span>Paid &amp; locked</span></span>`,endHtml:'<span class="sub">Paid</span>'}));
+  const d1Date=window.DV&&window.DVTRIP&&DVTRIP.S?DV.md(DVTRIP.S.start):'Day 1';
+  const d3Date=window.DV&&window.DVTRIP&&DVTRIP.S?DV.md(new Date(DVTRIP.S.start.getTime()+2*86400000)):'Day 3';
+  if(d1&&!$('[data-id="pickup"]',d1)&&window.DVTRIP&&DVTRIP.renderStopCard)d1.insertAdjacentHTML('afterbegin',DVTRIP.renderStopCard({id:'pickup',move:true,noChev:true,ic:'car',extraCls:'is-conflict',attrs:'data-paid="1"',name:'Station pickup by the hosts',time:`${d1Date} · 2:10 PM`,metaExtraHtml:`<span class="stop-lock">${ic('i-lock')}<span>Paid &amp; locked</span></span>`,endHtml:'<span class="sub">Paid</span>'}));
   const d3=$('#day-3 .stops');
-  if(d3&&!$('[data-ext]',d3)&&window.DVTRIP&&DVTRIP.renderStopCard)d3.insertAdjacentHTML('beforeend',DVTRIP.renderStopCard({id:'b04-ext-flight',move:true,noChev:true,ic:'file',attrs:'data-ext="flight"',name:'External flight: MU5102 to Shanghai',time:'Dec 11 · 6:40 PM',metaExtraHtml:`<span class="stop-lock">${ic('i-lock')}<span>Self-booked · editable</span></span>`,endHtml:'<span class="sub">Not in DVGO total</span>'}));
+  if(d3&&!$('[data-ext]',d3)&&window.DVTRIP&&DVTRIP.renderStopCard)d3.insertAdjacentHTML('beforeend',DVTRIP.renderStopCard({id:'b04-ext-flight',move:true,noChev:true,ic:'file',attrs:'data-ext="flight"',name:'External flight: MU5102 to Shanghai',time:`${d3Date} · 6:40 PM`,metaExtraHtml:`<span class="stop-lock">${ic('i-lock')}<span>Self-booked · editable</span></span>`,endHtml:'<span class="sub">Not in DVGO total</span>'}));
   stateNote('Protected days stay safe','Paid nights, self-booked tickets and single-city trips are checked before removing a day.',[['stay2','Day 2 · Paid stay'],['day1','Day 1 · Dates'],['ext','Day 3 · Self-booked'],['city','Remove a city']]);
   const run=k=>{
     $$('#b04-sub .chip').forEach(x=>x.classList.toggle('is-on',x.dataset.sub===k));
@@ -1863,106 +1866,9 @@ function renderB04NoPax(){
 }
 
 function renderB04Long(){
-  mountCompanionBars(false);
-  document.body.classList.add('b04-long');
-  const rawSt=T()?.S.start;
-  const startDt=rawSt instanceof Date?rawSt:(rawSt&&window.DV?DV.toDate(rawSt):new Date());
-  const left=$('.day-strip-left');
-  if(left&&!$('#b04-long-grp')){
-    left.insertAdjacentHTML('beforeend',`<div id="b04-long-grp"><div class="day-grp-lbl">Huangshan · Hangzhou</div><div class="days num">${[4,5,6,7].map(n=>{const dt=window.DV?DV.addDays(startDt,n-1):new Date();const wk=window.DV?DV.WD[dt.getDay()]:'Sat';return `<button type="button" class="day b04-xday" data-xday="${n}"><span class="wk">${wk}</span><span class="dt">${dt.getDate()}</span><span class="dbar"></span></button>`}).join('')}</div></div>
-<div><div class="day-grp-lbl">Not expanded yet</div><div class="b04-seg-row"><button type="button" class="b04-seg-ph" data-chunk="8">Days 8–14 · Suzhou · Shanghai</button><button type="button" class="b04-seg-ph" data-chunk="15" disabled>Days 15–20 · Expand Days 8–14 first</button></div></div>`);
-  }
-  const chatEl=$('#chat');
-  if(chatEl){
-    const u0=$('.msg-user',chatEl);if(u0)u0.textContent='20-day China grand loop across 6 cities for 1 traveller.';
-    const ld=$('#first .lead',chatEl);if(ld)ld.textContent='Your 20-day route across 6 cities is ready. Days 1–7 are detailed now — expand later weeks whenever you’re ready.';
-    const setLongFact=()=>{
-      const f0=$('#first .facts li:nth-child(1)',chatEl);
-      if(f0)f0.innerHTML=`${ic('i-pin','ic ic-18')}<span>Wuyuan, Huangshan, Hangzhou, Suzhou, Shanghai &amp; Xi’an</span>`;
-    };
-    setLongFact();setTimeout(setLongFact,420);
-    if($('#factstops'))$('#factstops').textContent='Days 1–7 detailed · Days 8–20 planned';
-    if($('#factcost')){$('#factcost').dataset.usdOrig='About US$1,180–1,460 (Days 1–7)';$('#factcost').textContent='About US$1,180–1,460 (Days 1–7)'}
-    if($('#tcmeta'))$('#tcmeta').textContent='20 days · 6 cities · 1 traveller';
-    if($('#askcity'))$('#askcity').hidden=true;
-    if($('#citychips'))$('#citychips').hidden=true;
-  }
-  const tp=$('.tab[data-to="s-products"] sup');if(tp)tp.textContent='18';
-  const ts=$('.tab[data-to="s-sups"] sup');if(ts)ts.textContent='5';
-  const mapLbls=$$('.it-map-lbl');
-  ['Wuyuan · 2N','Huangshan · Hangzhou','Suzhou · Xi’an'].forEach((t,i)=>{if(mapLbls[i])mapLbls[i].textContent=t});
-  const subH=$('#s-days .sec-head .sub');if(subH)subH.textContent='20 days · Beijing Time';
-  if($('#total')){$('#total').dataset.usdOrig='US$1,180–1,460';$('#total').textContent='US$1,180–1,460'}
-  const lbl=$('.day-strip-left .day-grp-lbl');if(lbl)lbl.textContent='Wuyuan';
-  const d2chip=$('.day-strip .day[data-day="2"]');d2chip?.classList.add('is-failed');d2chip?.setAttribute('aria-label','Day 2 · generation issue · retry available');
-  // 双通道失败提示条（不单靠红色数字 14）
-  $('.day-strip')?.insertAdjacentHTML('afterend',`<div class="b04-overlap-warn" id="b04-d2-strip-warn" role="alert"><span class="b04-overlap-l">${ic('i-alert')}<span><strong>Day 2 timed out</strong> — other days are ready.</span></span><button type="button" class="btn btn--s btn--brand-soft" id="b04-d2-retry-top">Retry Day 2</button></div>`);
-  $('#b04-d2-retry-top')?.addEventListener('click',()=>{$('#b04-d2-strip-warn')?.remove();$('#b04-d2-retry')?.click()});
-  const d2=$('#day-2 .stops');
-  if(d2&&!$('#b04-d2-fail')){
-    d2.hidden=true;
-    d2.insertAdjacentHTML('beforebegin',`<div class="b03-fallback" id="b04-d2-fail" role="alert"><div class="b03-fallback-h">${ic('i-alert','ic ic-20')}<div><strong>Day 2 couldn’t be generated — other days are ready</strong><p>Retry just Day 2 without rebuilding the rest of your trip.</p></div></div><div class="b03-fallback-acts"><button type="button" class="btn btn--s btn--brand-soft" id="b04-d2-retry">Retry Day 2 only</button></div></div>`);
-    $('#b04-d2-retry').onclick=()=>{$('#b04-d2-fail')?.remove();d2.hidden=false;d2chip?.classList.remove('is-failed');flash($('#day-2'));toast('Day 2 ready · Other days untouched')};
-  }
-  const stack=$('#daypanels-stack');
-  const XD={4:['Huangshan','Arrive Huangshan & Tunxi old street','Hongcun village afternoon'],5:['Huangshan','Mount Huangshan sunrise & cable car','Evening tea at the inn'],6:['Hangzhou','Rail to Hangzhou · West Lake walk','Longjing tea village'],7:['Hangzhou','Lingyin Temple morning','Hefang street dinner']};
-  const syncLongBottom=()=>{
-    const upto=B04_STATE.chunk8Expanded?14:7;
-    if($('#bsub'))$('#bsub').textContent=`Covers expanded Days 1–${upto} only · Remaining days confirmed as skeleton`;
-  };
-  if(stack&&!$('#b04-xd-4')&&window.DVTRIP&&DVTRIP.renderStopCard){
-    stack.insertAdjacentHTML('beforeend',Object.entries(XD).map(([n,[city,a,b]])=>`<article class="daypanel" id="b04-xd-${n}"><div class="day-card-body"><div class="day-section-head"><div class="daysum"><b>Day ${n} · ${city}</b></div></div><ol class="stops">${DVTRIP.renderStopCard({id:`b04-xd-${n}a`,move:true,noChev:true,ic:'pin',extraCls:'is-custom',name:a,time:'09:30',endHtml:''})}<li class="leg"><i></i><span>About 20 min drive</span></li>${DVTRIP.renderStopCard({id:`b04-xd-${n}b`,move:true,noChev:true,ic:'pin',extraCls:'is-custom',name:b,time:'14:30',endHtml:''})}</ol></div></article>`).join('')+
-    `<div class="b04-chunk-ph" data-chunkbox="8"><div><strong>Days 8–14 · Suzhou · Shanghai</strong><p>Route, stays and rail are confirmed. Expand with AI or open blank editable days.</p></div><div class="b04-chunk-acts"><button type="button" class="btn btn--s btn--line" data-blankchunk="8">Open as blank days to edit</button><button type="button" class="btn btn--s btn--brand-soft" data-chunk="8">Expand Days 8–14</button></div></div>`+
-    `<div class="b04-chunk-ph" data-chunkbox="15"><div><strong>Days 15–20 · Xi’an · Chengdu</strong><p>Expand Days 8–14 first to keep dates in sequence.</p></div><div class="b04-chunk-acts"><button type="button" class="btn btn--s btn--line" data-blankchunk="15" disabled>Open as blank days to edit</button><button type="button" class="btn btn--s btn--line" data-chunk="15" disabled>Expand Days 8–14 first</button></div></div>`);
-  }
-  const unlockChunk15=()=>{
-    B04_STATE.chunk8Expanded=true;
-    syncLongBottom();
-    const ph15=$('.b04-seg-ph[data-chunk="15"]');if(ph15){ph15.disabled=false;ph15.textContent='Days 15–20 · Xi’an · Chengdu'}
-    const b15=$('[data-chunkbox="15"]');
-    if(b15){
-      $('p',b15).textContent='Ready to expand with AI or open as blank editable days.';
-      $$('button',b15).forEach(x=>{x.disabled=false});
-      $('[data-chunk="15"]',b15).textContent='Expand Days 15–20';
-    }
-  };
-  $$('[data-xday]').forEach(b=>b.onclick=()=>{$(`#b04-xd-${b.dataset.xday}`)?.scrollIntoView({block:'start',behavior:'smooth'})});
-  $$('[data-blankchunk]').forEach(b=>b.onclick=()=>{
-    const box=$(`[data-chunkbox="${b.dataset.blankchunk}"]`);if(!box)return;
-    const is8=b.dataset.blankchunk==='8';
-    const card=document.createElement('article');card.className='daypanel is-flash';
-    card.innerHTML=`<div class="day-card-body"><div class="day-section-head"><div class="daysum"><b>${is8?'Days 8–14 · Blank days ready':'Days 15–20 · Blank days ready'}</b><div class="day-meta-pills"><span class="b04-attr-tag is-ok">0 AI credits · Manual edit</span></div></div></div><div class="b04-empty-day"><strong>Blank days opened</strong><p>Add stops or bookings directly — works even when daily AI limit is reached.</p><div class="b04-empty-acts"><button type="button" class="btn btn--s btn--brand-soft" data-bk-add>Add stops</button></div></div></div>`;
-    box.replaceWith(card);
-    $('[data-bk-add]',card).onclick=()=>openAddDrawer(3,'items');
-    if(is8)unlockChunk15();
-    pushReceipt(`Opened ${is8?'Days 8–14':'Days 15–20'} as blank editable days`);
-  });
-  $$('[data-chunk]').forEach(b=>b.onclick=()=>{
-    const box=$(`[data-chunkbox="${b.dataset.chunk}"]`);if(!box)return;
-    const is8=b.dataset.chunk==='8';
-    const btn=$('[data-chunk]',box);if(btn){btn.disabled=true;btn.textContent=`Expanding Days ${is8?'8–14':'15–20'}…`}
-    setTimeout(()=>{
-      const card=document.createElement('article');card.className='daypanel is-flash';
-      card.innerHTML=`<div class="day-card-body"><div class="day-section-head"><div class="daysum"><b>${is8?'Day 8 · Suzhou classical gardens':'Day 15 · Xi’an ancient wall'}</b><div class="day-meta-pills"><span class="b04-attr-tag is-ok">Reference schedule added · active quote unaffected</span></div></div></div><ol class="stops">${DVTRIP.renderStopCard({id:`b04-exp-${b.dataset.chunk}`,move:true,noChev:true,ic:'pin',extraCls:'is-custom',name:is8?'Humble Administrator’s Garden & Pingjiang Road':'Xi’an Ancient City Wall & Muslim Quarter',time:'09:30 AM – 4:00 PM',endHtml:'<span class="sub">Reference</span>'})}</ol></div>`;
-      box.replaceWith(card);
-      if(is8)unlockChunk15();
-      mountPersistentAiBar($('.day-card-body',card),`Expanded ${is8?'Days 8–14':'Days 15–20'} · Active quote unaffected`,()=>toast('Undid chunk expansion'));
-    },460);
-  });
-  const calBtn=$('#it-mode-cal');
-  calBtn?.addEventListener('click',()=>setTimeout(()=>{
-    const cols=$('#cal-view .cal-cols');if(!cols||cols.dataset.long)return;cols.dataset.long='1';cols.classList.add('is-long');
-    const c2=cols.children[1];if(c2&&$('#b04-d2-fail')){$$('.cal-item',c2).forEach(x=>x.remove());c2.insertAdjacentHTML('beforeend',`<button type="button" class="cal-item b04-cal-fail" data-calfail>${ic('i-alert')}<span class="nm">Generation issue · Retry Day 2</span></button>`);$('[data-calfail]',c2).onclick=()=>{$('#it-mode-cards')?.click();$('#b04-d2-retry')?.click()}}
-    cols.insertAdjacentHTML('beforeend',Object.entries(XD).map(([n,[city,a,b]])=>`<div class="cal-col"><div class="cal-col-head num">Day ${n}</div><div class="cal-stay">${city}</div><button type="button" class="cal-item" data-xcal="${n}"><span class="tm num">9:30 AM</span><span class="nm">${a}</span></button><button type="button" class="cal-item" data-xcal="${n}"><span class="tm num">2:30 PM</span><span class="nm">${b}</span></button></div>`).join('')+
-      `<div class="cal-col b04-cal-ph"><div class="cal-col-head num">Days 8–14</div><button type="button" class="cal-item" data-chunk="8"><span class="nm">Not expanded · Expand</span></button></div><div class="cal-col b04-cal-ph"><div class="cal-col-head num">Days 15–20</div><button type="button" class="cal-item" data-chunk="15"><span class="nm">Expand Days 8–14 first</span></button></div>`);
-    $$('[data-xcal]',cols).forEach(b=>b.onclick=()=>{$('#it-mode-cards')?.click();setTimeout(()=>$(`#b04-xd-${b.dataset.xcal}`)?.scrollIntoView({block:'start',behavior:'smooth'}),60)});
-    $$('[data-chunk]',cols).forEach(b=>b.onclick=()=>{$('#it-mode-cards')?.click();setTimeout(()=>$(`[data-chunkbox="${b.dataset.chunk}"] [data-chunk]`)?.click(),60)});
-  },40));
-  const hl=$('.hero-lead');if(hl)hl.textContent='20 days across 6 cities. Days 1–7 are expanded; Days 8–20 expand sequentially or open as blank days.';
-  $$('[data-name]').forEach(e=>e.textContent='20-day China grand loop');
-  if($('#segdates'))$('#segdates').firstChild.textContent='Dec 9–28 · 20 days';
-  syncLongBottom();
-  setTimeout(()=>$('#day-2')?.scrollIntoView({block:'center',behavior:'instant'}),120);
+  // B04 v3.0：排程上限收口 1–14 天，超 14 天统一跳转定制询价引导
+  location.hash='#intent=over14&q=20+days+in+China';
+  location.reload();
 }
 
 /* ───────── 7c. v2.0 新增 3 态：#b04=localai / #b04=overload / #b04=lifecycle ───────── */
@@ -2066,9 +1972,10 @@ function renderB04Lifecycle(){
     }else if(k==='s19'){
       B04_STATE.s19StayPin=true;
       mountCompanionBars(false);
+      const stayRng=window.DV&&window.DVTRIP&&DVTRIP.S?DV.range(DVTRIP.S.start,2):'current dates';
       $('#s-days .sec-head')?.after(Object.assign(document.createElement('div'),{
         id:'b04-s19-pin',className:'b04-s19-pin',
-        innerHTML:`<div class="b04-pkg-l"><div class="b04-pkg-top"><span class="b04-pkg-pill">${ic('i-lock')}<span>Paid separately</span></span><strong>Lakeside Guesthouse · Order B-204518 (Dec 9–11)</strong></div><p>Kept under your original quote terms. Same-night draft stay checkout is paused to prevent double payment.</p></div><div class="b04-pkg-acts"><a class="btn btn--s btn--line" href="order.html#id=B-204518">Open order</a></div>`
+        innerHTML:`<div class="b04-pkg-l"><div class="b04-pkg-top"><span class="b04-pkg-pill">${ic('i-lock')}<span>Paid separately</span></span><strong>Lakeside Guesthouse · Order B-204518 (${stayRng})</strong></div><p>Kept under your original quote terms. Same-night draft stay checkout is paused to prevent double payment.</p></div><div class="b04-pkg-acts"><a class="btn btn--s btn--line" href="order.html#id=B-204518">Open order</a></div>`
       }));
       const hCard=$('#day-1 .stop--hotel .stop-meta-row');
       if(hCard)hCard.insertAdjacentHTML('beforeend','<span class="b04-attr-tag is-warn" id="b04-s19-note">Paid stay on these nights (see top)</span>');
