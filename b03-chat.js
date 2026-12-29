@@ -464,12 +464,151 @@ function applySemanticTrip(cfg){
   if(B03_STATE.currency==='CNY')applyCurrency('CNY');
 }
 
-// [2a] 态 1（无城无天 · B03-2 4 积木顾问破冰 + D02 态 1 内插问知识不动右侧）
+// [2.0] 全站唯一「条件不足右侧空态 + 2 项条件补全引导」工厂（英文源文本由 i18n.js 全自动 5 语翻译；满足城+天 1–14 天立即自动触发生成；移动端自动落对话 Tab）
+window.DVB03_RENDER_COND_EMPTY=function(opts={}){
+  const wrap=$('.wrap',scroll);if(!wrap)return;
+  if(window.innerWidth<=1023&&!H.get('view')&&window.DVTRIP&&DVTRIP.setView){
+    DVTRIP.setView('chat');
+  }
+  const old=$('#b03-cond-empty',wrap);if(old)old.remove();
+  const cityList=Array.isArray(opts.cities)?opts.cities:[];
+  const state={
+    cityKey:opts.cityKey||(cityList[0]&&cityList[0].key)||'',
+    cityLabel:opts.cityLabel||(cityList.length?cityList.map(c=>c.en).join(' & '):''),
+    days:opts.days!=null?+opts.days:null,
+    over14:Boolean(opts.over14||(opts.days!=null&&+opts.days>14))
+  };
+  const CITY_OPTS=[
+    {value:'chengdu',label:'Chengdu'},{value:'beijing',label:'Beijing'},
+    {value:'shanghai',label:'Shanghai'},{value:'xian',label:'Xi’an'},
+    {value:'hangzhou',label:'Hangzhou'},{value:'guangzhou',label:'Guangzhou'},
+    {value:'wuyuan',label:'Wuyuan'},{value:'guilin',label:'Guilin'},
+    {value:'huangshan',label:'Huangshan'},{value:'lijiang',label:'Lijiang'}
+  ];
+  const DAY_OPTS=[
+    {value:'3',label:'3 days'},{value:'5',label:'5 days'},
+    {value:'7',label:'7 days'},{value:'10',label:'10 days'},
+    {value:'14',label:'14 days'},{value:'18',label:'Over 14 days (custom quote)'}
+  ];
+  const QUICK_PICKS=[
+    {cityKey:'chengdu',cityLabel:'Chengdu',days:5,label:'Chengdu · 5 days'},
+    {cityKey:'xian',cityKeys:['xian','chengdu'],cityLabel:'Xi’an & Chengdu',days:7,label:'Xi’an + Chengdu · 7 days'},
+    {cityKey:'wuyuan',cityLabel:'Wuyuan',days:3,label:'Wuyuan · 3 days'}
+  ];
+  const catHtml=window.DV&&DV.ui&&DV.ui.emptyCat
+    ?DV.ui.emptyCat('trips',{size:'md'})
+    :`<div class="empty-cat empty-cat--md" aria-hidden="true"><div class="empty-cat-motion is-settle"><img class="empty-cat-img" src="img/empty-cats/trips.png" alt=""></div></div>`;
+
+  const paint=()=>{
+    const hasCity=Boolean(state.cityLabel);
+    const hasValidDays=state.days!=null&&state.days>=1&&state.days<=14;
+    const doneCnt=(hasCity?1:0)+(hasValidDays?1:0);
+    const title=opts.title||(opts.hideCard
+      ?'Your itinerary will appear here'
+      :state.over14?'Custom trips over 14 days':'Your itinerary will appear here');
+    const sub=opts.sub||(opts.hideCard
+      ?'Tell me your China city and trip length to build a daily plan automatically.'
+      :state.over14
+        ?'Auto-planning supports 1–14 days. Request a free custom quote for longer routes, or start with a core segment.'
+        :hasCity&&!hasValidDays
+          ?`${state.cityLabel} is set — add trip length to auto-build your daily plan.`
+          :!hasCity&&hasValidDays
+            ?`${state.days} days noted — pick a China destination to auto-build your daily plan.`
+            :'Add a China destination and length (1–14 days) to auto-build your daily plan.');
+
+    const actionHtml=opts.actionBtn
+      ?`<div class="b03-cond-act"><a class="btn btn--m btn--brand" href="${esc(opts.actionBtn.href||'quote.html#mode=custom')}">${esc(opts.actionBtn.text||'Request custom quote')}</a></div>`
+      :'';
+
+    const cardHtml=opts.hideCard?actionHtml:`
+      <div class="b03-cond-card">
+        <div class="b03-cond-hd">
+          <strong>Required to auto-build</strong>
+          <span class="b03-cond-badge${doneCnt===2?' is-done':''}">${doneCnt} / 2 ready</span>
+        </div>
+        <div class="b03-cond-grid">
+          <button type="button" class="b03-cond-slot${hasCity?' is-done':''}" id="b03-cond-city" aria-haspopup="menu">
+            <span class="b03-cond-ic">${hasCity?ic('i-check','ic ic-16'):'1'}</span>
+            <span class="b03-cond-txt">
+              <span class="b03-cond-k">Destination</span>
+              <span class="b03-cond-v">${esc(hasCity?state.cityLabel:'Pick a China city')}</span>
+            </span>
+          </button>
+          <button type="button" class="b03-cond-slot${hasValidDays?' is-done':(state.over14?' is-warn':'')}" id="b03-cond-days" aria-haspopup="menu">
+            <span class="b03-cond-ic">${hasValidDays?ic('i-check','ic ic-16'):'2'}</span>
+            <span class="b03-cond-txt">
+              <span class="b03-cond-k">Trip length (1–14 days)</span>
+              <span class="b03-cond-v">${esc(hasValidDays?`${state.days} days`:(state.over14?`${state.days} days (over 14)`:'Pick days'))}</span>
+            </span>
+          </button>
+        </div>
+        ${state.over14?`<div class="b03-cond-over"><p>For trips over 14 days, local suppliers can tailor a multi-stage plan and quote.</p><button type="button" class="btn btn--s btn--brand-soft" id="b03-cond-quote">Request custom quote</button></div>`:''}
+        <p class="b03-cond-note">Auto-builds once city and days are set. Add travellers or budget in chat anytime.</p>
+      </div>
+      ${doneCnt===0&&!state.over14?`<div class="b03-cond-quick"><span class="b03-cond-quick-lbl">Not sure yet? Try:</span><div class="chips">${QUICK_PICKS.map((p,i)=>`<button type="button" class="chip" data-cond-quick="${i}">${esc(p.label)}</button>`).join('')}</div></div>`:''}`;
+
+    let box=$('#b03-cond-empty',wrap);
+    if(!box){box=document.createElement('div');box.id='b03-cond-empty';box.className='b03-cond-empty';wrap.append(box)}
+    box.innerHTML=`${catHtml}<h2 class="b03-cond-title">${esc(title)}</h2><p class="b03-cond-sub">${esc(sub)}</p>${cardHtml}`;
+
+    const triggerReady=(payload)=>{
+      if(typeof opts.onReady==='function'){opts.onReady(payload);return}
+      if(window.DVIntent&&window.DVStore){
+        const keys=payload.cityKeys||[payload.cityKey||'chengdu'];
+        const cObjs=keys.map(k=>DVIntent.getCityByKey(k)).filter(Boolean);
+        const rec=DVIntent.buildTripRecord({stage:'full',multi:cObjs.length>=2,raw:`${payload.cityLabel} ${payload.days} days`,cities:cObjs,cityKeys:keys,days:payload.days,pax:opts.pax!=null?opts.pax:null,purpose:'leisure',isBigGroup:false,attachments:[]});
+        const saved=DVStore.createTrip(rec);
+        location.hash=`#tid=${encodeURIComponent(saved.id)}&gen=1`;
+        location.reload();
+      }
+    };
+
+    const cityBtn=$('#b03-cond-city',box);
+    if(cityBtn&&window.DV&&DV.ui&&DV.ui.openSelectMenu){
+      cityBtn.onclick=()=>DV.ui.openSelectMenu({
+        anchor:cityBtn,label:'Pick a China city',items:CITY_OPTS,value:state.cityKey,
+        onSelect:(val,it)=>{
+          state.cityKey=val;state.cityLabel=it.label;
+          if(state.days!=null&&state.days>=1&&state.days<=14){
+            triggerReady({cityKey:state.cityKey,cityKeys:[state.cityKey],cityLabel:state.cityLabel,days:state.days});
+            return;
+          }
+          paint();
+          if(typeof opts.onPartial==='function')opts.onPartial({...state});
+        }
+      });
+    }
+    const daysBtn=$('#b03-cond-days',box);
+    if(daysBtn&&window.DV&&DV.ui&&DV.ui.openSelectMenu){
+      daysBtn.onclick=()=>DV.ui.openSelectMenu({
+        anchor:daysBtn,label:'Pick days',items:DAY_OPTS,value:state.days!=null?String(state.days):undefined,
+        onSelect:(val)=>{
+          const d=+val;state.days=d;state.over14=d>14;
+          if(!state.over14&&state.cityLabel){
+            triggerReady({cityKey:state.cityKey,cityKeys:[state.cityKey],cityLabel:state.cityLabel,days:d});
+            return;
+          }
+          paint();
+          if(typeof opts.onPartial==='function')opts.onPartial({...state});
+        }
+      });
+    }
+    const qBtn=$('#b03-cond-quote',box);
+    if(qBtn)qBtn.onclick=()=>{location.href='quote.html#mode=custom'};
+    $$('[data-cond-quick]',box).forEach(b=>b.onclick=()=>{
+      const p=QUICK_PICKS[+b.dataset.condQuick];if(!p)return;
+      triggerReady({cityKey:p.cityKey,cityKeys:p.cityKeys||[p.cityKey],cityLabel:p.cityLabel,days:p.days});
+    });
+  };
+  paint();
+};
+
+// [2a] 态 1（0/2 无城无天 · 英文源文本由 i18n.js 全自动 5 语翻译；满足城+天自动生成）
 function renderB03Vague(){
   document.body.classList.add('is-b03-s1');
-  document.title='DVGO · New trip';
-  $$('.chat-head h2,.mtop h2,[data-name]').forEach(el=>el.textContent='New trip');
-  if($('#saved'))$('#saved').textContent='Draft';
+  document.title='DVGO · New chat';
+  $$('.chat-head h2,.mtop h2,[data-name]').forEach(el=>el.textContent='New chat');
+  if($('#ask'))$('#ask').placeholder='Enter a China city and trip length, or ask any travel question';
   hideBaseNoise();
   chat.innerHTML=`
 <p class="msg-user">I want to visit China.</p>
@@ -478,9 +617,9 @@ function renderB03Vague(){
 <ul class="facts">
   <li>${ic('i-tea','ic ic-18')}<span><strong>Relaxed food &amp; tea</strong> → Chengdu (morning pandas, teahouses, single hotel base)</span></li>
   <li>${ic('i-gate','ic ic-18')}<span><strong>Imperial history</strong> → Xi’an or Beijing (Terracotta Warriors, walls and old lanes)</span></li>
-  <li>${ic('i-pin','ic ic-18')}<span><strong>Misty mountains &amp; villages</strong> → Huangshan &amp; Huizhou (cable cars and white-walled towns)</span></li>
+  <li>${ic('i-pin','ic ic-18')}<span><strong>Misty mountains &amp; villages</strong> → Huangshan &amp; Wuyuan (cable cars and white-walled towns)</span></li>
 </ul>
-<p>Which mood feels closest to what you’re after — or is this a business trip?</p>
+<p>Which mood feels closest — or pick a city and length on the right to auto-build your plan.</p>
 <div class="chips" id="b03-vague-chips">
   <button type="button" class="chip" data-kind="leisure" data-style="Relaxed food &amp; tea">Relaxed food &amp; tea</button>
   <button type="button" class="chip" data-kind="leisure" data-style="Imperial history">Imperial history</button>
@@ -490,41 +629,7 @@ function renderB03Vague(){
 </div>${copyRow()}
 </div></div>`;
   wireState1EmbeddedQa('vague');
-
-  const wrap=$('.wrap',scroll);
-  if(wrap){
-    $$('#s-days,#s-products,#s-sups,#s-budget,#trip-meta-bar,#assume-line,.strip,.hero-grid,.hero-lead,#herofacts,.b03-nights-wrap',wrap).forEach(el=>el.hidden=true);
-    $('#segplace').textContent='Destination';$('#segplace').classList.add('ph0');
-    $('#segdates').textContent='Pick days';$('#segdates').classList.add('ph0');
-    $('#segpax').textContent='Travellers';$('#segpax').classList.add('ph0');
-    $('#segbudget').textContent='Budget';$('#segbudget').classList.add('ph0');
-    $('#s-top')?.insertAdjacentHTML('beforeend',`
-<div class="b03-s1-wrap" id="b03-s1-templates">
-  <div class="b03-s1-head">
-    <h2>Start from a route</h2>
-    <p>Pick a starter route below, or answer on the left.</p>
-  </div>
-  <div class="b03-tpl-grid">
-    <button type="button" class="b03-tpl-card" data-go-tpl="default">
-      <div class="b03-tpl-ph"><img src="img/hero.jpg" alt="Wuyuan villages"></div>
-      <div class="b03-tpl-body"><strong>3 days · Wuyuan villages</strong><span>Slow courtyard tea, terraced hills and quiet old lanes</span></div>
-    </button>
-    <button type="button" class="b03-tpl-card" data-go-tpl="nights">
-      <div class="b03-tpl-ph"><img src="img/pool-brick-roofs.jpg" alt="Xi’an and Chengdu"></div>
-      <div class="b03-tpl-body"><strong>7 days · Xi’an &amp; Chengdu</strong><span>Terracotta Warriors, direct high-speed rail and Sichuan dining</span></div>
-    </button>
-    <button type="button" class="b03-tpl-card" data-go-tpl="biz">
-      <div class="b03-tpl-ph"><img src="img/pool-room-forest.jpg" alt="Canton Fair business"></div>
-      <div class="b03-tpl-body"><strong>4 days · Canton Fair business</strong><span>Pazhou hotel, 7-seat MPV and English-Chinese interpreter</span></div>
-    </button>
-  </div>
-</div>`);
-    $$('[data-go-tpl]',wrap).forEach(b=>b.onclick=()=>{
-      const k=b.dataset.goTpl;
-      location.hash=k==='default'?'':`#b03=${k}`;location.reload();
-    });
-  }
-  const bot=$('#bottom');if(bot)bot.hidden=true;
+  window.DVB03_RENDER_COND_EMPTY({});
 
   $$('#b03-vague-chips .chip').forEach(b=>b.onclick=()=>{
     const kind=b.dataset.kind,label=b.textContent.trim();
@@ -532,69 +637,37 @@ function renderB03Vague(){
     if(kind==='biz'){
       chat.insertAdjacentHTML('beforeend',`<div class="msg-ai"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body"><p class="lead">Got it — I’ll focus on venue proximity, reliable private transport and interpreter support rather than daytime sightseeing.</p><p>Which city or trade fair are you visiting, and how many days?</p><div class="chips"><button type="button" class="chip" data-go="biz">Canton Fair · 4 days</button><button type="button" class="chip" data-go="nights">Shenzhen + Guilin · 5 days</button></div>${copyRow()}</div></div>`);
     }else{
-      chat.insertAdjacentHTML('beforeend',`<div class="msg-ai"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body"><p class="lead">Here are two well-paced options to jump straight into a daily plan:</p><ul class="facts"><li>${ic('i-pin','ic ic-18')}<span><strong>Top pick: Xi’an + Chengdu (7 days)</strong> — history, direct high-speed rail and relaxed food culture</span></li><li>${ic('i-pin','ic ic-18')}<span><strong>Alternative: Chengdu slow food &amp; tea</strong> — pick 3, 5 or 7 days on the next step</span></li></ul><div class="chips"><button type="button" class="chip" data-go="nights">Build Xi’an + Chengdu (7 days)</button><button type="button" class="chip" data-go="vague-city">Explore Chengdu first</button></div>${copyRow()}</div></div>`);
+      chat.insertAdjacentHTML('beforeend',`<div class="msg-ai"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body"><p class="lead">Here are two well-paced directions to auto-build your daily plan:</p><ul class="facts"><li>${ic('i-pin','ic ic-18')}<span><strong>Top pick: Xi’an + Chengdu (7 days)</strong> — history, direct high-speed rail and relaxed food culture</span></li><li>${ic('i-pin','ic ic-18')}<span><strong>Alternative: Chengdu slow food &amp; tea</strong> — pick 3, 5 or 7 days to auto-build</span></li></ul><div class="chips"><button type="button" class="chip" data-go="nights">Build Xi’an + Chengdu (7 days)</button><button type="button" class="chip" data-go="vague-city">Pick Chengdu first</button></div>${copyRow()}</div></div>`);
     }
     $$('[data-go]',chat).forEach(x=>x.onclick=()=>{const k=x.dataset.go;location.hash=k==='default'?'':`#b03=${k}`;location.reload()});
     chat.scrollTop=chat.scrollHeight;
   });
 }
 
-// [2b] 态 1（有城缺天 · B03-2 4 积木体感差异对比 + D02 态 1 内插问知识不动右侧）
+// [2b] 态 1（1/2 有城缺天 · 英文源文本由 i18n.js 全自动 5 语翻译；补天数立即自动生成）
 function renderB03VagueCity(){
   document.body.classList.add('is-b03-s1');
   document.title='DVGO · Chengdu';
   $$('.chat-head h2,.mtop h2,[data-name]').forEach(el=>el.textContent='Chengdu');
-  if($('#saved'))$('#saved').textContent='Draft';
+  if($('#ask'))$('#ask').placeholder='Enter trip length or pace, e.g. “5 days, relaxed”';
   hideBaseNoise();
   chat.innerHTML=`
 <p class="msg-user">I want to visit Chengdu solo.</p>
 <div class="msg-ai"><div class="cat"><svg><use href="#cat"/></svg></div><div class="msg-ai-body">
-<p class="lead">Chengdu is effortless solo — I’ve noted Chengdu and 1 traveller on the right. Pacing shifts with length:</p>
+<p class="lead">Chengdu is effortless solo — I’ve noted Chengdu on the right. Pacing shifts with length:</p>
 <ul class="facts">
   <li>${ic('i-clock','ic ic-18')}<span><strong>3 days</strong>: early pandas, People’s Park tea and back-lane Sichuan dining</span></li>
   <li>${ic('i-clock','ic ic-18')}<span><strong>5 days</strong>: 4 relaxed nights in one base plus a Dujiangyan river day trip</span></li>
   <li>${ic('i-clock','ic ic-18')}<span><strong>7 days</strong>: adds Sanxingdui bronze museum and Leshan at an unhurried pace</span></li>
 </ul>
-<p>How many days are you thinking?</p>
+<p>How many days are you thinking? Pick a length to auto-build your daily plan.</p>
 <div class="chips" id="b03-vc-chips">
-  <button type="button" class="chip" data-cd-days="3">3 days · Classic</button>
-  <button type="button" class="chip" data-cd-days="5">5 days · Balanced</button>
-  <button type="button" class="chip" data-cd-days="7">7 days · Deep dive</button>
-  <button type="button" class="chip" data-cd-days="5">Not sure yet</button>
+  <button type="button" class="chip" data-cd-days="3">3 days</button>
+  <button type="button" class="chip" data-cd-days="5">5 days</button>
+  <button type="button" class="chip" data-cd-days="7">7 days</button>
 </div>${copyRow()}
 </div></div>`;
   wireState1EmbeddedQa('city');
-
-  const wrap=$('.wrap',scroll);
-  if(wrap){
-    $$('#s-days,#s-products,#s-sups,#s-budget,#trip-meta-bar,#assume-line,.strip,.hero-grid,.hero-lead,#herofacts,.b03-nights-wrap',wrap).forEach(el=>el.hidden=true);
-    $('#segplace').textContent='Chengdu';$('#segplace').classList.remove('ph0');
-    $('#segdates').textContent='Pick days';$('#segdates').classList.add('ph0');
-    $('#segpax').textContent='Travellers';$('#segpax').classList.add('ph0');
-    $('#segbudget').textContent='Budget';$('#segbudget').classList.add('ph0');
-    $('#s-top')?.insertAdjacentHTML('beforeend',`
-<div class="b03-s1-wrap" id="b03-s1-templates">
-  <div class="b03-s1-head">
-    <h2>Pick a Chengdu pace</h2>
-    <p>Choose a trip length to build your daily plan.</p>
-  </div>
-  <div class="b03-tpl-grid">
-    <button type="button" class="b03-tpl-card" data-cd-days="3">
-      <div class="b03-tpl-ph"><img src="img/pool-terrace-green.jpg" alt="Chengdu 3 days"></div>
-      <div class="b03-tpl-body"><strong>3 days · Chengdu essentials</strong><span>Morning pandas, People’s Park tea and back-lane Sichuan food</span></div>
-    </button>
-    <button type="button" class="b03-tpl-card" data-cd-days="5">
-      <div class="b03-tpl-ph"><img src="img/pool-tea-houses.jpg" alt="Chengdu 5 days"></div>
-      <div class="b03-tpl-body"><strong>5 days · Chengdu &amp; Dujiangyan</strong><span>Slow teahouses, UNESCO irrigation day trip and courtyard stay</span></div>
-    </button>
-    <button type="button" class="b03-tpl-card" data-cd-days="7">
-      <div class="b03-tpl-ph"><img src="img/pool-stone-bridge.jpg" alt="Chengdu 7 days"></div>
-      <div class="b03-tpl-body"><strong>7 days · Chengdu, Sanxingdui &amp; Leshan</strong><span>Bronze masks, giant Buddha day trip and unhurried city rhythm</span></div>
-    </button>
-  </div>
-</div>`);
-  }
-  const bot=$('#bottom');if(bot)bot.hidden=true;
   const goCd=d=>{
     if(window.DVIntent&&window.DVStore){
       const rec=DVIntent.buildTripRecord(DVIntent.classify(`${d} days in Chengdu`));
@@ -605,6 +678,7 @@ function renderB03VagueCity(){
       location.hash='#b03=nights';location.reload();
     }
   };
+  window.DVB03_RENDER_COND_EMPTY({cityKey:'chengdu',cityLabel:'Chengdu',pax:1,onReady:p=>goCd(p.days||5)});
   $$('[data-cd-days]').forEach(b=>b.onclick=()=>goCd(+b.dataset.cdDays||5));
 }
 

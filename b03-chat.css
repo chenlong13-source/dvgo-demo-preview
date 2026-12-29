@@ -3,24 +3,64 @@
 /* ───────── 1. 顶部币种切换容器间距（复用 base.css .seg-pill） ───────── */
 .b03-cur-wrap{margin-right:8px}
 
-/* ───────── 2. 态 1（缺城或有城缺天）：右侧轻量需求条 + 动态 3 卡快启模板 ───────── */
-.b03-s1-wrap{display:grid;gap:20px;padding-top:8px}
-.b03-s1-head{display:grid;gap:8px}
-.b03-s1-head h2{font-size:24px;line-height:32px;font-weight:600;color:var(--ink);text-wrap:balance}
-.b03-s1-head p{font-size:14px;line-height:20px;color:var(--ink-2)}
-.b03-tpl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.b03-tpl-card{
-  display:flex;flex-direction:column;gap:12px;padding:12px;
-  border-radius:var(--r-card);background:var(--bg);box-shadow:var(--sh);
-  text-align:left;color:var(--ink);
-  transition:box-shadow var(--dur-2) var(--ease-std);
+/* ───────── 2. 态 1（条件不足：无城无天 / 有城无天 / 有天无城 / 超 14 天）：右侧居中品牌猫空态 + 2 项条件补全引导卡 ───────── */
+.b03-cond-empty{
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+  width:100%;max-width:460px;margin:0 auto;padding:24px 0 48px;
 }
-.b03-tpl-card:hover{box-shadow:var(--sh-2)}
-.b03-tpl-ph{width:100%;aspect-ratio:16/9;border-radius:var(--r-s);overflow:hidden;background:var(--fill)}
-.b03-tpl-ph img{width:100%;height:100%;object-fit:cover;display:block}
-.b03-tpl-body{display:grid;gap:4px;padding:0 4px 4px}
-.b03-tpl-body strong{font-size:15px;line-height:20px;font-weight:600;color:var(--ink)}
-.b03-tpl-body span{font-size:13px;line-height:20px;color:var(--ink-3)}
+.b03-cond-title{margin:8px 0 8px;font-size:18px;line-height:24px;font-weight:600;color:var(--ink);text-wrap:balance}
+.b03-cond-sub{margin:0 0 24px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.b03-cond-card{
+  width:100%;padding:20px;border:0;border-radius:var(--r-card);
+  background:var(--bg);box-shadow:var(--sh);text-align:left;
+}
+.b03-cond-hd{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;
+}
+.b03-cond-hd strong{font-size:14px;line-height:20px;font-weight:600;color:var(--ink)}
+.b03-cond-badge{
+  display:inline-flex;align-items:center;height:24px;padding:0 8px;
+  border-radius:var(--r-xs);background:var(--fill);
+  font-size:12px;line-height:16px;font-weight:600;color:var(--ink-2);
+}
+.b03-cond-badge.is-done{background:var(--brand-soft);color:var(--brand-text)}
+.b03-cond-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.b03-cond-slot{
+  display:flex;align-items:center;gap:12px;min-height:60px;padding:12px;
+  border-radius:var(--r-row);background:var(--bg);
+  border:1px dashed var(--line-2);box-shadow:none;
+  text-align:left;color:var(--ink);cursor:pointer;
+  transition:border-color var(--dur-1) var(--ease-std),background-color var(--dur-1) var(--ease-std);
+}
+.b03-cond-slot:hover{background:var(--surface-soft);border-color:var(--ink-3)}
+.b03-cond-slot.is-done{
+  background:var(--brand-soft);border:1px solid var(--brand);
+}
+.b03-cond-slot.is-warn{
+  background:var(--bg);border:1px solid var(--warn);
+}
+.b03-cond-ic{
+  width:24px;height:24px;border-radius:50%;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--fill);color:var(--ink-2);font-size:12px;line-height:16px;font-weight:600;
+}
+.b03-cond-slot.is-done .b03-cond-ic{background:var(--brand);color:var(--ink)}
+.b03-cond-txt{min-width:0;flex:1 1 auto;display:grid;gap:4px}
+.b03-cond-k{font-size:12px;line-height:16px;color:var(--ink-2)}
+.b03-cond-v{font-size:14px;line-height:20px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b03-cond-slot:not(.is-done):not(.is-warn) .b03-cond-v{font-weight:400;color:var(--ink-3)}
+.b03-cond-over{
+  margin-top:16px;padding:12px 16px;border-radius:var(--r-s);background:var(--fill);
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+}
+.b03-cond-over p{margin:0;font-size:13px;line-height:20px;color:var(--ink-2);flex:1 1 200px}
+.b03-cond-note{margin:16px 0 0;font-size:12px;line-height:18px;color:var(--ink-3);text-align:center}
+.b03-cond-quick{
+  margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;
+}
+.b03-cond-quick-lbl{font-size:12px;line-height:16px;color:var(--ink-2)}
+.b03-cond-quick .chips{margin:0;justify-content:center}
+.b03-cond-act{margin-top:20px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 
 /* ───────── 3. 态 2 顶部可折叠「各城晚数分配条」（本地批量调晚 + 一次重排） ───────── */
 .b03-nights-wrap{margin-top:16px;border-radius:var(--r-card);background:var(--bg);box-shadow:var(--sh);overflow:hidden}
@@ -276,11 +316,25 @@ body.is-ai-busy .b03-nights-foot button{opacity:.5;cursor:not-allowed}
 /* ───────── 8. 纯净模式、B14 只读分享兼容、态 1 纯净态 & 隐藏旧版噪音 ───────── */
 #open-versions,#btn-rollback,#btn-ver,#trip-meta-bar .meta-sep,#assume-line{display:none!important}
 body.is-clean [data-demo-only]{display:none!important}
-body.is-b03-s1 .tabs .tab:not([data-to="s-top"]),
+body.is-b03-s1 .tabs,
 body.is-b03-s1 .b03-cur-wrap,
 body.is-b03-s1 #share,
 body.is-b03-s1 #more,
-body.is-b03-s1 #trip-meta-bar{display:none!important}
+body.is-b03-s1 #trip-meta-bar,
+body.is-b03-s1 #bottom,
+body.is-b03-s1 .trip .trip-empty,
+body.is-b03-s1 #s-top,
+body.is-b03-s1 #s-days,
+body.is-b03-s1 #s-products,
+body.is-b03-s1 #s-sups,
+body.is-b03-s1 #s-budget{display:none!important}
+body.is-b03-s1 .trip .scroll{display:flex;flex-direction:column}
+body.is-b03-s1 .trip .wrap{
+  flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;
+  min-height:100%;
+}
+body.is-b03-s1 #chat-rename,
+body.is-b03-s1 #saved{display:none!important}
 .composer-attach .attach-chip.is-err{background:var(--bg);border:1px solid var(--danger);color:var(--ink)}
 .composer-attach .attach-chip.is-err svg{color:var(--danger)}
 body.is-readonly-share #trip-meta-bar,
@@ -316,7 +370,7 @@ body.is-readonly-share #chat-tools{opacity:.4;pointer-events:none}
 html[lang^="zh"] .b03-bar,
 html[lang^="zh"] .b03-fallback,
 html[lang^="zh"] .b03-quote-card,
-html[lang^="zh"] .b03-s1-wrap,
+html[lang^="zh"] .b03-cond-empty,
 html[lang^="zh"] .b03-nights-wrap,
 html[lang^="zh"] .b03-brief-form,
 html[lang^="zh"] .b03-diff-list,
@@ -341,7 +395,7 @@ body.is-readonly-share .trip .bottom{left:50%;right:auto;transform:translateX(-5
 
 /* ───────── 9. 移动端与小屏适配（热区 ≥40/44px、零横向溢出） ───────── */
 @media (max-width:960px){
-  .b03-tpl-grid{grid-template-columns:minmax(0,1fr)}
+  .b03-cond-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:767px){
   .b03-cur-wrap{height:48px;padding:4px}

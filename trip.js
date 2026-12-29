@@ -38,7 +38,9 @@ const persist=()=>{if(deleted)return DV.clear();DV.save({...snapshot(),chat:S.bu
   ui:{view:document.body.dataset.view,day:+$('.day.is-on').dataset.day,top:scroll.scrollTop,chatTop:chat.scrollTop}})};   // ui：离开时在哪一栏、哪一天、滚到哪，回来时恢复
 const CITY={Shanghai:{fare:38,dur:'3h 5m',out:'10:05 AM – 1:10 PM',back:'1:20 PM – 4:25 PM',t:605},
   Hangzhou:{fare:24,dur:'2h 10m',out:'11:00 AM – 1:10 PM',back:'1:20 PM – 3:30 PM',t:660},
+  Beijing:{fare:92,dur:'6h 15m',out:'7:35 AM – 1:50 PM',back:'1:20 PM – 7:35 PM',t:455},
   Nanchang:{fare:17,dur:'1h 35m',out:'11:35 AM – 1:10 PM',back:'1:20 PM – 2:55 PM',t:695}};
+const OVERSEAS_CITY_RE=/\b(london|new york|nyc|los angeles|san francisco|chicago|boston|seattle|toronto|vancouver|paris|berlin|frankfurt|munich|amsterdam|zurich|milan|rome|madrid|barcelona|tokyo|osaka|seoul|singapore|bangkok|kuala lumpur|sydney|melbourne|auckland|dubai)\b|伦敦|纽约|洛杉矶|旧金山|芝加哥|波士顿|西雅图|多伦多|温哥华|巴黎|柏林|法兰克福|慕尼黑|阿姆斯特丹|苏黎世|米兰|罗马|马德里|巴塞罗那|东京|大阪|首尔|新加坡|曼谷|吉隆坡|悉尼|墨尔本|奥克兰|迪拜/i;
 const SUPS={wh:{av:'WH',name:'Wuyuan Hillside Travel',base:'Based in Wuyuan · English, Chinese',pick:true},
   jh:{av:'JH',name:'Jiangxi Heritage Tours',base:'Based in Nanchang · English, Chinese, Japanese'},
   hs:{av:'HS',name:'Huizhou Slow Journeys',base:'Based in Wuyuan · Chinese'}};
@@ -574,11 +576,15 @@ cityIn.onkeydown=e=>{
   else if(e.key==='Escape'&&!cityList.hidden){e.stopPropagation();closeCombo()}
 };
 $$('[data-city]',cityList).forEach(l=>l.onmousedown=e=>{e.preventDefault();cityFromPanel(l.dataset.city)});
-$('#cityadd').onclick=()=>{const v=cityIn.value.trim(),c=Object.keys(CITY).find(k=>k.toLowerCase()===v.toLowerCase());
-  if(!v){cityError('Enter the city you’re leaving from.');cityIn.focus();closeCombo();return}
-  if(!c){cityError('We can’t price trains from there yet. Try Shanghai, Hangzhou or Nanchang.');cityIn.focus();closeCombo();return}
+$('#cityadd').onclick=()=>{const v=cityIn.value.trim(),zhMap={'上海':'Shanghai','杭州':'Hangzhou','北京':'Beijing','南昌':'Nanchang'},c=Object.keys(CITY).find(k=>k.toLowerCase()===v.toLowerCase())||zhMap[v];
+  if(!v){cityError('Enter the Chinese city you’re arriving in or starting from.');cityIn.focus();closeCombo();return}
+  if(!c){
+    if(OVERSEAS_CITY_RE.test(v))cityError('International flights aren’t booked here yet. Pick a China arrival hub like Shanghai, Hangzhou or Beijing.');
+    else cityError('Enter a China hub with direct trains to Wuyuan, such as Shanghai, Hangzhou or Beijing.');
+    cityIn.focus();closeCombo();return;
+  }
   cityFromPanel(c)};
-$$('#citychips .chip[data-city]').forEach(b=>b.onclick=()=>{if(b.dataset.city)cityFromChat(b.dataset.city);else{setView('trip');scroll.scrollTo({top:0});setTimeout(()=>cityIn.focus(),isMobile()?50:300)}});
+$$('#citychips .chip[data-city]').forEach(b=>b.onclick=()=>{if(b.dataset.city)cityFromChat(b.dataset.city);else{confirmBox.hidden=false;setView('trip');scroll.scrollTo({top:0});setTimeout(()=>{cityIn.focus();openCombo()},isMobile()?50:300)}});
 
 // 输入框：回车发送；跑着的时候同一个按钮是停止
 function buildContextualReply(t){
@@ -648,9 +654,20 @@ async function freeText(){
   if(typeof window.DVPRD59_ROUTE==='function'&&await window.DVPRD59_ROUTE(t))return;
   ask.value='';
   if(!isCustomTrip()){
-    const zhCities={'上海':'Shanghai','杭州':'Hangzhou','南昌':'Nanchang'};
+    const zhCities={'上海':'Shanghai','杭州':'Hangzhou','北京':'Beijing','南昌':'Nanchang'};
     const c=Object.keys(CITY).find(k=>new RegExp(`\\b${k}\\b`,'i').test(t))||Object.entries(zhCities).find(([z])=>t.includes(z))?.[1];
     if(c&&!S.city)return cityFromChat(c);
+    if(!S.city&&OVERSEAS_CITY_RE.test(t)){
+      user(t);const j=begin();await wait(320);
+      if(!await stage(j,'Checking China arrival hubs…',680))return;
+      const isZh=/[\u4e00-\u9fff]/.test(t)||(window.DVLang&&DVLang.zh);
+      const html=isZh
+        ?`<p class="lead">DVGO 专注中国境内高铁与地面行程，暂不含国际机票。</p><p>你计划飞抵哪座中国入境枢纽？选下方城市即可补上往返高铁，或直接上传国际航班确认单。</p><div class="chips"><button class="chip" data-hub="Shanghai">上海</button><button class="chip" data-hub="Hangzhou">杭州</button><button class="chip" data-hub="Beijing">北京</button></div>`
+        :`<p class="lead">DVGO covers trains and local travel inside China, not international flights.</p><p>Which Chinese arrival hub are you flying into? Pick one below to add return trains, or upload your flight confirmation.</p><div class="chips"><button class="chip" data-hub="Shanghai">Shanghai</button><button class="chip" data-hub="Hangzhou">Hangzhou</button><button class="chip" data-hub="Beijing">Beijing</button></div>`;
+      settle(j.msg,html);
+      $$('[data-hub]',j.msg).forEach(b=>b.onclick=()=>{b.closest('.chips').hidden=true;cityFromChat(b.dataset.hub)});
+      end(j);return;
+    }
     if(/lighter|slower|轻松|慢一点|少走/i.test(t)&&!S.lighter)return makeLighter();
     if(/cook|做菜|烹饪|美食课/i.test(t)&&!S.cook)return addCooking();
     if(/cheaper|budget stay|便宜|省钱|换一家/i.test(t)&&S.stay!=='inn')return cheaperStay();
@@ -999,7 +1016,7 @@ function stateBar(){
     ['Confirm',(c,l)=>`<button class="btn btn--m btn--brand-soft ${c}" tabindex="-1">${l?sp+'Adding…':'Update'}</button>`],
     ['Danger',(c,l)=>`<button class="btn btn--m btn--danger ${c}" tabindex="-1">${l?sp+'Deleting…':'Yes, delete trip'}</button>`],
     ['Chip',(c,l)=>`<button class="chip ${c}" tabindex="-1">${l?sp:''}Shanghai</button>`],
-    ['Input',(c,l)=>`<span class="inwrap"><span class="input ${c}">${c==='is-active'||c==='is-focus'||l?'Shang':'<span style="color:var(--'+(c==='is-disabled'?'off':'ink-3')+')">Departure city</span>'}</span>${l?sp:''}</span>`],
+    ['Input',(c,l)=>`<span class="inwrap"><span class="input ${c}">${c==='is-active'||c==='is-focus'||l?'Shang':'<span style="color:var(--'+(c==='is-disabled'?'off':'ink-3')+')">Chinese arrival city</span>'}</span>${l?sp:''}</span>`],
     ['Send',(c,l)=>`<span class="composer-send ${c}">${l?ic('stop','ic ic-16'):ic('up')}</span>`]];
   const grey=[['Segment',(c,l)=>`<div class="seg num"><button class="${c}" tabindex="-1">${l?sp:''}Wuyuan</button><button tabindex="-1">Budget</button></div>`],
     ['Day',(c,l)=>`<div class="days num"><button class="day is-on" tabindex="-1">Wed 9</button><button class="day ${c}" tabindex="-1">${l?sp:''}Thu 10</button></div>`],

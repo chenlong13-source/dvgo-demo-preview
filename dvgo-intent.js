@@ -312,6 +312,13 @@ function classify(raw,attachments=[]){
   if(NON_CHINA_RE.test(text)&&cities.length===0)return {...base,stage:'noncn',cities};
   if(TIBET_RE.test(text))return {...base,stage:'tibet',cities};
 
+  // 1.5 Pure single-item service intent (pickup / car / interpreter / guide only — do NOT trap in city+days empty guide!)
+  const hasSingleSvc=/\b(pickup|pick-up|airport transfer|transfer|private car|driver|interpreter|translator|guide only)\b|接机|送机|接站|包车|专车|口译|翻译|导游/i.test(low);
+  const onlySingle=/\b(only need|just need|no itinerary|don’t need a full|without itinerary)\b|只要|只需|只需要|仅需|不用排|不需要排|不排路线|单订/i.test(low);
+  if(hasSingleSvc&&onlySingle&&!hasLeisureWord){
+    return {...base,stage:'single_item',cities};
+  }
+
   // 2. Gray-zone Expo overlap check (Guangzhou during Canton Fair without explicit purpose)
   if(purpose==='grayexpo')return {...base,stage:'grayexpo',cities};
 
@@ -321,17 +328,32 @@ function classify(raw,attachments=[]){
     return {...base,stage:'full',cities:[gz],cityKeys:['guangzhou'],days:days||4,purpose:hasLeisure?'bleisure':'expo',fromCalendar:!days};
   }
 
-  // 4. Node 1: Extreme Vague (NO destination & NO attached brief!) -> NEVER fabricate city/days/budget!
+  // 3.5 Over 14 days cap -> Guide to custom quote instead of auto-building >14 days
+  if(days!==null&&days>14){
+    return {...base,stage:'over14',multi:cities.length>=2,cities};
+  }
+
+  // 3.6 Incomplete attachment check (e.g. flight confirmation only with no destination city in text/filename)
+  const attNames=readyAtts.join(' ').toLowerCase();
+  const attLooksComplete=/itinerary|plan|brief|route|行程|方案|考察|团单/i.test(attNames);
+  const attFlightOnly=hasAtt&&/flight|ticket|boarding|pvg|pek|sha|can|hgh|机票|航班/i.test(attNames)&&!attLooksComplete;
+  if(hasAtt&&cities.length===0&&!attLooksComplete){
+    const inferredDays=days||(attFlightOnly?5:null);
+    return {...base,stage:inferredDays!==null?'daysonly':'vague',days:inferredDays,cities:[],fromIncompleteAtt:true};
+  }
+
+  // 4. Node 1: Missing destination (split into 0/2 vague vs 1/2 days-only so days are NEVER forgotten!)
   if(cities.length===0&&!hasAtt){
+    if(days!==null)return {...base,stage:'daysonly',cities:[]};
     return {...base,stage:'vague',cities:[]};
   }
 
-  // 5. Node 2: Destination(s) known, BUT missing days/duration -> Stage 1 city-known quick-start 3-card pace picker!
-  if(cities.length>=1&&days===null&&!hasAtt){
-    return {...base,stage:'overview',multi:cities.length>=2,cities};
+  // 5. Node 2: Destination(s) known, BUT missing days/duration -> 1/2 condition guide
+  if(cities.length>=1&&days===null&&!attLooksComplete){
+    return {...base,stage:'overview',multi:cities.length>=2,cities,fromIncompleteAtt:hasAtt};
   }
 
-  // 6. Stage 2: Clear & actionable (single or multi-city WITH days) -> Full Daily Plan directly (multi-city shows top collapsible Nights by city bar)
+  // 6. Stage 2: Both destination + days (1–14) satisfied -> Auto-generate Full Daily Plan directly!
   return {...base,stage:'full',multi:cities.length>=2,cities,days:days||(hasAtt?4:3)};
 }
 

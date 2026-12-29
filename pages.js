@@ -380,7 +380,7 @@ function home(){
       const qParam=encodeURIComponent(raw);
       if(intent.stage==='vague'){
         dest=`trip.html#stage=vague&q=${qParam}`;
-      }else if(intent.stage==='overview'||intent.stage==='skeleton'||intent.stage==='grayexpo'||intent.stage==='noncn'||intent.stage==='tibet'||intent.stage==='inject'){
+      }else if(intent.stage==='overview'||intent.stage==='daysonly'||intent.stage==='over14'||intent.stage==='single_item'||intent.stage==='skeleton'||intent.stage==='grayexpo'||intent.stage==='noncn'||intent.stage==='tibet'||intent.stage==='inject'){
         dest=`trip.html#intent=${intent.stage}&q=${qParam}`;
       }else if(intent.stage==='full'&&window.DVStore){
         const created=DVStore.createTrip(DVIntent.buildTripRecord(intent));

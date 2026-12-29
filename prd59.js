@@ -1020,10 +1020,10 @@ const cq=$('#open-custom-list');if(cq)cq.onclick=()=>openCustomListModal(cq);
 // 切天同步地图
 $$('.day').forEach(d=>d.addEventListener('click',()=>{if(STATE.mapOpen)setTimeout(renderMapView,20)}));
 
-// 右侧填写出发城市后自动收起左侧过时追问
+// 右侧填写有效中国入境/出发城市后自动收起左侧过时追问
 const origConfirm=$('#cityadd');
 origConfirm&&origConfirm.addEventListener('click',()=>{
-  const cc=$('#citychips');if(cc&&!cc.hidden&&$('#city').value.trim()){
+  const cc=$('#citychips'),ci=$('#city');if(cc&&!cc.hidden&&ci&&ci.value.trim()&&!ci.classList.contains('is-err')){
     cc.hidden=true;const aq=$('#askcity');if(aq)aq.hidden=true;
   }
 });
