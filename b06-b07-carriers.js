@@ -282,7 +282,6 @@
     addedItems: new Set(['lakeside']),
     bookedItems: new Set(['huangling']),
     bookedRoutes: new Set(),
-    selectedSups: new Set(['shanjv', 'nanyue']),
     expandedSups: new Set(),
     drawer: null, // null | { type: 'route'|'single'|'supplier', id: string }
     expanded: false,
@@ -515,21 +514,30 @@
     if (tabSup) tabSup.textContent = String(routes.length + (isLarge ? 0 : SINGLES.length));
   }
 
-  /* ───────── 渲染 #s-sups（B07 三层净简服务商卡 + 企业档案抽屉触发） ───────── */
-  const SUP_TO_TRIP_KEY = { shanjv: 'wh', nanyue: 'jh', wannan: 'hs' };
+  /* ───────── 渲染 #s-sups（B07 三层净简服务商卡 · 一期单选直发 + 企业档案抽屉） ───────── */
+  function findActiveTripQuote() {
+    if (!window.DVStore) return null;
+    const tid = new URLSearchParams((location.hash || '').replace(/^#/, '')).get('tid') || 'wuyuan';
+    const stObj = DVStore.get();
+    for (const [qid, q] of Object.entries(stObj.quotes || {})) {
+      if (q && q.tripId === tid && !q.closed) return { id: qid, supId: (q.sups && q.sups[0]) || '' };
+    }
+    return null;
+  }
+
   function renderSuppliers() {
     const ol = $('#s-sups .sups, #s-sups .b07-sups');
     if (!ol) return;
+    const activeQ = findActiveTripQuote();
     ol.className = 'sups b07-sups';
     ol.innerHTML = SUPPLIERS.map((s) => {
-      const sel = st.selectedSups.has(s.id);
       const exp = st.expandedSups.has(s.id);
       const fits = isEn() ? s.fitsEn : s.fitsZh;
       const name = isEn() ? s.nameEn : s.nameZh;
+      const isQuoted = !!(activeQ && activeQ.supId === s.id);
       return `
-        <li class="b07-sup${sel ? ' is-sel' : ''}" data-b07-sup="${s.id}">
+        <li class="b07-sup" data-b07-sup="${s.id}">
           <div class="b07-sup-head">
-            ${DV.ui.checkbox({ checked: sel, value: s.id, attrs: `data-b07-chk="${s.id}"`, label: txt(`勾选 ${name}`, `Select ${name}`) })}
             <div class="b07-sup-av"><img src="${s.avatar}" alt="${esc(name)}"></div>
             <div class="b07-sup-id">
               <div class="b07-sup-h">
@@ -538,7 +546,12 @@
               </div>
               <p class="b07-sup-sub">${esc(isEn() ? s.roleEn : s.roleZh)}</p>
             </div>
-            <button type="button" class="btn btn--s btn--line" data-b07-open="${s.id}">${txt('企业档案', 'Profile')}</button>
+            <div class="b07-sup-acts">
+              <button type="button" class="btn btn--s btn--line" data-b07-open="${s.id}">${txt('企业档案', 'Profile')}</button>
+              ${isQuoted
+                ? `<a class="btn btn--s btn--added" href="quote.html#id=${encodeURIComponent(activeQ.id)}">${ic('check', 'ic ic-16')}<span>${txt('查看报价', 'View quote')}</span></a>`
+                : `<button type="button" class="btn btn--s btn--brand-soft" data-quote="${s.id}">${txt('向这家询价', 'Request quote')}</button>`}
+            </div>
           </div>
           <div class="b07-sup-mid">
             <p class="b07-sup-desc">${esc(isEn() ? s.descEn : s.descZh)}</p>
@@ -566,32 +579,10 @@
         </li>`;
     }).join('');
 
-    const toggleSup = (id, want) => {
-      const next = typeof want === 'boolean' ? want : !st.selectedSups.has(id);
-      if (next) {
-        if (!st.selectedSups.has(id) && st.selectedSups.size >= 3) {
-          toast(txt('一次最多同时询价 3 家服务商', 'Select up to 3 suppliers at once'), { info: true });
-          renderSuppliers();
-          return;
-        }
-        st.selectedSups.add(id);
-      } else {
-        st.selectedSups.delete(id);
-      }
-      renderSuppliers();
-    };
-
     $$('[data-b07-sup]', ol).forEach((li) => {
       li.onclick = (e) => {
-        if (e.target.closest('button, input, label, .chk')) return;
-        toggleSup(li.dataset.b07Sup);
-      };
-    });
-    $$('[data-b07-chk]', ol).forEach((inp) => {
-      inp.onclick = (e) => e.stopPropagation();
-      inp.onchange = (e) => {
-        e.stopPropagation();
-        toggleSup(inp.dataset.b07Chk, inp.checked);
+        if (e.target.closest('button, a')) return;
+        openDrawer('supplier', li.dataset.b07Sup);
       };
     });
     $$('[data-b07-open]', ol).forEach((b) => {
@@ -1243,8 +1234,13 @@
     $$('[data-b07-djump]', d).forEach((b) => { b.onclick = () => openDrawer('single', b.dataset.b07Djump); });
     $('#b07-ask-one', d).onclick = () => {
       closeDrawer();
-      if (window.DVTRIP && DVTRIP.requestQuotes) DVTRIP.requestQuotes(['wh']);
-      else toast(txt(`已向 ${name} 发送询价`, `Quote request sent to ${name}`));
+      if (window.DVB08QuoteFlow && DVB08QuoteFlow.openQuoteDrawer) {
+        DVB08QuoteFlow.openQuoteDrawer(s.id, { locked: true });
+      } else if (window.DVTRIP && DVTRIP.requestQuotes) {
+        DVTRIP.requestQuotes(['wh']);
+      } else {
+        toast(txt(`已向 ${name} 发送询价`, `Quote request sent to ${name}`));
+      }
     };
   }
 
@@ -1268,28 +1264,12 @@
     if (shouldMountShelves()) {
       renderProducts();
       renderSuppliers();
-      // 同步页顶币种切换（USD / CNY）与底部发起询价所带服务商
+      // 同步页顶币种切换（USD / CNY）
       document.addEventListener('click', (e) => {
         if (e.target.closest('#b03-currency')) {
           setTimeout(() => { renderProducts(); renderSuppliers(); if (st.drawer) renderDrawer(); }, 30);
         }
-        const askAll = e.target.closest('#askall');
-        if (askAll) {
-          SUPPLIERS.forEach((s) => st.selectedSups.add(s.id));
-          renderSuppliers();
-        }
       });
-      const bottomBar = $('#bottom');
-      if (bottomBar) {
-        bottomBar.addEventListener('click', (e) => {
-          const b = e.target.closest('#cta');
-          if (!b || b.dataset.sent != null) return;
-          if (!window.DVTRIP || !DVTRIP.requestQuotes) return;
-          e.stopImmediatePropagation();
-          const keys = [...st.selectedSups].map((id) => SUP_TO_TRIP_KEY[id]).filter(Boolean);
-          DVTRIP.requestQuotes(keys, b);
-        }, true);
-      }
     }
     if (B06 === 'route-detail') openDrawer('route', 'huizhou-jdz');
     else if (B06 === 'single-detail') openDrawer('single', 'lakeside');

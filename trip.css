@@ -3,7 +3,13 @@
 body{display:flex;flex-direction:column}
 .app{flex:1;height:auto;min-height:0}
 .mtop{display:none}
+#s-top{padding-bottom:16px}
 #s-top h1:focus{outline:0;box-shadow:none}
+#s-top .hero-lead{margin-top:12px}
+#s-top .hero-facts{margin-top:8px}
+#s-top .strip{height:clamp(168px,16vw,200px);margin-top:16px}
+#s-days{padding-top:12px}
+#s-days .day-hero-mosaic{display:none}
 
 /* ───────── 控件状态在 base.css；这里只留本页特有的 ───────── */
 .seg button.is-flash{animation:flash 2.4s var(--ease-std)}

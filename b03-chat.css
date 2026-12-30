@@ -266,18 +266,14 @@ body.is-ai-busy .b03-nights-foot button{opacity:.5;cursor:not-allowed}
 .b03-check-bar{margin-bottom:8px}
 .b03-check-bar.is-undone{opacity:.56}
 .b03-entity-btn{
-  display:inline-flex;align-items:center;gap:4px;vertical-align:baseline;
-  padding:0 4px;border-radius:var(--r-xs);background:var(--fill);
-  font-size:14px;line-height:20px;font-weight:600;color:var(--ink);
-  transition:background-color var(--dur-1) var(--ease-std);
+  display:inline;padding:0;border-radius:0;background:transparent;
+  font-size:inherit;line-height:inherit;font-weight:600;color:var(--ink);
+  text-decoration:underline;text-decoration-color:var(--brand);
+  text-decoration-thickness:2px;text-underline-offset:3px;
+  transition:color var(--dur-1) var(--ease-std);
 }
-.b03-entity-btn:hover{background:var(--fill-2)}
-.b03-entity-btn svg{width:14px;height:14px;color:var(--ink-2);flex:none}
-.b03-entity-tag{
-  display:inline-flex;align-items:center;height:20px;padding:0 4px;margin-left:4px;
-  border-radius:var(--r-xs);background:var(--brand-soft);
-  font-size:12px;line-height:16px;font-weight:400;color:var(--brand-text);
-}
+.b03-entity-btn:hover{color:var(--brand-text)}
+.b03-entity-btn svg,.b03-entity-tag{display:none}
 .b03-cmp-box{display:grid;gap:12px;margin:8px 0}
 .b03-cmp-card{
   padding:12px 16px;border-radius:var(--r-row);background:var(--fill);

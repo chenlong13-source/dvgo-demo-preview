@@ -234,13 +234,30 @@ function quote(){
     const tagText=accepted?'Accepted':(isV2?'Updated quote v2':'Quote v1');
     const isZh=window.DVLang&&DVLang.lang==='zh';
     const diffLine=isZh?`较 v1 下调 ${usd(diffAmt)} · 已按你的调整要求更新`:`Reduced by ${usd(diffAmt)} vs v1 · Updated per your change request`;
-    return `<article class="qq${accepted?' is-accepted':''}" id="quote" aria-labelledby="qq-h" tabindex="-1">
+    const quotedCnt=q.sups.filter(sk=>!!q.quote[sk]).length;
+    const stepMid=q.sups.length>1?`Compare quotes (${quotedCnt} of ${q.sups.length} ready)`:'Quote received';
+    const [fileName,fileSize='']=(p.file||'').split(' · ');
+    const durShort=(p.dates||'').split(' · ').slice(-1)[0]||p.dates||'';
+    const stepBar=`<div class="qs-steps" aria-label="Quote progress">
+  <span class="qs-step-item is-done"><span class="qs-step-dot" aria-hidden="true"></span><span>Request sent</span></span>
+  <span class="qs-step-sep" aria-hidden="true">›</span>
+  <span class="qs-step-item ${accepted?'is-done':'is-now'}"><span class="qs-step-dot" aria-hidden="true"></span><span>${esc(stepMid)}</span></span>
+  <span class="qs-step-sep" aria-hidden="true">›</span>
+  <span class="qs-step-item ${accepted?'is-now':''}"><span class="qs-step-dot" aria-hidden="true"></span><span>Confirm &amp; pay</span></span>
+</div>`;
+    return `${stepBar}<article class="qq${accepted?' is-accepted':''}" id="quote" aria-labelledby="qq-h" tabindex="-1">
 <div class="qq-top"><div><p class="eyebrow">${window.DV&&DV.ui&&DV.ui.tag?DV.ui.tag({text:tagText,cls:'dv-tag'}):`<span class="dv-tag">${tagText}</span>`}</p><h3 id="qq-h">${esc(p.name)}</h3><p class="sub">${esc(p.dates)}</p></div>
 <div class="qq-price"><b class="num">${usd(p.total)}</b><span class="sub num">for ${p.pax} travellers · about ${usd(each)} each</span></div></div>
 ${isV2&&diffAmt>0?`<div class="qs-diff-bar">${ic('i-check','ic-16')}<span>${esc(diffLine)}</span></div>`:''}
+<div class="qq-facts">
+  <div><span>Duration</span><strong class="num">${esc(durShort)}</strong></div>
+  <div><span>Travellers</span><strong class="num">${p.pax} travellers</strong></div>
+  <div><span>Est. per person</span><strong class="num">~${usd(each)}</strong></div>
+  <div><span>Version</span><strong>${esc(tagText)}</strong></div>
+</div>
 <div class="qq-cols"><div><h4>Included</h4><ul class="ticks">${p.incl.map(x=>`<li>${ic('i-check','ic-16')}<span>${esc(x)}</span></li>`).join('')}</ul></div>
 <div><h4>Not included</h4><ul class="dots">${p.excl.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ul><h4 class="qq-pol-h">If you cancel</h4><ul class="dots">${p.policy.map(x=>`<li><span>${esc(D.pol(x))}</span></li>`).join('')}</ul></div></div>
-<button type="button" class="qq-file" data-pdf>${ic('i-clip','ic-18')}<span>${esc(p.file.split(' · ')[0])}</span><span class="sub">${esc(p.file.split(' · ')[1]||'')}</span></button></article>
+${fileName?`<div class="qq-file-bar"><div class="qq-file-info">${ic('i-clip','ic-18')}<strong>${esc(fileName)}</strong><span class="sub">Day-by-day itinerary${fileSize?` · ${esc(fileSize)}`:''}</span></div><div class="qq-file-acts"><button type="button" class="btn btn--s btn--line" data-pdf>Preview</button><button type="button" class="btn btn--s btn--line" data-pdf-dl>Download</button></div></div>`:''}</article>
 ${oldP?`<div class="qs-old-quote"><div><strong>${esc(oldP.name)} · ${usd(oldP.total)}</strong><p class="sub">Quote v1 · Superseded by v2, locked</p></div>${window.DV&&DV.ui&&DV.ui.tag?DV.ui.tag({text:'Superseded',cls:'dv-tag qs-tag--muted'}):'<span class="dv-tag qs-tag--muted">Superseded</span>'}</div>`:''}`}
   const showOrig={};
   function thread(k){const ms=q.msgs[k]||[];let newShown=false;const isZh=window.DVLang&&DVLang.lang==='zh';
@@ -321,7 +338,8 @@ ${oldP?`<div class="qs-old-quote"><div><strong>${esc(oldP.name)} · ${usd(oldP.t
   }
 
   function openSwitchModal(opener){
-    const pool=Object.entries(Object.assign({},D.SUPS,q.supInfo||{})).filter(([k])=>k!==cur).slice(0,3);
+    const customMap=q.supInfo&&Object.keys(q.supInfo).length>1?q.supInfo:null;
+    const pool=Object.entries(customMap||Object.assign({},D.SUPS,q.supInfo||{})).filter(([k])=>k!==cur).slice(0,3);
     if(!pool.length)return;
     let pick=pool[0][0];
     const el=DV.openLayer({
@@ -476,7 +494,11 @@ ${oldP?`<div class="qs-old-quote"><div><strong>${esc(oldP.name)} · ${usd(oldP.t
   }
   wrap.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t)return;
-    if(t.hasAttribute('data-pdf')){
+    if(t.hasAttribute('data-pdf-dl')){
+      const p=q.quote[cur];
+      const fname=(p&&p.file?p.file.split(' · ')[0]:'itinerary.pdf');
+      toast(`Downloading ${fname}`);
+    }else if(t.hasAttribute('data-pdf')){
       const p=q.quote[cur];
       DV.openDocModal({
         title:p?p.name:q.trip,subtitle:`${sup(cur).name} · ${id}`,code:id,rows:q.ask||[],

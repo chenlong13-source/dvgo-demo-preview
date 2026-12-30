@@ -950,7 +950,7 @@ $('#bottom').addEventListener('click',e=>{
   else requestQuotes(['wh'],b);
 });
 $$('[data-quote]').forEach(b=>b.onclick=()=>requestQuotes([b.dataset.quote],b));
-$('#askall').onclick=e=>requestQuotes(Object.keys(activeSupsMap()),e.currentTarget);
+if($('#askall'))$('#askall').onclick=e=>requestQuotes(Object.keys(activeSupsMap()),e.currentTarget);
 
 // ───────── 分享、更多、改名、删除 ─────────
 const item=(act,icon,label,danger)=>`<button class="menu-item${danger?' menu-item--danger':''}" role="menuitem" data-act="${act}">${ic(icon,'ic ic-18')}${label}</button>`;

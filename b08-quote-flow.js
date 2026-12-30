@@ -21,6 +21,8 @@
     expanded: false,
     scope: 'all',
     showNote: false,
+    lockedMode: false,
+    pickingSup: true,
     pickedSup: '',
     note: '',
     file: null,
@@ -45,8 +47,9 @@
       const name = ($('.b07-sup-id h4', li)?.textContent || k).trim();
       const base = ($('.b07-sup-sub', li)?.textContent || '').trim();
       const why = ($('.b07-sup-desc', li)?.textContent || '').trim();
-      const av = name.replace(/^[^\u4e00-\u9fa5A-Za-z]+/, '').slice(0, isZh() ? 2 : 2).toUpperCase() || 'SP';
-      list.push({ id: k, av, name, base, why });
+      const img = $('.b07-sup-av img', li)?.getAttribute('src') || '';
+      const av = name.replace(/^[^\u4e00-\u9fa5A-Za-z]+/, '').slice(0, 2).toUpperCase() || 'SP';
+      list.push({ id: k, av, img, name, base, why });
     });
     if (!list.length) {
       $$('#s-sups .sup[data-sup]').forEach(li => {
@@ -57,13 +60,18 @@
         const base = ($('.sup-base', li)?.textContent || '')
           .replace(/^(?:Licence verified by DVGO|DVGO 已核验经营资质)\s*·?\s*/, '').trim();
         const why = ($('.sup-why', li)?.textContent || '').trim();
-        list.push({ id: k, av, name, base, why });
+        list.push({ id: k, av, img: '', name, base, why });
       });
     }
     if (!list.length) {
-      list.push({ id: 'wh', av: isZh() ? '山居' : 'WH', name: t('婺源山居旅行', 'Wuyuan Hillside Travel'), base: t('常驻婺源 · 英语、中文', 'Based in Wuyuan · English, Chinese'), why: t('擅长古村慢游与定制接待', 'Local specialist for custom itineraries') });
+      list.push({ id: 'wh', av: isZh() ? '山居' : 'WH', img: '', name: t('婺源山居旅行', 'Wuyuan Hillside Travel'), base: t('常驻婺源 · 英语、中文', 'Based in Wuyuan · English, Chinese'), why: t('擅长古村慢游与定制接待', 'Local specialist for custom itineraries') });
     }
     return list;
+  }
+
+  function renderSupAv(s) {
+    if (s.img) return `<span class="b08-sup-av"><img src="${esc(s.img)}" alt=""></span>`;
+    return `<span class="b08-sup-av">${esc(s.av)}</span>`;
   }
 
   function readLiveSnapshot() {
@@ -116,24 +124,27 @@
     return Math.max(380, pax * 260);
   }
 
-  function openQuoteDrawer(preSupId) {
+  function openQuoteDrawer(preSupId, opts = {}) {
     const u = window.DVStore ? DVStore.getUser() : { signedIn: true };
     if (u.signedIn === false && window.DVAuth) {
       DVAuth.open({
         mode: 'guest', scene: 'rfq',
         onSuccess: () => {
           if (window.DVNav) DVNav.account(true, DVStore.getUser().name || 'Kai Lin');
-          openQuoteDrawer(preSupId);
+          openQuoteDrawer(preSupId, opts);
         }
       });
       return;
     }
     const sups = readLiveSuppliers();
     const snap = readLiveSnapshot();
+    const hasPre = !!(preSupId && sups.some(s => s.id === preSupId));
     STATE.open = true;
     STATE.expanded = false;
     STATE.err = '';
-    STATE.pickedSup = (preSupId && sups.some(s => s.id === preSupId)) ? preSupId : sups[0].id;
+    STATE.pickedSup = hasPre ? preSupId : sups[0].id;
+    STATE.lockedMode = opts.locked === true || hasPre;
+    STATE.pickingSup = !STATE.lockedMode;
     STATE.parts = buildParts(snap);
     renderDrawer();
   }
@@ -174,18 +185,32 @@
           ` : ''}
 
           <section class="b08-sec">
-            <div class="b08-sec-h"><h3>${t('选择服务商', 'Choose a supplier')}</h3></div>
-            <div class="b08-sup-list" role="radiogroup" aria-label="${t('选择服务商', 'Choose a supplier')}">
-              ${sups.map(s => `
-                <button type="button" class="radio-card b08-sup-card${STATE.pickedSup === s.id ? ' is-on' : ''}" role="radio" aria-checked="${STATE.pickedSup === s.id}" data-b08-sup="${esc(s.id)}">
-                  <span class="b08-sup-av">${esc(s.av)}</span>
-                  <span class="b08-sup-info">
-                    <strong>${esc(s.name)}</strong>
-                    ${s.base ? `<span class="sub">${esc(s.base)}</span>` : ''}
-                  </span>
-                </button>
-              `).join('')}
-            </div>
+            <div class="b08-sec-h"><h3>${STATE.pickingSup ? t('选择服务商', 'Choose a supplier') : t('发送给', 'Supplier')}</h3></div>
+            ${STATE.pickingSup ? `
+              <div class="b08-sup-list" role="radiogroup" aria-label="${t('选择服务商', 'Choose a supplier')}">
+                ${sups.map(s => `
+                  <button type="button" class="radio-card b08-sup-card${STATE.pickedSup === s.id ? ' is-on' : ''}" role="radio" aria-checked="${STATE.pickedSup === s.id}" data-b08-sup="${esc(s.id)}">
+                    ${renderSupAv(s)}
+                    <span class="b08-sup-info">
+                      <strong>${esc(s.name)}</strong>
+                      ${s.base ? `<span class="sub">${esc(s.base)}</span>` : ''}
+                    </span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : (() => {
+              const curS = sups.find(s => s.id === STATE.pickedSup) || sups[0];
+              return `
+                <div class="b08-picked-sup">
+                  ${renderSupAv(curS)}
+                  <div class="b08-sup-info">
+                    <strong>${esc(curS.name)}</strong>
+                    ${curS.base ? `<span class="sub">${esc(curS.base)}</span>` : ''}
+                  </div>
+                  ${sups.length > 1 ? `<button type="button" class="u b08-chg-sup" id="b08-chg-sup">${t('更换', 'Change')}</button>` : ''}
+                </div>
+              `;
+            })()}
           </section>
 
           <section class="b08-sec">
@@ -216,7 +241,13 @@
     if (expBtn) expBtn.onclick = () => { STATE.expanded = !STATE.expanded; renderDrawer(); };
     $$('[data-b08-scope]', drawerRoot).forEach(b => b.onclick = () => { STATE.scope = b.dataset.b08Scope; renderDrawer(); });
     $$('[data-b08-part]', drawerRoot).forEach(cb => cb.onchange = () => { STATE.parts[+cb.dataset.b08Part].on = cb.checked; });
-    $$('[data-b08-sup]', drawerRoot).forEach(b => b.onclick = () => { STATE.pickedSup = b.dataset.b08Sup; renderDrawer(); });
+    $$('[data-b08-sup]', drawerRoot).forEach(b => b.onclick = () => {
+      STATE.pickedSup = b.dataset.b08Sup;
+      if (STATE.lockedMode) STATE.pickingSup = false;
+      renderDrawer();
+    });
+    const chgSup = $('#b08-chg-sup', drawerRoot);
+    if (chgSup) chgSup.onclick = () => { STATE.pickingSup = true; renderDrawer(); };
     const showNoteBtn = $('#b08-show-note', drawerRoot);
     if (showNoteBtn) showNoteBtn.onclick = () => { STATE.showNote = true; renderDrawer(); $('#b08-td-note', drawerRoot)?.focus(); };
     const noteEl = $('#b08-td-note', drawerRoot);
@@ -299,6 +330,7 @@
     }
     closeDrawer();
     syncBottomBar();
+    if (window.DVB06 && DVB06.refresh) DVB06.refresh();
 
     if (window.DV && DV.openLayer) {
       DV.openLayer({
@@ -429,14 +461,8 @@
     if (qBtn && !qBtn.disabled) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      openQuoteDrawer(qBtn.dataset.quote);
+      openQuoteDrawer(qBtn.dataset.quote, { locked: true });
       return;
-    }
-    const askAll = e.target.closest('#askall');
-    if (askAll) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      openQuoteDrawer();
     }
   }, true);
 

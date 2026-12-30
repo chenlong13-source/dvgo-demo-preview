@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2344B885%22/><circle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%231F1F1F%22/></svg>"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DVGO · 3 days in Wuyuan</title><script src="i18n.js"></script><script src="i18n-zh.js?v=20261229j"></script><script src="i18n-zh-hant.js?v=20261229j"></script><script src="i18n-ja.js?v=20261229j"></script><script src="i18n-fr.js?v=20261229j"></script>
-<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="inbox.css"><link rel="stylesheet" href="trip.css"><link rel="stylesheet" href="prd59.css?v=20261229c"><link rel="stylesheet" href="itinerary-v33.css"><link rel="stylesheet" href="b03-chat.css?v=20261229j"><link rel="stylesheet" href="b04-itinerary.css"><link rel="stylesheet" href="dvgo-map.css?v=20261229c"><link rel="stylesheet" href="b06-b07-carriers.css?v=20261229d"><link rel="stylesheet" href="b08-quote-flow.css"></head>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="inbox.css"><link rel="stylesheet" href="trip.css"><link rel="stylesheet" href="prd59.css?v=20261229c"><link rel="stylesheet" href="itinerary-v33.css"><link rel="stylesheet" href="b03-chat.css?v=20261229j"><link rel="stylesheet" href="b04-itinerary.css"><link rel="stylesheet" href="dvgo-map.css?v=20261229c"><link rel="stylesheet" href="b06-b07-carriers.css?v=20261229e"><link rel="stylesheet" href="b08-quote-flow.css?v=20261229b"></head>
 <body data-view="trip">
 <script src="icons.js?v=20261229c"></script><script src="nav-icons.js"></script><script src="trip-icons.js"></script><script src="detail-icons.js"></script><script src="shared.js?v=20261229c"></script><script src="b02-auth.js"></script><script src="dvgo-intent.js"></script>
 <div class="app">
@@ -16,7 +16,6 @@
 <p class="lead">Your 3-day Wuyuan route is ready — one old-town stay for both nights, light walking, and tea tasting on the last morning.</p>
 <p id="askcity">Which Chinese city are you arriving in or starting from? I’ll add return trains.</p>
 <div class="chips" id="citychips"><button class="chip" data-city="Shanghai">Shanghai</button><button class="chip" data-city="Hangzhou">Hangzhou</button><button class="chip" data-city="Beijing">Beijing</button><button class="chip" data-city="">Other city</button></div>
-<div class="fb"><button type="button" class="msg-act" data-b03-copy><svg class="ic ic-16" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
 </div></div></div>
 <footer class="chat-foot">
 <button type="button" class="jump-end" id="jump-end" hidden aria-label="Jump to latest"><svg class="ic ic-16" aria-hidden="true"><use href="#i-down"/></svg><span>Latest</span></button>
@@ -63,7 +62,6 @@
       </div>
       <div class="daypanels-stack" id="daypanels-stack">
         <article class="daypanel" id="day-1" data-panel="1">
-          <div class="day-hero-mosaic"><img src="img/hero.jpg" alt="White-walled Wuyuan village on the water"><img src="img/huangling.jpg" alt="Stepped gables in Huangling"><img src="img/terraces.jpg" alt="Golden terraced fields"></div>
           <div class="day-card-body">
             <div class="day-section-head">
               <div class="daysum"><b>Day 1 · Wuyuan</b><div class="day-meta-pills num"><span class="day-meta-pill"><svg class="ic ic-16" aria-hidden="true"><use href="#i-clock"/></svg><span class="day-date-txt">Wed, Dec 9</span></span><span class="day-meta-temp">14°C</span><span class="day-stop-count"></span></div></div>
@@ -124,7 +122,7 @@
 <p class="sup-why">Family-run, known for home dinners and farm stays.</p>
 <ul class="sup-fit"><li><svg class="ic ic-16 y"><use href="#i-check"/></svg><span data-places>All 8 places</span></li><li><svg class="ic ic-16 y"><use href="#i-check"/></svg>Solo travellers</li><li class="todo"><svg class="ic ic-16"><use href="#i-ask"/></svg>English-speaking guide</li></ul>
 </div><div class="sup-side"><button class="btn btn--m btn--line" data-quote="hs">Request a quote</button></div></li></ol>
-<p class="sups-foot">Not sure which one? <button class="u" id="askall" style="color:var(--ink)">Ask all 3 for quotes</button> · Quotes are free and you only pay after you accept one.</p></section>
+<p class="sups-foot">Quotes are free — pick one supplier to start, and switch anytime if it doesn’t fit.</p></section>
 <section class="sec" id="s-budget"><div class="sec-head"><h2>Budget</h2><span class="sub" id="budgethead">Estimate for one · nothing is charged yet</span><button type="button" class="btn btn--s btn--line" id="edit-budget-btn">Edit budget</button></div>
 <div class="budget num"><p class="total" id="total2">US$310–390</p><p class="sub" id="budgetsub">Transport to Wuyuan not included yet</p><div class="bar" id="bar"></div>
 <ul class="rows" id="rows"></ul>
@@ -133,5 +131,5 @@
 <div class="bottom" id="bottom"><div class="p"><span><b class="num" id="total">US$310–390</b><span class="was num" id="was" hidden>US$310–390</span></span><p class="sub" id="bsub">Estimate for 1 traveller<span class="x"> · transport not included yet</span></p></div><div class="acts" id="acts"><button class="btn btn--l btn--brand" id="cta">Request quotes</button></div></div>
 </main></div>
 <div id="layers"></div><div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-<script src="trip.js"></script><script src="dvgo-map.js?v=20261229c"></script><script src="prd59.js?v=20261229c"></script><script src="b03-chat.js?v=20261229j"></script><script src="dvgo-live.js?v=20261229h"></script><script src="b04-itinerary.js"></script><script src="b06-b07-carriers.js?v=20261229c"></script><script src="orders-data.js"></script><script src="inbox.js"></script><script src="b08-quote-flow.js"></script>
+<script src="trip.js"></script><script src="dvgo-map.js?v=20261229c"></script><script src="prd59.js?v=20261229c"></script><script src="b03-chat.js?v=20261229j"></script><script src="dvgo-live.js?v=20261229h"></script><script src="b04-itinerary.js"></script><script src="b06-b07-carriers.js?v=20261229e"></script><script src="orders-data.js"></script><script src="inbox.js"></script><script src="b08-quote-flow.js?v=20261229b"></script>
 </body></html>

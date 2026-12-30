@@ -61,6 +61,11 @@ const S={
   phone:savedDraft.phone||(liveUser.phone||'').replace(/^\+\d+\s*/,'')||'',
   email:savedDraft.email||liveUser.email||'kai.lin@dvgo.travel',
   note:savedDraft.note||'',
+  noteOpen:!!savedDraft.note,
+  payMethod:'card',
+  cardNum:'',
+  cardExp:'',
+  cardCvc:'',
   agree:false,
   loggedIn:(DEMO==='login'||DEMO==='guest')?false:(liveUser.signedIn!==false),
   repriceAck:false,
@@ -150,7 +155,7 @@ function currentMeta(){
     incl:[`${nights} nights in ${roomInfo.n}`,'Breakfast from 07:30 in the tea room','Taxes and service charges included'],
     excl:['Optional airport or station pickup','Meals other than breakfast'],
     policy:['Free cancellation until 48 hours before check-in (Beijing Time)','After that, the first night is not refunded'],
-    ro:[['Check-in / out',`${range(toDate(T.start),2)}, ${toDate(T.start).getFullYear()} · ${nights} nights`],['Room',`${roomInfo.n} · up to 2 guests`],['Check-in time','From 14:00 · check out by 12:00 (local time)']]
+    ro:[['Check-in',`${md(toDate(T.start))} · 14:00`],['Check-out',`${md(addDays(toDate(T.start),nights))} · 12:00`],['Room',roomInfo.n],['Guests','Up to 2 guests']]
   };
 }
 
@@ -234,12 +239,6 @@ function render(){
 ${renderBanner(m)}
 <div class="co-grid">
   <div class="co-main">
-    <section class="co-card" aria-labelledby="h-snap"><h2 id="h-snap" class="vh">Selected item</h2>
-      <div class="co-item"><div class="ph"><img src="img/${m.img}" alt=""></div><div><h3>${esc(m.title)}</h3><p class="num">${esc(m.sub)}</p></div></div>
-      ${m.ro?`<dl class="co-ro">${m.ro.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd class="num">${esc(v)}</dd></div>`).join('')}</dl>`:''}
-      ${m.file?`<div class="co-file"><button type="button" class="qq-file" data-pdf>${ic('i-clip','ic ic-18')}<span>${esc(m.file.split(' · ')[0])}</span><span class="sub">${esc(m.file.split(' · ')[1]||'')}</span></button></div>`:''}
-    </section>
-
     ${renderTourSchedule()}
     ${renderExtras()}
 
@@ -253,8 +252,25 @@ ${renderBanner(m)}
           <div class="co-fl"><label for="f-email">Email</label><input class="input${S.errors.email?' is-err':''}" id="f-email" type="email" autocomplete="email" value="${esc(S.email)}" placeholder="name@example.com"${S.errors.email?' aria-invalid="true" aria-describedby="err-email"':''}>${errRow('email')}</div>
         </div>
         <div class="co-fl"><label for="f-phone">Phone number</label><div class="co-phone"><button type="button" class="select-btn num" id="f-cc" aria-label="Country code" aria-haspopup="menu" aria-expanded="false"><span>${esc(S.cc)}</span>${ic('i-down')}</button><input class="input${S.errors.phone?' is-err':''}" id="f-phone" type="tel" autocomplete="tel-national" inputmode="numeric" value="${esc(S.phone)}" placeholder="415 555 0148"${S.errors.phone?' aria-invalid="true" aria-describedby="err-phone"':''}></div>${errRow('phone')}</div>
-        <div class="co-fl"><label for="f-note">Special requests <span class="opt-tag">(optional)</span></label><textarea class="ta" id="f-note" maxlength="200" placeholder="Arrival time, dietary needs or accessibility notes">${esc(S.note)}</textarea></div>
+        ${S.noteOpen||S.note
+          ?`<div class="co-fl"><label for="f-note">Special requests <span class="opt-tag">(optional)</span></label><textarea class="ta" id="f-note" maxlength="200" placeholder="Arrival time, dietary needs or accessibility notes">${esc(S.note)}</textarea></div>`
+          :`<button type="button" class="co-req-toggle" id="co-req-open" aria-expanded="false"><span>Special requests<span class="opt-tag">(optional · arrival time, dietary notes)</span></span><span class="co-req-act">+ Add</span></button>`}
       </div>
+    </section>
+
+    <section class="co-card" aria-labelledby="h-pay">
+      <h2 id="h-pay">Payment method</h2>
+      <p class="sub">Encrypted via Stripe. Nothing is charged until you confirm.</p>
+      <div class="co-pay-opts" role="radiogroup" aria-label="Payment method">
+        <button type="button" class="co-pay-opt${S.payMethod==='card'?' is-on':''}" role="radio" aria-checked="${S.payMethod==='card'}" data-paym="card"><span class="co-pay-dot" aria-hidden="true"></span><span>Card</span></button>
+        <button type="button" class="co-pay-opt${S.payMethod==='apple'?' is-on':''}" role="radio" aria-checked="${S.payMethod==='apple'}" data-paym="apple"><span class="co-pay-dot" aria-hidden="true"></span><span>Apple Pay</span></button>
+        <button type="button" class="co-pay-opt${S.payMethod==='alipay'?' is-on':''}" role="radio" aria-checked="${S.payMethod==='alipay'}" data-paym="alipay"><span class="co-pay-dot" aria-hidden="true"></span><span>Alipay</span></button>
+      </div>
+      ${S.payMethod==='card'?`<div class="co-card-grid">
+        <div class="co-fl"><label for="f-card-num">Card number</label><input class="input num" id="f-card-num" inputmode="numeric" maxlength="19" autocomplete="cc-number" value="${esc(S.cardNum)}" placeholder="4242 4242 4242 4242"></div>
+        <div class="co-fl"><label for="f-card-exp">Expiry</label><input class="input num" id="f-card-exp" inputmode="numeric" maxlength="5" autocomplete="cc-exp" value="${esc(S.cardExp)}" placeholder="09/29"></div>
+        <div class="co-fl"><label for="f-card-cvc">CVC</label><input class="input num" id="f-card-cvc" inputmode="numeric" maxlength="4" autocomplete="cc-csc" value="${esc(S.cardCvc)}" placeholder="424"></div>
+      </div>`:`<p class="co-pay-note">${S.payMethod==='apple'?'Confirm with Touch ID or Face ID on this device. No extra fees.':'You’ll confirm in Alipay after clicking Pay. Prices settle in '+curName()+'.'}</p>`}
     </section>
 
     <section class="co-card" aria-labelledby="h-pol">
@@ -277,10 +293,13 @@ ${renderBanner(m)}
   <aside class="co-side" aria-label="Price summary">
     <div class="co-sum">
       <div class="co-item"><div class="ph"><img src="img/${m.img}" alt=""></div><div><h3>${esc(m.title)}</h3><p class="num">${esc(S.kind==='stay'?m.sub.split(' · ').slice(0,2).join(' · '):m.sub)}</p></div></div>
+      ${m.ro?`<dl class="co-side-meta">${m.ro.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd class="num">${esc(v)}</dd></div>`).join('')}</dl>`:''}
+      ${m.file?`<div class="co-file"><button type="button" class="qq-file" data-pdf>${ic('i-clip','ic ic-18')}<span>${esc(m.file.split(' · ')[0])}</span><span class="sub">${esc(m.file.split(' · ')[1]||'')}</span></button></div>`:''}
       <h2>Price summary</h2>
       <ul class="co-lines num">${m.lines.map(l=>`<li><span>${esc(l.k)}</span><span>${usd(l.v)}</span></li>`).join('')}<li><span>Taxes and service charges</span><span>Included in total</span></li></ul>
       <div class="co-total"><b>Total</b><strong class="num">${usd(tot)}</strong></div>
       <p class="tax co-tax">Taxes included · pay within 30 minutes.</p>
+      ${m.policy&&m.policy[0]?`<div class="co-cancel-box"><strong>${esc(m.policy[0])}</strong><span>Supplier confirms within 24 hours or full refund</span></div>`:''}
       <button type="button" class="btn btn--l btn--brand co-pay-btn${S.paying?' is-loading':''}" id="pay-btn"${blocked&&!S.paying?' disabled':''}${S.paying?' aria-busy="true" disabled':''}>${S.paying?'<i class="spin"></i>Opening payment…':`Pay ${usd(tot)}`}</button>
       <ul class="co-trust">
         <li>${ic('i-shield')}<span>Supplier confirms within 24 hours or full refund</span></li>
@@ -426,6 +445,11 @@ function bindEvents(){
   });
   $('#f-phone')?.addEventListener('input',e=>{S.phone=e.target.value;persistForm();clearErr('phone')});
   $('#f-note')?.addEventListener('input',e=>{S.note=e.target.value;persistForm()});
+  $('#co-req-open')?.addEventListener('click',()=>{S.noteOpen=true;render();$('#f-note')?.focus()});
+  $$('[data-paym]').forEach(b=>b.onclick=()=>{S.payMethod=b.dataset.paym;render();$(`[data-paym="${S.payMethod}"]`)?.focus()});
+  $('#f-card-num')?.addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').slice(0,16);S.cardNum=d.replace(/(.{4})/g,'$1 ').trim();e.target.value=S.cardNum});
+  $('#f-card-exp')?.addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').slice(0,4);S.cardExp=d.length>2?d.slice(0,2)+'/'+d.slice(2):d;e.target.value=S.cardExp});
+  $('#f-card-cvc')?.addEventListener('input',e=>{S.cardCvc=e.target.value.replace(/\D/g,'').slice(0,4);e.target.value=S.cardCvc});
   $('#f-agree')?.addEventListener('change',e=>{S.agree=e.target.checked;clearErr('agree');e.target.closest('.co-agree')?.classList.remove('is-err')});
   $('#f-flexdate')?.addEventListener('click',e=>{
     DV.pickDate({anchor:e.currentTarget,label:'Preferred start date',start:toDate(S.flexDate),span:0,sum:d=>`Start date · ${md(d)}, ${d.getFullYear()}`,note:'Flexible departure · supplier confirms your final slot within 24 hours.',onOk:d=>{S.flexDate=toISO(d);render();$('#f-flexdate')?.focus()}});

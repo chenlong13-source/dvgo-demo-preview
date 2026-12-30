@@ -42,17 +42,32 @@
 .dep span{font-size:13px;line-height:18px;color:var(--ink-3)}
 .dep:disabled span{color:var(--off)}
 
-/* 表单排布：单列清爽 + 清晰可见 label */
-.co-fields{display:grid;gap:14px;margin-top:16px}
-.co-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+/* 表单排布：单列清爽 + 清晰可见 label；结账页表单输入统一 r12 圆角矩形与多行框一致 */
+.co .input,.co .select-btn{border-radius:var(--r-s,12px)}
+.co-fields{display:grid;gap:12px;margin-top:16px}
+.co-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .co-phone{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px}
-.co-fl{display:grid;gap:6px;min-width:0}
+.co-fl{display:grid;gap:4px;min-width:0}
 .co-fl label{font-size:14px;line-height:20px;font-weight:600;color:var(--ink)}
 .co-fl .opt-tag{font-weight:400;color:var(--ink-3)}
 .co-fl .hint{font-size:13px;line-height:18px;color:var(--ink-3)}
-.co-fl .ta{margin:0;width:100%;min-height:76px;border-radius:var(--r-menu,16px);border:1px solid var(--line-2);background:var(--bg);padding:10px 14px;font-size:16px;line-height:22px;resize:vertical}
+.co-fl .ta{margin:0;width:100%;min-height:76px;border-radius:var(--r-s,12px);border:1px solid var(--line-2);background:var(--bg);padding:12px 16px;font-size:15px;line-height:22px;resize:vertical}
 .co-fl .ta:focus,.co-fl .ta:focus-visible{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink);outline:0}
 .co-fl .ta:hover{border-color:var(--off)}
+.co-req-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:12px 16px;border-radius:var(--r-s,12px);background:var(--fill);font-size:14px;line-height:20px;font-weight:600;color:var(--ink);text-align:left;cursor:pointer;transition:background-color var(--dur-2,150ms)}
+.co-req-toggle:hover{background:var(--fill-2)}
+.co-req-toggle .opt-tag{font-weight:400;color:var(--ink-3);margin-left:4px}
+.co-req-act{font-size:13px;font-weight:600;color:var(--ink-2);flex:none}
+/* 支付方式区块（首屏前置，选中态沿用方案 A 品牌绿细边） */
+.co-pay-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.co-pay-opt{display:flex;align-items:center;gap:8px;min-height:44px;padding:12px;border-radius:var(--r-s,12px);border:1.5px solid var(--line);background:var(--bg);font-size:14px;line-height:20px;font-weight:600;color:var(--ink);text-align:left;cursor:pointer;transition:border-color var(--dur-2,150ms),background-color var(--dur-2,150ms),color var(--dur-2,150ms)}
+.co-pay-opt:hover{background:var(--fill)}
+.co-pay-opt.is-on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-text)}
+.co-pay-dot{position:relative;flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-2);background:var(--bg)}
+.co-pay-opt.is-on .co-pay-dot{border-color:var(--brand);background:var(--brand)}
+.co-pay-opt.is-on .co-pay-dot::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--bg)}
+.co-card-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,.8fr);gap:12px;margin-top:16px}
+.co-pay-note{margin-top:12px;padding:12px 16px;border-radius:var(--r-s,12px);background:var(--fill);font-size:14px;line-height:20px;color:var(--ink-2)}
 .co-select-wrap{position:relative;display:block}
 .co-select-wrap .input{padding-right:36px;cursor:pointer;width:100%}
 .co-select-wrap svg{position:absolute;right:12px;top:50%;margin-top:-8px;width:16px;height:16px;color:var(--ink-3);pointer-events:none}
@@ -89,9 +104,13 @@
 .co-agree>span:last-child{font-size:14px;line-height:20px;color:var(--ink-2)}
 .co-agree b,.co-agree a{color:var(--ink)}
 
-/* 右侧费用汇总卡片 */
-.co-sum{padding:20px 22px;border-radius:var(--r-m,20px);background:var(--bg);box-shadow:var(--sh-elev)}
-.co-sum h2{font-size:17px;line-height:24px;margin:14px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+/* 右侧费用汇总卡片（收口入住/房型摘要 + 按钮上方明确取消节点） */
+.co-sum{padding:20px;border-radius:var(--r-m,20px);background:var(--bg);box-shadow:var(--sh-elev)}
+.co-side-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.co-side-meta div{min-width:0}
+.co-side-meta dt{font-size:12px;line-height:16px;color:var(--ink-3)}
+.co-side-meta dd{margin-top:2px;font-size:13px;line-height:18px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.co-sum h2{font-size:16px;line-height:22px;margin:12px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
 .co-lines{display:grid;gap:8px;font-size:14px;line-height:20px;color:var(--ink-2)}
 .co-lines li{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .co-lines li span:last-child{white-space:nowrap;color:var(--ink)}
@@ -99,12 +118,14 @@
 .co-total b{font-size:15px}
 .co-total strong{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.012em}
 .co-tax{margin-top:4px;font-size:13px;line-height:18px;color:var(--ink-3)}
-.co-sum .co-pay-btn{margin-top:16px;width:100%}
-.co-trust{display:grid;gap:6px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;line-height:18px;color:var(--ink-3)}
+.co-cancel-box{margin-top:12px;padding:12px;border-radius:var(--r-s,12px);background:var(--brand-soft);font-size:13px;line-height:18px;color:var(--ink)}
+.co-cancel-box strong{display:block;color:var(--brand-text);font-weight:600;margin-bottom:2px}
+.co-sum .co-pay-btn{margin-top:12px;width:100%}
+.co-trust{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;line-height:18px;color:var(--ink-3)}
 .co-trust li{display:flex;align-items:flex-start;gap:8px}
-.co-trust svg{flex:none;width:16px;height:16px;margin-top:1px;color:var(--ok)}
+.co-trust svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--ok)}
 .co-file{margin-top:12px}
-.co-alt-link{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;font-size:14px;color:var(--ink-2)}
+.co-alt-link{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;font-size:14px;color:var(--ink-2)}
 
 /* 手机端吸底结算条 */
 .co-mbar{display:none}
@@ -123,7 +144,7 @@
   .co-card{padding:16px}
   .co-item{grid-template-columns:72px minmax(0,1fr);gap:12px}
   .co-item .ph{width:72px;height:54px}
-  .co-row2,.co-pol-cols,.co-ro>div{grid-template-columns:minmax(0,1fr)}
+  .co-row2,.co-pol-cols,.co-ro>div,.co-pay-opts,.co-card-grid{grid-template-columns:minmax(0,1fr)}
   .co-phone{grid-template-columns:104px minmax(0,1fr)}
   .co-card h2{font-size:18px;line-height:24px}
 }

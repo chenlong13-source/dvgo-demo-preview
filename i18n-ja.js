@@ -54,6 +54,7 @@ const D={
 'Change language':'言語を変更','Change currency':'通貨を変更',
 'Chat':'チャット','Trip':'旅程','Details':'詳細','Rooms':'客室','Policies':'規定・ご案内','Overview':'概要','Itinerary':'日程','Add-ons':'追加オプション','Suppliers':'現地手配会社','Local suppliers':'現地手配会社','Budget':'予算','Sections':'セクション','Display currency':'表示通貨','Days':'日数','Itinerary view':'日程表示','Item categories':'カテゴリー','Back to trip':'旅程に戻る','Back to Trips':'旅程一覧に戻る','Rename trip':'旅程名を変更','Stop options':'立ち寄り先オプション','Open route map':'ルートマップを開く','Expand to full page':'全画面に拡大','Collapse to right drawer':'右パネルに戻す','Message DVGO':'DVGO へメッセージ','Ask for a change or a new idea':'変更や追加の希望を入力','Try “Make Day 2 lighter” or “Find a cheaper stay”':'例：「2日目をゆったりに」「もっと手頃な宿にして」',
 'Request quotes':'正式な見積もりを依頼','Request a quote':'見積もりを依頼','Quote requested':'見積もり依頼済み','Ask all 3 for quotes':'3社まとめて見積もり依頼',
+'Quotes are free — pick one supplier to start, and switch anytime if it doesn’t fit.':'見積もりは無料です。まず1社選んで相談でき、合わなければいつでも変更できます。',
 'Add to trip':'旅程に追加','In your trip':'旅程に追加済み','Remove from trip':'旅程から削除','Compare':'比較する','Book now':'予約に進む','Add a stop':'立ち寄り先を追加','Add to this day':'この日に追加',
 'Worth adding':'おすすめの追加体験','Picked for a slow pace':'ゆったりしたペース向けにご提案',
 'Upcoming':'予定あり','Past':'過去','Cancelled':'キャンセル済み','Quote requests':'見積もり依頼','Awaiting confirmation':'確認待ち','Confirmed':'確定済み','Completed':'完了','Waiting for payment':'お支払い待ち',

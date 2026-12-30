@@ -56,6 +56,7 @@ const D={
 'Change language':'更換語言','Change currency':'切換幣別',
 'Chat':'對話','Trip':'行程','Details':'詳情','Rooms':'房型','Policies':'退改與須知','Overview':'總覽','Itinerary':'行程安排','Add-ons':'可加項目','Suppliers':'服務商','Local suppliers':'當地服務商','Budget':'預算','Sections':'頁面區塊','Display currency':'顯示幣別','Days':'天數','Itinerary view':'行程檢視','Item categories':'服務分類','Back to trip':'返回行程','Back to Trips':'返回全部行程','Rename trip':'重新命名行程','Stop options':'此站操作','Open route map':'開啟路線圖','Expand to full page':'展開為全頁','Collapse to right drawer':'收合為右側抽屉','Message DVGO':'輸入給 DVGO 的訊息','Ask for a change or a new idea':'告訴我你想調整的地方或新點子','Try “Make Day 2 lighter” or “Find a cheaper stay”':'試試說「第 2 天輕鬆些」或「找更便宜的住宿」',
 'Request quotes':'取得正式報價','Request a quote':'詢問報價','Quote requested':'已送出詢價','Ask all 3 for quotes':'一次向 3 家詢價',
+'Quotes are free — pick one supplier to start, and switch anytime if it doesn’t fit.':'詢價免費，先選 1 家對接；不合適可隨時換一家。',
 'Add to trip':'加入行程','In your trip':'已在行程中','Remove from trip':'自行程移除','Compare':'比較','Book now':'立即預訂','Add a stop':'新增一站','Add to this day':'加入這一天',
 'Worth adding':'推薦加購','Picked for a slow pace':'依你的慢遊節奏挑選',
 'Upcoming':'即將出發','Past':'已完成','Cancelled':'已取消','Quote requests':'詢價紀錄','Awaiting confirmation':'等待服務商確認','Confirmed':'已確認','Completed':'已完成','Waiting for payment':'等待付款',

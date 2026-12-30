@@ -60,7 +60,7 @@
 .b06-group-note{display:flex;align-items:center;gap:12px;padding:16px 20px;border-radius:var(--r-card);background:var(--bg);box-shadow:var(--sh);font-size:14px;line-height:20px;color:var(--ink-2)}
 .b06-group-note svg{color:var(--brand-text);flex:none}
 
-/* ───────── 3. 服务商三层净简外露卡（100% 对齐企业档案公开项 · 整卡可勾选） ───────── */
+/* ───────── 3. 服务商三层净简外露卡（100% 对齐企业档案公开项 · 单商直发询价） ───────── */
 .b07-sups{display:grid;gap:12px}
 .b07-sup{
   display:grid;gap:12px;padding:16px 20px;border-radius:var(--r-m);
@@ -68,8 +68,8 @@
   transition:box-shadow 180ms cubic-bezier(.22,1,.36,1);
 }
 .b07-sup:hover{box-shadow:var(--sh-2)}
-.b07-sup.is-sel{box-shadow:inset 0 0 0 1.5px var(--brand),var(--sh)}
-.b07-sup-head{display:grid;grid-template-columns:20px 44px minmax(0,1fr) auto;gap:12px;align-items:center}
+.b07-sup-head{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}
+.b07-sup-acts{display:flex;align-items:center;gap:8px;flex:none}
 .b07-sup-av{width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--fill);flex:none}
 .b07-sup-av img{width:100%;height:100%;object-fit:cover;display:block}
 .b07-sup-id{display:grid;gap:2px;min-width:0}
@@ -77,13 +77,13 @@
 .b07-sup-h h4{font-size:16px;line-height:22px;color:var(--ink)}
 .b07-sup-h svg.is-ok{color:var(--ok)}
 .b07-sup-sub{font-size:13px;line-height:18px;color:var(--ink-3)}
-.b07-sup-mid{padding-left:32px;display:grid;gap:8px;min-width:0}
+.b07-sup-mid{display:grid;gap:8px;min-width:0}
 .b07-sup-desc{font-size:14px;line-height:20px;color:var(--ink-2)}
 .b07-sup-fits{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;line-height:18px;color:var(--ink-2)}
 .b07-sup-fits li{display:inline-flex;align-items:center;gap:4px}
 .b07-sup-fits svg.is-ok{color:var(--ok)}
 .b07-sup-fits li.is-todo{color:var(--ink-3)}
-.b07-sup-foot{margin-left:32px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:8px;font-size:13px;line-height:18px;color:var(--ink-3)}
+.b07-sup-foot{padding-top:12px;border-top:1px solid var(--line);display:grid;gap:8px;font-size:13px;line-height:18px;color:var(--ink-3)}
 .b07-sup-foot-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .b07-svtoggle{display:inline-flex;align-items:center;gap:4px;font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2);padding:0}
 .b07-svtoggle:hover{color:var(--ink)}
@@ -298,6 +298,7 @@
   .b06-gal-i:first-child{grid-row:auto;grid-column:1 / -1}
   .b06-opt{grid-template-columns:76px minmax(0,1fr);gap:12px}
   .b06-opt-end{grid-column:1 / -1;justify-content:space-between}
-  .b07-sup-mid,.b07-sup-foot{margin-left:0;padding-left:0}
+  .b07-sup-head{grid-template-columns:44px minmax(0,1fr)}
+  .b07-sup-acts{grid-column:1 / -1;justify-content:flex-end}
   .b06-tripbtn,.b06-ai-ask,.b07-svtoggle,.b06-rdstrip-day{min-height:40px}
 }

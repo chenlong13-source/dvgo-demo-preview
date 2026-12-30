@@ -306,12 +306,12 @@ window.DVB03={
   isBusy:()=>B03_STATE.aiBusy
 };
 
-const copyRow=()=>`<div class="fb"><button type="button" class="msg-act" data-b03-copy>${ic('i-copy')}<span>Copy</span></button></div>`;
+const copyRow=()=>'';
 function checkBarHtml(count,sec,items,id=''){
   return `<details class="think-box b03-check-bar"${id?` id="${id}"`:''}><summary>${ic('i-down','ic ic-16')}<span>Checked ${count} details · ${sec}s</span></summary><ul class="think-steps">${items.map(t=>`<li>${ic('i-check','ic ic-16')}<span>${esc(t)}</span></li>`).join('')}</ul></details>`;
 }
 function entityBtnHtml(stopId,iconName,label){
-  return `<button type="button" class="b03-entity-btn" data-b03-jump="${esc(stopId)}">${ic(iconName,'ic ic-14')}<span>${esc(label)}</span><span class="b03-entity-tag">In trip</span></button>`;
+  return `<button type="button" class="b03-entity-btn" data-b03-jump="${esc(stopId)}">${esc(label)}</button>`;
 }
 function jumpToRightEntity(stopId){
   if(!stopId)return;
@@ -426,7 +426,7 @@ function applySemanticTrip(cfg){
       stack.innerHTML=cfg.days.map((day,idx)=>{
         const badge=day.biz?`<span class="b03-day-type is-biz">Business day</span>`:'';
         const stopsHtml=day.stops.map(st=>window.DVTRIP.renderStopCard(st)).join('');
-        return `<article class="daypanel" id="day-${idx+1}" data-panel="${idx+1}">${idx===0&&mosaic?`<div class="day-hero-mosaic">${mosaic}</div>`:''}<div class="day-card-body"><div class="day-section-head"><div class="daysum"><b>${esc(day.title)}${badge}</b><div class="day-meta-pills num"><span class="day-meta-pill">${ic('i-clock','ic ic-16')}<span class="day-date-txt">${esc(day.dateTxt)}</span></span><span class="day-stop-count"></span></div></div></div><ol class="stops">${stopsHtml}</ol><button type="button" class="addstop">${ic('i-plus','ic ic-16')}Add to this day</button></div></article>`;
+        return `<article class="daypanel" id="day-${idx+1}" data-panel="${idx+1}"><div class="day-card-body"><div class="day-section-head"><div class="daysum"><b>${esc(day.title)}${badge}</b><div class="day-meta-pills num"><span class="day-meta-pill">${ic('i-clock','ic ic-16')}<span class="day-date-txt">${esc(day.dateTxt)}</span></span><span class="day-stop-count"></span></div></div></div><ol class="stops">${stopsHtml}</ol><button type="button" class="addstop">${ic('i-plus','ic ic-16')}Add to this day</button></div></article>`;
       }).join('');
       cfg.days.forEach((_,idx)=>{if(window.DVTRIP.syncDayCount)window.DVTRIP.syncDayCount(idx+1)});
       $$('.addstop',stack).forEach(b=>b.onclick=()=>{const dn=+(b.closest('.daypanel')?.dataset.panel||1);if(window.DVB04&&DVB04.openAddDrawer)DVB04.openAddDrawer(dn,'items')});
