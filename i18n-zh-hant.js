@@ -550,6 +550,12 @@ const RULES=[
   [/^Estimate unavailable$/,'參考估算暫不可用'],
   [/^You can still request quotes for free$/,'仍可免費向服務商詢價'],
   [/^(\d+) full-trip quotes?(?: \(converted from ([A-Z]{3} [\d,]+)\))?(?: · plus (\d+) partial quotes?)?$/,m=>`已收 ${m[1]} 份整程報價${m[2]?`（按 ${m[2]} 換算）`:''}${m[3]?` · 另含 ${m[3]} 份局部報價`:''}`],
+  [/^Target budget$/,'目標預算'],
+  [/^Follows (USD|CNY)$/,m=>`自動跟隨頂欄 ${m[1]}`],
+  [/^Reference only — shows a quiet note in Budget if exceeded\.$/,'僅供對比參考，超出時在預算區輕提示。'],
+  [/^Adults$/,'成人'],[/^At least 1$/,'至少 1 人'],
+  [/^Children$/,'兒童'],[/^Ages 0–17$/,'0–17 歲'],
+  [/^(\d+) guests · group quote mode$/,m=>`${m[1]} 人 · 大團客製模式`],
   [/^Retry$/,'重新載入'],[/^Reload$/,'重新載入'],[/^Refresh$/,'重新整理'],[/^Refreshing…$/,'整理中…']
 ];
 

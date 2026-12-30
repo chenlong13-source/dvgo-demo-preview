@@ -2799,6 +2799,14 @@ R.unshift(
  [/^3 days in Wuyuan for a 3-person business visit\. Everyone needs their own room\.$/,'3 位同事去婺源出差 3 天，每人住一间房。'],
  [/^Built your 3-day business route for 3 travellers with 3 rooms by default\. Adjust rooms directly on the check-in stay card anytime\.$/,'已按商务 3 人默认配 3 间房排好 3 日行程，可随时在入住酒店卡上直接调间数。'],
  [/^3 days in Wuyuan, slow pace with old villages\.$/,'想去婺源玩 3 天，喜欢古村慢节奏。'],
+ [/^Target budget$/,'目标预算'],
+ [/^Follows (USD|CNY)$/,m=>`自动跟随顶栏 ${m[1]}`],
+ [/^Reference only — shows a quiet note in Budget if exceeded\.$/,'仅用于对比参考，超出时在预算区轻提示。'],
+ [/^Target budget updated to (.+)$/,m=>`目标预算已设为 ${m[1]}`],
+ [/^Target budget removed$/,'已取消目标预算'],
+ [/^Adults$/,'成人'],[/^At least 1$/,'至少 1 人'],
+ [/^Children$/,'儿童'],[/^Ages 0–17$/,'0–17 岁'],
+ [/^(\d+) guests · group quote mode$/,m=>`${m[1]} 人 · 大团定制模式`],
  [/^Updates all (\d+) nights · (\d+) rooms? together$/,m=>`同步更新全部 ${m[1]} 晚 · ${m[2]} 间住宿`]
 );
 // 一个片段里只剩这些英文时算翻完了（检查用）：品牌、币种代码、时区、文件、订单号、邮箱、卡组织、语言自己的名字

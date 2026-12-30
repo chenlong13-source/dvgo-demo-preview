@@ -242,19 +242,19 @@
       <article class="mod-box">
         <div class="mod-head">
           <div class="mod-title">
-            <span class="hub-badge is-live">已合入 · B04 v3.0.1（前后端唯一工作台真源）</span>
+            <span class="hub-badge is-live">已合入 · B04 v3.0.3（前后端唯一工作台真源）</span>
             <h3>双栏规划工作台交互与每日行程重构</h3>
           </div>
           <div class="mod-links">
             <a class="btn btn--s btn--line" href="trip.html#b04=cards">一卡一天日程</a>
-            <a class="btn btn--s btn--line" href="trip.html#b03=brief">极简旅行信息</a>
+            <a class="btn btn--s btn--line" href="trip.html#b03=brief">目标预算轻浮层</a>
             <a class="btn btn--s btn--line" href="trip.html#b04=pdf">单版 A4 PDF</a>
           </div>
         </div>
-        <p class="mod-desc">对齐 PRD-B04 v3.0.1（合并原工作台交互与每日行程，1 篇搞定整页 trip.html）：画布定位为发给服务商定制报价的规划依据，与推荐区套餐彻底解耦；骨架大改归左栏 AI 与顶栏，右侧 100% 零模型秒改；顶栏起止日历（1–14 天）、极简旅行信息弹窗（纯 5 字段 + 1 统一备注框，预算自带 USD/CNY 选币、无行程语言下拉）、两级保护（平台已付硬锁 + 用户项默认保护）、报价变更顶栏 1 条轻提示、三大纯白抽屉（显式「让 AI 帮我调这项」）、已购整程温和只读提示、单天失败隔离占位卡与游客免登录纯净 3 段式纯白图文 A4 PDF。</p>
+        <p class="mod-desc">对齐 PRD-B04 v3.0.3（合并原工作台交互与每日行程，1 篇搞定整页 trip.html）：画布定位为发给服务商定制报价的规划依据，与推荐区套餐彻底解耦；骨架大改归左栏 AI 与顶栏，右侧 100% 零模型秒改；顶栏 3 枚极简浮层（起止日历 1–14 天 / 成人儿童人数 / 目标预算单框，取消冗余旅行信息大弹窗）、未付酒店卡行内调间数、两级保护（平台已付硬锁 + 用户项默认保护）、报价变更顶栏 1 条轻提示、三大纯白抽屉、已购整程温和只读提示、单天失败隔离占位卡与游客免登录纯净 3 段式纯白图文 A4 PDF。</p>
         <div class="state-grid">
           <a class="st-link" href="trip.html#b04=cards"><b>1. 一卡一天（去天气与日历切换）</b><span>常规随行默认留空、连住续住轻条、顶部唯一地图视角入口</span></a>
-          <a class="st-link" href="trip.html#b03=brief"><b>2. 极简旅行信息（纯 5 字段 + 1 备注）</b><span>预算旁带 USD/CNY 选币、底栏原地防误关、1–14 天上限</span></a>
+          <a class="st-link" href="trip.html#b03=brief"><b>2. 顶栏轻浮层（日期 / 成人儿童 / 目标预算）</b><span>自动跟随顶栏币种、删空即取消目标，零重复重表单弹窗</span></a>
           <a class="st-link" href="trip.html#b04=add"><b>3. 三合一纯白抽屉（显式唤起 AI）</b><span>可订体验含口译、品牌猫搜索空态与自定义节点</span></a>
           <a class="st-link" href="trip.html#b04=hotelswap"><b>4. 同城换酒店（3 履约标 / 待确认）</b><span>显式「让 AI 帮我调这项」+ 外宾/电梯/车程诚实展示</span></a>
           <a class="st-link" href="trip.html#b04=railswap"><b>5. 换城际交通抽屉</b><span>切换高铁/专车仅更新本段时刻，不自动平推其他站点</span></a>
@@ -308,10 +308,10 @@
             <a class="btn btn--s btn--line" href="trip.html#b09=quotes">底栏多报价分池</a>
           </div>
         </div>
-        <p class="mod-desc">完整对齐 PRD-B09 v2.0 与 B04 v3.0.2：预算回归纯粹的「当前行程参考总估价单」（零编辑弹窗、零已付/订单区、零报价列表与旺季提示），跨币种按统一每日汇率单向先单价取整再汇总零尾差；确立 2 条极简默认配房规则并将手改间数收口至未付入住酒店卡（0.3s 合并防抖 + 全行程同步锁 + 5s 撤销条），概览「预算」胶囊直开旅行信息聚焦目标预算；底栏按严格 6 级互斥承接 AI 排程、已选方案、未成单过期可点「先改日期」、整程/局部多报价分池与算价失败不挡发起询价。</p>
+        <p class="mod-desc">完整对齐 PRD-B09 v2.0 与 B04 v3.0.3：预算回归纯粹的「当前行程参考总估价单」（零编辑弹窗、零已付/订单区、零报价列表与旺季提示），跨币种按统一每日汇率单向先单价取整再汇总零尾差；确立 2 条极简默认配房规则并将手改间数收口至未付入住酒店卡（0.3s 合并防抖 + 全行程同步锁 + 5s 撤销条），概览「目标预算」直开单框轻浮层（自动跟随顶栏币种、无清空键）；底栏按严格 6 级互斥承接 AI 排程、已选方案、未成单过期可点「先改日期」、整程/局部多报价分池与算价失败不挡发起询价。</p>
         <div class="state-grid">
           <a class="st-link" href="trip.html#b09=default"><b>1. 常规纯只读预算 + 展开算式</b><span>深点在架单值 vs 浅点现场自理 ±15%、含早扣次日 20%、点行看精确算式</span></a>
-          <a class="st-link" href="trip.html#b09=overbudget"><b>2. 超目标预算 1 句轻字</b><span>大数下仅 1 句轻提示、不复读目标额、零按钮条；点概览预算直开旅行信息</span></a>
+          <a class="st-link" href="trip.html#b09=overbudget"><b>2. 超目标预算 1 句轻字</b><span>大数下仅 1 句轻提示、不复读目标额、零按钮条；点概览目标预算直开单框轻浮层</span></a>
           <a class="st-link" href="trip.html#b09=undated"><b>3. 未选日期按基础参考价估算</b><span>照常出参考总价与副文说明，与导出含价 A4 PDF 同源一致</span></a>
           <a class="st-link" href="trip.html#b09=nopax"><b>4. 缺人数单价（含混单位不硬加）</b><span>隐比例条与酒店加减号；同单位展区间、混单位展「按单品计（点开看单价）」</span></a>
           <a class="st-link" href="trip.html#b09=group"><b>5. ≥7 人大团定制态（10 人）</b><span>隐散客 4 行与步进器，底栏切「发起大团询价」，回显目标预算</span></a>

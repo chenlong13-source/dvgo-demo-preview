@@ -762,42 +762,61 @@ function openDates(){
 }
 function openPax(){
   const liveRec=window.DVB03_ACTIVE_TRIP;
-  let n=Math.max(1,Math.min(200,(liveRec&&liveRec.pax!=null?liveRec.pax:S.pax)||1));
-  const el=openLayer({kind:'pop',label:'Change travellers',anchor:$('#segpax'),html:`<div class="stepper-row"><p>Travellers<span>1–6 standard · 7–200 group quotes</span></p><div class="stepper stepper--edit"><button type="button" data-step="-1" aria-label="Remove one traveller">${ic('minus','ic ic-18')}</button><input class="input stepper-in num" id="pax-in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${n}" aria-label="Number of travellers (1 to 200)" aria-live="polite"><button type="button" data-step="1" aria-label="Add one traveller" data-focus>${ic('plus','ic ic-18')}</button></div></div><p class="sub pax-note" id="paxcap" hidden>Up to 200 travellers.</p><p class="sub pax-note" id="paxgroup" hidden>7+ travellers switch to group quote mode — retail single-item totals are hidden.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" data-ok>Update</button></div>`});
-  const numIn=$('#pax-in',el),gn=$('#paxgroup',el),capNote=$('#paxcap',el),okBtn=$('[data-ok]',el),minusBtn=$('[data-step="-1"]',el),plusBtn=$('[data-step="1"]',el);
-  const syncBtns=()=>{minusBtn.disabled=n<=1;plusBtn.disabled=n>=200;gn.hidden=n<7};
-  const sync=()=>{n=Math.max(1,Math.min(200,n||1));numIn.value=String(n);okBtn.disabled=false;syncBtns()};
+  const b09St=window.DVB09&&DVB09.getState?DVB09.getState():null;
+  let adults=b09St&&!b09St.noPax?Math.max(1,+b09St.adults||1):Math.max(1,Math.min(200,(liveRec&&liveRec.pax!=null?liveRec.pax:S.pax)||1));
+  let children=b09St&&!b09St.noPax?Math.max(0,+b09St.children||0):0;
+  const el=openLayer({kind:'pop',label:'Change travellers',anchor:$('#segpax'),html:`<div class="stepper-row"><p>Adults<span>At least 1</span></p><div class="stepper stepper--edit"><button type="button" data-a-step="-1" aria-label="Remove one adult">${ic('minus','ic ic-18')}</button><input class="input stepper-in num" id="pax-adults" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${adults}" aria-label="Number of adults"><button type="button" data-a-step="1" aria-label="Add one adult" data-focus>${ic('plus','ic ic-18')}</button></div></div><div class="stepper-row"><p>Children<span>Ages 0–17</span></p><div class="stepper stepper--edit"><button type="button" data-c-step="-1" aria-label="Remove one child">${ic('minus','ic ic-18')}</button><input class="input stepper-in num" id="pax-children" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${children}" aria-label="Number of children"><button type="button" data-c-step="1" aria-label="Add one child">${ic('plus','ic ic-18')}</button></div></div><p class="sub pax-note" id="paxcap" hidden>Up to 200 travellers.</p><p class="sub pax-note" id="paxgroup" hidden></p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" data-ok>Update</button></div>`});
+  const aIn=$('#pax-adults',el),cIn=$('#pax-children',el),gn=$('#paxgroup',el),capNote=$('#paxcap',el),okBtn=$('[data-ok]',el);
+  const aMin=$('[data-a-step="-1"]',el),aPlus=$('[data-a-step="1"]',el),cMin=$('[data-c-step="-1"]',el),cPlus=$('[data-c-step="1"]',el);
+  const sync=()=>{
+    adults=Math.max(1,Math.min(200,adults||1));
+    children=Math.max(0,Math.min(200-adults,children||0));
+    const tot=adults+children;
+    aIn.value=String(adults);cIn.value=String(children);
+    aMin.disabled=adults<=1;aPlus.disabled=tot>=200;
+    cMin.disabled=children<=0;cPlus.disabled=tot>=200;
+    okBtn.disabled=false;
+    gn.hidden=tot<7;
+    if(tot>=7)gn.textContent=`${tot} guests · group quote mode`;
+  };
   sync();
   const commit=()=>{
     if(okBtn.disabled)return;
-    if(typeof window.DVB03_ON_PAX==='function'){closeLayer();window.DVB03_ON_PAX(n);return}
-    const ch=n!==S.pax,prev=S.pax;S.pax=n;closeLayer();if(ch){if(window.DVB09&&DVB09.onPaxChanged)DVB09.onPaxChanged(n);renderAll();renderMoney(true);flashSeg('#segpax');tripChanged();
-    logChange({icon:'user',label:`Travellers changed to ${n}`,key:`pax:${prev}`,lead:`Now planning for ${paxText()}.`,toastMsg:`Travellers changed to ${n}`})}
+    const tot=adults+children;
+    if(typeof window.DVB03_ON_PAX==='function'){closeLayer();window.DVB03_ON_PAX(tot);return}
+    const prev=S.pax;
+    const prevA=b09St?b09St.adults:prev,prevC=b09St?b09St.children:0;
+    const ch=tot!==S.pax||adults!==prevA||children!==prevC;
+    S.pax=tot;closeLayer();
+    if(ch){
+      if(window.DVB09&&DVB09.onPaxChanged)DVB09.onPaxChanged(adults,children);
+      renderAll();renderMoney(true);flashSeg('#segpax');tripChanged();
+      logChange({icon:'user',label:`Travellers changed to ${tot}`,key:`pax:${prev}`,lead:`Now planning for ${paxText()}.`,toastMsg:`Travellers changed to ${tot}`});
+    }
   };
-  $$('[data-step]',el).forEach(b=>b.onclick=()=>{capNote.hidden=true;n=Math.max(1,Math.min(200,n+(+b.dataset.step)));sync();if(b.disabled)$('[data-step]:not([disabled])',el).focus()});
-  let justFocused=false;
-  numIn.onfocus=()=>{justFocused=true;numIn.select()};
-  numIn.onmouseup=e=>{if(justFocused){e.preventDefault();justFocused=false}};
-  numIn.oninput=()=>{
-    const raw=numIn.value.replace(/\D/g,'');
-    if(!raw){numIn.value='';capNote.hidden=true;gn.hidden=true;okBtn.disabled=true;return}
+  $$('[data-a-step]',el).forEach(b=>b.onclick=()=>{capNote.hidden=true;adults=Math.max(1,Math.min(200-children,adults+(+b.dataset.aStep)));sync()});
+  $$('[data-c-step]',el).forEach(b=>b.onclick=()=>{capNote.hidden=true;children=Math.max(0,Math.min(200-adults,children+(+b.dataset.cStep)));sync()});
+  aIn.oninput=()=>{
+    const raw=aIn.value.replace(/\D/g,'');
+    if(!raw){aIn.value='';okBtn.disabled=true;return}
     const v=parseInt(raw,10);
-    if(v===0){numIn.value='0';capNote.hidden=true;gn.hidden=true;okBtn.disabled=true;return}
-    if(v>200){n=200;numIn.value='200';capNote.hidden=false;okBtn.disabled=false;syncBtns();return}
-    n=v;numIn.value=String(v);capNote.hidden=true;okBtn.disabled=false;syncBtns();
+    if(v<1){aIn.value='0';okBtn.disabled=true;return}
+    if(v+children>200){adults=200-children;capNote.hidden=false}else{adults=v;capNote.hidden=true}
+    sync();
   };
-  numIn.onblur=()=>{
-    const v=parseInt(numIn.value,10);
-    if(!numIn.value||Number.isNaN(v)||v<1){capNote.hidden=true;sync()}
+  cIn.oninput=()=>{
+    const raw=cIn.value.replace(/\D/g,'');
+    if(!raw){cIn.value='';children=0;okBtn.disabled=false;return}
+    const v=parseInt(raw,10);
+    if(adults+v>200){children=200-adults;capNote.hidden=false}else{children=v;capNote.hidden=true}
+    sync();
   };
-  numIn.onkeydown=e=>{
-    if(e.key==='ArrowUp'){e.preventDefault();capNote.hidden=true;n=Math.min(200,n+1);sync();numIn.select()}
-    else if(e.key==='ArrowDown'){e.preventDefault();capNote.hidden=true;n=Math.max(1,n-1);sync();numIn.select()}
-    else if(e.key==='Enter'){e.preventDefault();commit()}
-  };
+  aIn.onblur=()=>{if(!aIn.value||+aIn.value<1)sync()};
+  cIn.onblur=()=>{if(!cIn.value)sync()};
+  [aIn,cIn].forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit()}});
   okBtn.onclick=commit;
 }
-// 目的地、预算：和日期、人数同一种就地小面板
+// 目的地、目标预算：和日期、人数同一种极简就地浮层
 function openPlace(){
   const curDest=($('#segplace')?.textContent||'Wuyuan').trim();
   const isWy=/wuyuan|婺源/i.test(curDest);
@@ -807,49 +826,32 @@ function openBudget(){
   const rec=window.DVB03_ACTIVE_TRIP;
   const activeCur=curCode();
   const curSym=activeCur==='CNY'?'CNY':'US$';
-  const presets=BUDGET_PRESETS[activeCur]||BUDGET_PRESETS.USD;
-  const fmtPreset=n=>activeCur==='CNY'?`CNY ${n.toLocaleString('en-US')}`:`US$${n.toLocaleString('en-US')}`;
   const rawAmt=rec?(rec.budgetCap||0):(S.budget||0);
   const prevCur=rec?(rec.budgetCur||''):(S.budgetCur||'');
   let val=rawAmt>0?((prevCur||'USD')===activeCur?Math.round(rawAmt):(activeCur==='CNY'?Math.round(rawAmt*7.2):Math.round(rawAmt/7.2))):0;
   const ph=activeCur==='CNY'?'e.g. 7,000':'e.g. 1,000';
-  const el=openLayer({kind:'pop',label:'Set a budget',anchor:$('#segbudget'),html:`<div class="pop-budget"><div class="pop-head"><p class="pop-title" id="budgett">${rec?'Budget cap':'Budget per person'}</p><button type="button" class="u pop-clear" id="bud-clear" hidden>Clear</button></div><p class="pop-lbl">Quick presets</p><div class="bud-tiers" role="radiogroup" aria-labelledby="budgett">${presets.map(n=>`<button type="button" class="chip num" role="radio" translate="no" data-b="${n}">${fmtPreset(n)}</button>`).join('')}</div><div class="bud-custom"><label class="pop-lbl" for="bud-in">Or enter amount</label><div class="input-group bud-input"><span class="bud-cur num" translate="no">${curSym}</span><input class="input num" id="bud-in" type="text" inputmode="numeric" autocomplete="off" value="${val||''}" placeholder="${ph}" aria-label="Custom budget amount"></div></div><p class="sub bud-note">I’ll keep new suggestions within it. Nothing in your plan changes now.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" data-ok>Update</button></div></div>`});
-  const inp=$('#bud-in',el),clr=$('#bud-clear',el);
-  const sync=()=>{
-    $$('[data-b]',el).forEach(b=>b.setAttribute('aria-checked',String(+b.dataset.b===val)));
-    if(clr)clr.hidden=!(val>0);
-  };
-  sync();
-  $$('[data-b]',el).forEach(b=>b.onclick=()=>{
-    const n=+b.dataset.b;
-    val=(val===n)?0:n;
-    inp.value=val?String(val):'';
-    sync();
-  });
+  const el=openLayer({kind:'pop',label:'Target budget',anchor:$('#segbudget'),html:`<div class="pop-budget"><div class="pop-head"><p class="pop-title" id="budgett">Target budget</p><span class="sub">Follows ${activeCur}</span></div><div class="input-group bud-input"><span class="bud-cur num" translate="no">${curSym}</span><input class="input num" id="bud-in" type="text" inputmode="numeric" autocomplete="off" value="${val||''}" placeholder="${ph}" aria-label="Target budget amount" data-focus></div><p class="sub bud-note">Reference only — shows a quiet note in Budget if exceeded.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" data-ok>Confirm</button></div></div>`});
+  const inp=$('#bud-in',el);
   inp.oninput=()=>{
     const clean=inp.value.replace(/\D/g,'').slice(0,6);
     if(inp.value!==clean)inp.value=clean;
     const n=parseInt(clean,10);
     val=(!Number.isNaN(n)&&n>0)?n:0;
-    sync();
   };
-  if(clr)clr.onclick=()=>{val=0;inp.value='';sync();inp.focus()};
   const submit=()=>{
     const nextAmt=val>0?val:0;
     const nextCur=nextAmt>0?activeCur:'';
     closeLayer();
     if(rec&&typeof window.DVB03_SYNC_LIVE==='function'){
       window.DVB03_SYNC_LIVE({budgetCap:nextAmt,budgetCur:nextCur});flashSeg('#segbudget');
-      toast(nextAmt?`Budget cap set to ${fmtCap(nextAmt,nextCur)}`:'Budget cap cleared');return;
+      toast(nextAmt?`Target budget updated to ${fmtCap(nextAmt,nextCur)}`:'Target budget removed');return;
     }
     const ch=nextAmt!==S.budget||(nextAmt>0&&nextCur!==(S.budgetCur||'USD'));
-    const prevKey=`budget:${S.budget||0}:${S.budgetCur||''}`;
     S.budget=nextAmt;S.budgetCur=nextCur;
+    if(window.DVB09&&DVB09.onBudgetUpdated)DVB09.onBudgetUpdated(nextAmt,nextCur);
     if(ch){
       renderMeta();flashSeg('#segbudget');
-      const lbl=nextAmt?`Budget set to ${fmtCap(nextAmt,nextCur)} per person`:'Budget removed';
-      const lead=nextAmt?`I’ll keep new suggestions within ${fmtCap(nextAmt,nextCur)} per person.`:'No budget limit now.';
-      logChange({icon:'ticket',label:lbl,key:prevKey,lead,toastMsg:lbl});
+      toast(nextAmt?`Target budget updated to ${fmtCap(nextAmt,nextCur)}`:'Target budget removed');
     }
   };
   inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit()}};
@@ -1085,7 +1087,7 @@ const DEMOS={
   unavailable:()=>{S.teaGone=true;showDay(3);renderDays();$('#s-days').scrollIntoView({block:'start',behavior:'instant'})},
   states:()=>stateBar()
 };
-window.DVTRIP={S,ADD,SUPS,CITY,renderAll,renderMeta,renderCards,renderDays,renderMoney,renderSups,renderStopCard:stopHTML,syncDayCount,showDay,setView,tripChanged,markDay,tidy,snapshot,applyShared,logChange,user,ai,settle,stage,begin,end,stop,toast,loading,loaded,openLogin,requestQuotes,ACTS,money,get job(){return job},freeTextFallback:freeText,setCustomMoney:fn=>{customMoney=fn}};
+window.DVTRIP={S,ADD,SUPS,CITY,renderAll,renderMeta,renderCards,renderDays,renderMoney,renderSups,renderStopCard:stopHTML,syncDayCount,showDay,setView,tripChanged,markDay,tidy,snapshot,applyShared,logChange,user,ai,settle,stage,begin,end,stop,toast,loading,loaded,openLogin,openBudget,openPax,requestQuotes,ACTS,money,get job(){return job},freeTextFallback:freeText,setCustomMoney:fn=>{customMoney=fn}};
 if(h.get('view'))setView(h.get('view'));
 if(h.get('day'))showDay(h.get('day'));
 if(DEMOS[h.get('demo')])setTimeout(DEMOS[h.get('demo')],h.get('demo')==='lighter'?300:60);

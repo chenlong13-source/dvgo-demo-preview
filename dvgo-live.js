@@ -680,30 +680,6 @@ function hydrateLiveTrip(){
     toast(zh?`已更新为 ${n} 人`:`Updated to ${DV.paxText(n)}`);
   };
 
-  window.DVB03_OPEN_BRIEF=opener=>{
-    const el=DV.openLayer({kind:'modal',label:zh?'旅行信息':'Trip information',opener,html:`${DV.X}<h2>${zh?'旅行信息':'Trip information'}</h2>
-<p class="sub">${zh?'修改后同步更新当前行程与服务商询价内容。':'Updates apply directly to this trip and supplier quote requests.'}</p>
-<dl class="b03-brief-form">
-  <div class="b03-frow"><dt>${zh?'目的地':'Destination'}</dt><dd><input class="input" id="lb-dest" value="${esc(rec.dest||rec.name)}"></dd></div>
-  <div class="b03-frow"><dt>${zh?'出发日期':'Start date'}</dt><dd><input class="input num" id="lb-start" value="${esc(rec.start)}" placeholder="YYYY-MM-DD"></dd></div>
-  <div class="b03-frow"><dt>${zh?'人数':'Travellers'}</dt><dd><input class="input num" id="lb-pax" type="number" min="1" max="200" value="${rec.pax==null?'':rec.pax}" placeholder="${zh?'待确认':'TBD'}"></dd></div>
-  <div class="b03-frow"><dt>${zh?'预算上限':'Budget cap'}</dt><dd><input class="input num" id="lb-bud" type="number" min="0" value="${rec.budgetCap||''}" placeholder="${zh?'选填（USD）':'Optional (USD)'}"></dd></div>
-</dl>
-<div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>${zh?'取消':'Cancel'}</button><button type="button" class="btn btn--m btn--brand" id="lb-save">${zh?'保存更新':'Apply changes'}</button></div>`});
-    $('#lb-save',el).onclick=()=>{
-      const dest=$('#lb-dest',el).value.trim()||rec.dest;
-      const start=/^\d{4}-\d{2}-\d{2}$/.test($('#lb-start',el).value.trim())?$('#lb-start',el).value.trim():rec.start;
-      const pv=$('#lb-pax',el).value.trim();
-      const pax=pv===''?null:Math.max(1,Math.min(200,+pv||1));
-      const bc=parseInt($('#lb-bud',el).value,10);
-      const budgetCap=bc>0?bc:0;
-      const calc=pax==null?{budgetLo:null,budgetHi:null}:DVIntent.calcBudgetForPax(rec.days||3,pax,rec.unitStay||118);
-      DV.closeLayer();
-      window.DVB03_SYNC_LIVE({dest,start,pax,isBigGroup:pax!=null&&pax>=7,budgetCap,budgetLo:calc.budgetLo,budgetHi:calc.budgetHi});
-      toast(zh?'旅行信息已更新':'Trip information updated');
-    };
-  };
-
   renderAllLive();
 
   // 对话区（对齐 PRD-B03 v5.0 去冗余 2–3 句克制首稿：只讲已排好什么 + 1 句轻追问，不念右侧清单）

@@ -232,35 +232,9 @@ function pendingBriefCount(){
   return n;
 }
 function renderMetaBar(){
-  const hero=$('#s-top');if(!hero)return;
-  let bar=$('#trip-meta-bar');
-  if(!bar){bar=document.createElement('div');bar.id='trip-meta-bar';bar.className='trip-meta-bar';hero.append(bar)}
-  const cur=STATE.versions.find(v=>v.id===STATE.curVer)||STATE.versions[STATE.versions.length-1];
-  const canPrev=STATE.curVer>1;
-  const pend=pendingBriefCount();
-  bar.innerHTML=`<button type="button" class="meta-btn" id="open-versions">${ic('i-history')}<span>${esc(cur.label)} · ${esc(cur.tag)}</span></button>
-<button type="button" class="meta-btn" id="btn-rollback"${canPrev?'':' disabled'}>${ic('i-undo')}<span>Previous version</span></button>
-<span class="meta-sep" aria-hidden="true">·</span>
-<button type="button" class="meta-btn" id="open-brief">${ic('i-sliders')}<span>Review trip brief${pend?` (${pend})`:''}</span></button>`;
-  $('#open-versions').onclick=e=>openVersionsModal(e.currentTarget);
-  $('#btn-rollback').onclick=()=>{
-    if(STATE.curVer<=1)return;
-    const prev=STATE.curVer;
-    STATE.curVer=prev-1;
-    const target=STATE.versions.find(v=>v.id===STATE.curVer);
-    if(target&&target.snap&&T){T.applyShared(target.snap);T.renderAll();T.renderMoney(true)}
-    renderMetaBar();
-    toast(`Restored ${target?target.label:'previous version'}`,{undo:()=>{STATE.curVer=prev;renderMetaBar()}});
-  };
-  $('#open-brief').onclick=e=>openBriefModal(e.currentTarget);
-  // 保留兼容 id 的轻量提示（未确认项 > 0；非默认婺源的实时新行程由 B03 需求单接管，不叠放旧占位）
-  let ln=$('#assume-line');
-  const isCustomLive=!!(H.get('tid')&&H.get('tid')!=='wuyuan');
-  if(pend>0&&!isCustomLive){
-    if(!ln){ln=document.createElement('p');ln.id='assume-line';ln.className='assume-line';hero.append(ln)}
-    ln.innerHTML=`<span>${pend} details are using defaults or suggestions.</span><button type="button" class="u" data-brief-jump>Edit in trip brief</button>`;
-    $('[data-brief-jump]',ln).onclick=e=>openBriefModal(e.currentTarget);
-  }else if(ln){ln.remove()}
+  // 已彻底取消「旅行信息」弹窗与旧版多版本按钮条（日期 / 成人儿童人数 / 目标预算全归顶栏概览 3 枚轻浮层）
+  $('#trip-meta-bar')?.remove();
+  $('#assume-line')?.remove();
 }
 
 /* ───────── 5. 三层五态可编辑 Trip Brief（#demo=brief） ───────── */
@@ -1152,7 +1126,7 @@ setTimeout(()=>{
   decorateStops();
   wireChatChrome();
 
-  if(DEMO==='brief')openBriefModal($('#open-brief'));
+  if(DEMO==='brief')$('#segbudget')?.click();
   if(DEMO==='nopax')applyNoPax();
   if(DEMO==='qsync')mountQuoteSync();
   if(DEMO==='conflict')applyConflict();

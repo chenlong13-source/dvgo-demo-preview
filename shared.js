@@ -1176,8 +1176,8 @@ function mountGlobalFlowMenu(){
       ]}
     ],
     b04:isZh?[
-      {lbl:'B04 v3.0.1 · 顶栏需求单、日卡与三大纯白抽屉',items:[
-        ['trip.html#b04=cards','1. 一卡一天 (无天气/无日历切换)'],['trip.html#b03=brief','2. 极简旅行信息 (纯 5 字段+1 备注)'],
+      {lbl:'B04 v3.0.3 · 顶栏轻浮层、日卡与三大纯白抽屉',items:[
+        ['trip.html#b04=cards','1. 一卡一天 (无天气/无日历切换)'],['trip.html#b03=brief','2. 顶栏目标预算轻浮层 (去旅行信息弹窗)'],
         ['trip.html#b04=add','3. 三合一抽屉 (含显式唤起 AI)'],['trip.html#b04=hotelswap','4. 换同城酒店 (3 履约标/待确认)'],
         ['trip.html#b04=railswap','5. 换城际交通抽屉 (仅改本段时刻)'],['trip.html#b04=nodes','6. 同天微调与极简节点菜单'],
         ['trip.html#b03=rfqsync','7. 报价变更顶栏 1 条温和提示']
@@ -1190,8 +1190,8 @@ function mountGlobalFlowMenu(){
         ['trip.html#b03=readonly','15. 纯只读分享态']
       ]}
     ]:[
-      {lbl:'B04 v3.0.1 · Brief, Day Cards & Drawers',items:[
-        ['trip.html#b04=cards','1. Clean day cards (no calendar)'],['trip.html#b03=brief','2. Lean trip info (5 fields + notes)'],
+      {lbl:'B04 v3.0.3 · Top Popovers, Day Cards & Drawers',items:[
+        ['trip.html#b04=cards','1. Clean day cards (no calendar)'],['trip.html#b03=brief','2. Top target budget popover (no brief modal)'],
         ['trip.html#b04=add','3. 3-in-1 drawer (Adjust with AI)'],['trip.html#b04=hotelswap','4. Change stay (3 attributes)'],
         ['trip.html#b04=railswap','5. Change rail drawer (leg only)'],['trip.html#b04=nodes','6. Same-day edits & lean menus'],
         ['trip.html#b03=rfqsync','7. Quote changed top banner']

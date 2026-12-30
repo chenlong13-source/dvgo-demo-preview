@@ -528,6 +528,12 @@ const RULES=[
   [/^Estimate unavailable$/,'Estimation indisponible'],
   [/^You can still request quotes for free$/,'Vous pouvez toujours demander des devis gratuits'],
   [/^(\d+) full-trip quotes?(?: \(converted from ([A-Z]{3} [\d,]+)\))?(?: · plus (\d+) partial quotes?)?$/,m=>`${m[1]} devis complet${+m[1]>1?'s':''}${m[2]?` (converti depuis ${m[2]})`:''}${m[3]?` · + ${m[3]} devis partiel${+m[3]>1?'s':''}`:''}`],
+  [/^Target budget$/,'Budget cible'],
+  [/^Follows (USD|CNY)$/,m=>`Suit la devise ${m[1]}`],
+  [/^Reference only — shows a quiet note in Budget if exceeded\.$/,'À titre indicatif — un rappel discret s’affiche en cas de dépassement.'],
+  [/^Adults$/,'Adultes'],[/^At least 1$/,'Au moins 1'],
+  [/^Children$/,'Enfants'],[/^Ages 0–17$/,'0 à 17 ans'],
+  [/^(\d+) guests · group quote mode$/,m=>`${m[1]} voyageurs · devis groupe`],
   [/^Retry$/,'Réessayer'],[/^Reload$/,'Recharger'],[/^Refresh$/,'Actualiser'],[/^Refreshing…$/,'Actualisation…']
 ];
 

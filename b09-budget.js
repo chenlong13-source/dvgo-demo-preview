@@ -1315,7 +1315,7 @@
     }, 10);
   }
 
-  /* ───────── 9. 概览 #segbudget 直开「旅行信息」聚焦目标预算框 ───────── */
+  /* ───────── 9. 概览 #segbudget 直开极简「目标预算」浮层（无旅行信息大弹窗） ───────── */
   function wireSegBudgetToBrief() {
     const sb = $('#segbudget');
     if (!sb) return;
@@ -1326,8 +1326,8 @@
         toast('Updating trip · Click Stop first', { info: true });
         return;
       }
-      if (window.DVB03 && typeof DVB03.openBrief === 'function') {
-        DVB03.openBrief(sb, { focusField: 'budget' });
+      if (window.DVTRIP && typeof DVTRIP.openBudget === 'function') {
+        DVTRIP.openBudget();
       }
     };
   }
@@ -1672,15 +1672,23 @@
     onCurrencyChange: () => {
       renderAllB09(false);
     },
-    onPaxChanged: (newPax) => {
-      if (newPax == null) {
+    onPaxChanged: (newAdults, newChildren = 0) => {
+      if (newAdults == null) {
         STATE.noPax = true;
         STATE.manualRooms = null;
       } else {
         STATE.noPax = false;
-        STATE.adults = Math.max(1, +newPax);
-        STATE.children = 0;
+        STATE.adults = Math.max(1, +newAdults);
+        STATE.children = Math.max(0, +newChildren || 0);
         STATE.manualRooms = null; // 改人数自动重置回默认 2 条配房公式
+      }
+      renderAllB09(true);
+    },
+    onBudgetUpdated: (amt, cur) => {
+      const T = window.DVTRIP;
+      if (T && T.S) {
+        T.S.budget = amt > 0 ? +amt : 0;
+        T.S.budgetCur = amt > 0 ? (cur || getCur()) : '';
       }
       renderAllB09(true);
     },

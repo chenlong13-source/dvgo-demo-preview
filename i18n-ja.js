@@ -541,6 +541,12 @@ const RULES=[
   [/^Estimate unavailable$/,'目安を表示できません'],
   [/^You can still request quotes for free$/,'無料の見積もり依頼はそのまま行えます'],
   [/^(\d+) full-trip quotes?(?: \(converted from ([A-Z]{3} [\d,]+)\))?(?: · plus (\d+) partial quotes?)?$/,m=>`全行程の見積もり ${m[1]}件${m[2]?`（${m[2]}より換算）`:''}${m[3]?` · 一部見積もり ${m[3]}件`:''}`],
+  [/^Target budget$/,'目標予算'],
+  [/^Follows (USD|CNY)$/,m=>`ヘッダーの ${m[1]} に連動`],
+  [/^Reference only — shows a quiet note in Budget if exceeded\.$/,'比較目安用です。超過時は予算欄に控えめにお知らせします。'],
+  [/^Adults$/,'大人'],[/^At least 1$/,'1名以上'],
+  [/^Children$/,'お子様'],[/^Ages 0–17$/,'0〜17歳'],
+  [/^(\d+) guests · group quote mode$/,m=>`${m[1]}名様・団体見積もりモード`],
   [/^Retry$/,'再読み込み'],[/^Reload$/,'再読み込み'],[/^Refresh$/,'更新'],[/^Refreshing…$/,'更新中…']
 ];
 
