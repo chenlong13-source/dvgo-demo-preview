@@ -2797,7 +2797,7 @@ R.unshift(
  [/^3 days in Wuyuan for a 10-person cultural group, target budget US\$6,000\.$/,'10 人文化团去婺源 3 天，目标预算 US$6,000。'],
  [/^Your 3-day Wuyuan group itinerary for 10 travellers is ready\. Request a group quote for coach and contract hotel rates\.$/,'10 人婺源 3 日团队路线已就绪，请直接发起大团询价获取大巴与团队协议价。'],
  [/^3 days in Wuyuan for a 3-person business visit\. Everyone needs their own room\.$/,'3 位同事去婺源出差 3 天，每人住一间房。'],
- [/^Built your 3-day business route for 3 travellers with 3 rooms by default\. Adjust rooms directly on the check-in stay card anytime\.$/,'已按商务 3 人默认配 3 间房排好 3 日行程，可随时在入住酒店卡上直接调间数。'],
+ [/^Built your 3-day business route for 3 travellers with 3 rooms by default\. Confirm final rooms anytime when booking or requesting quotes\.$/,'已按商务 3 人默认配 3 间房排好 3 日行程，实际间数可在预订或发询价时确认。'],
  [/^3 days in Wuyuan, slow pace with old villages\.$/,'想去婺源玩 3 天，喜欢古村慢节奏。'],
  [/^Target budget$/,'目标预算'],
  [/^Follows (USD|CNY)$/,m=>`自动跟随顶栏 ${m[1]}`],

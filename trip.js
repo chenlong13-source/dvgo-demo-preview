@@ -124,7 +124,7 @@ function dayStops(){
   const c=S.city&&CITY[S.city],night=nightly(),dLast=md(addDays(S.start,Math.max(0,dCnt-1))),st=STAYS[S.stay];
   const d1=[],d3l=[];
   if(c)d1.push({id:'trainOut',move:1,train:1,ic:'train',name:`${S.city} to Wuyuan`,time:`${c.out} · ${c.dur} · Direct train`,price:`about US$${c.fare}`,priceUnit:'One-way / person',t:c.t,loc:'station'});
-  if(nights>0)d1.push({id:'stayIn',hotel:1,img:st.img,ic:'bed',name:`Check in · ${st.name}`,time:'2:30 PM',hotelDates:`${range()} · ${pl(nights,'night')}`,hotelRoom:`${STAYS[S.stay].rooms[S.room[S.stay]].n} · Breakfast included`,hotelPolicy:'Free cancellation 3 days before check-in',nights,price:`US$${night*nights*Math.ceil(S.pax/2)}`,priceUnit:`${pl(nights,'night')} total`,in:1,upd:S.stay==='inn',go:st.href,t:870,loc:S.stay});
+  if(nights>0)d1.push({id:'stayIn',hotel:1,img:st.img,ic:'bed',name:`Check in · ${st.name}`,time:'2:30 PM',hotelDates:`${range()} · ${pl(nights,'night')}`,hotelRoom:`${STAYS[S.stay].rooms[S.room[S.stay]].n} · Breakfast included`,hotelPolicy:'Free cancellation 3 days before check-in',nights,price:`US$${night*nights*Math.ceil(S.pax/2)}`,priceUnit:`${pl(nights,'night')} total`,in:1,upd:S.stay==='inn',go:st.listedSingleId?`#listed-stay-${st.listedSingleId}`:'',attrs:st.listedSingleId?`data-listed-stay="${st.listedSingleId}"`:'',t:870,loc:S.stay});
   d1.push(
     {id:'street',img:'street',ic:'walk',name:'Old street walk',desc:'White-walled lanes, wooden tea shops and quiet river views along the old town.',kindLabel:'Place',pickTag:'Pick',time:'4:30 PM – 5:30 PM',t:990,loc:'street'},
     S.cook?{id:'cook',img:'lunch',ic:'fork',name:'Home cooking class and dinner',desc:'Cook three seasonal Jiangxi dishes with a local family host.',kindLabel:'Direct add-on',pickTag:'Bookable',priceUnit:'Direct',time:'5:45 PM – 8:00 PM',price:'US$26',in:1,upd:1,t:1065,loc:'cookhome'}
@@ -1150,6 +1150,13 @@ window.DVTRIP={S,ADD,SUPS,CITY,renderAll,renderMeta,renderCards,renderDays,rende
     open(list,start,fig);
   };
   document.addEventListener('click',e=>{
+    const listedStayLink=e.target.closest('#s-days .stop--hotel[data-listed-stay] a.golink');
+    if(listedStayLink){
+      e.preventDefault();
+      const sid=listedStayLink.closest('[data-listed-stay]')?.dataset.listedStay||'lakeside';
+      if(window.DVB06&&DVB06.openSingle)DVB06.openSingle(sid);
+      return;
+    }
     if(e.target.closest('#s-top .strip figure'))openFromStrip(e.target);
   });
   document.addEventListener('keydown',e=>{

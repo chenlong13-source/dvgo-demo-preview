@@ -429,8 +429,8 @@ function clear(){try{localStorage.removeItem(LEGACY_TRIP_KEY);sessionStorage.rem
 
 /* ───────── 四、两页共用的数与全站多币种格式化 ───────── */
 const REF='Q-481207';
-const STAYS={lakeside:{name:'Lakeside Guesthouse',img:'stay',href:'detail.html',rooms:[{n:'Courtyard room',p:86},{n:'River-view room',p:104},{n:'Family loft',p:128}]},
-  inn:{name:'Old Street Courtyard Inn',img:'door',href:'detail.html#item=inn',rooms:[{n:'Street-side room',p:72},{n:'Courtyard room',p:84}]}};
+const STAYS={lakeside:{name:'Lakeside Guesthouse',img:'stay',href:'detail.html',listedSingleId:'lakeside',rooms:[{n:'Courtyard room',p:86},{n:'River-view room',p:104},{n:'Family loft',p:128}]},
+  inn:{name:'Old Street Courtyard Inn',img:'door',href:'',listedSingleId:'',rooms:[{n:'Street-side room',p:72},{n:'Courtyard room',p:84}]}};
 const TIX={huangling:[20,34,10],tea:[29,15],walk:[18,9],pick:[34,17]};
 
 function money(n,curOverride){

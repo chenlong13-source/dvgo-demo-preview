@@ -346,47 +346,7 @@
   height: 14px;
 }
 
-/* ───────── 2. 行程未付入住酒店卡：就地间数步进器（复用 base.css .stepper） ───────── */
-#s-days .stop.stop--hotel .dc-hotel-bottom .end {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: none;
-}
-
-.stepper.b09-room-stepper {
-  position: relative;
-  z-index: 2;
-  gap: 4px;
-  flex: none;
-}
-
-.stepper.b09-room-stepper button {
-  width: 30px;
-  height: 30px;
-}
-
-.stepper.b09-room-stepper button svg {
-  width: 14px;
-  height: 14px;
-}
-
-.stepper.b09-room-stepper output {
-  width: auto;
-  min-width: 52px;
-  padding: 0 4px;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
-  color: var(--ink);
-  white-space: nowrap;
-}
-
-.stepper.b09-room-stepper.is-saving output {
-  color: var(--ink-3);
-}
-
-/* ───────── 3. 页面常驻最底栏（#bottom）6 级互斥适配 ───────── */
+/* ───────── 2. 页面常驻最底栏（#bottom）6 级互斥适配 ───────── */
 #bottom .p {
   min-width: 0;
 }
@@ -407,14 +367,13 @@
   line-break: strict;
 }
 
-/* ───────── 4. 只读分享态隐藏预算与底栏价格 ───────── */
+/* ───────── 3. 只读分享态隐藏预算与底栏价格 ───────── */
 body.is-b09-readonly .tab[data-to="s-budget"],
-body.is-b09-readonly #s-budget,
-body.is-b09-readonly .b09-room-stepper {
+body.is-b09-readonly #s-budget {
   display: none;
 }
 
-/* ───────── 5. 窄面板与手机响应式（零溢出 + 44×44 触控热区） ───────── */
+/* ───────── 4. 窄面板与手机响应式（零溢出 + 44×44 触控热区） ───────── */
 @container trip (max-width: 600px) {
   #s-budget .budget {
     padding: 16px;
@@ -424,29 +383,9 @@ body.is-b09-readonly .b09-room-stepper {
     margin: 0 0 12px 2px;
     padding: 4px 0 4px 16px;
   }
-
-  #s-days .stop.stop--hotel .dc-hotel-bottom {
-    flex-wrap: wrap;
-    gap: 8px 12px;
-  }
-
-  #s-days .stop.stop--hotel .dc-hotel-bottom .end {
-    width: 100%;
-    justify-content: space-between;
-  }
 }
 
 @media (max-width: 1023px) {
-  .stepper.b09-room-stepper button {
-    width: 44px;
-    height: 44px;
-  }
-
-  .stepper.b09-room-stepper button svg {
-    width: 16px;
-    height: 16px;
-  }
-
   .b09-row-btn {
     min-height: 48px;
   }

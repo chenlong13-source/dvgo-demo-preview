@@ -117,8 +117,6 @@
     children: 0,
     noPax: false,
     undated: false,
-    manualRooms: null,           // 1..6 或 null（走 2 条默认公式）
-    savingRooms: false,
     aiBusy: false,
     loadingEstimate: false,
     estimateFailed: false,
@@ -138,11 +136,7 @@
     offline: false
   };
 
-  let _roomDebounceTimer = 0;
-  let _roomSavePreValue = null;
-  let _pendingUndoFn = null;
-
-  /* ───────── 3. 默认配房 2 条极简公式 ───────── */
+  /* ───────── 3. 默认配房 2 条极简公式（不放酒店卡手调步进器，真实间数由直订/询价确认） ───────── */
   function getEffectiveNights() {
     if (STATE.mixedPaidStays) {
       return STATE.mixedPaidStays.reduce((s, c) => s + c.nights, 0);
@@ -180,10 +174,6 @@
   }
 
   function getRooms() {
-    const pax = getTotalPax();
-    const nights = getEffectiveNights();
-    if (pax == null || pax >= 7 || nights <= 0) return 0;
-    if (STATE.manualRooms != null) return Math.max(1, Math.min(6, STATE.manualRooms));
     return calcDefaultRooms();
   }
 
@@ -1150,26 +1140,24 @@
     actsEl.innerHTML = `<button type="button" class="btn btn--l btn--brand" id="cta" data-b09-act="request"${dis}>${ctaText}</button>`;
   }
 
-  /* ───────── 8. 未付入住酒店卡：就地间数步进器（− N 间 +）与 0.3s 防抖 / 5s 撤销 ───────── */
-  function syncHotelSteppers(est) {
+  /* ───────── 8. 同步入住酒店大卡的静态晚数·间数角标与总价（不加手调步进器，保持 v3.3 纯净排版） ───────── */
+  function syncHotelCards(est) {
     const pax = getTotalPax();
     const nights = getEffectiveNights();
-    const canShow = !STATE.readonly && pax != null && pax >= 1 && pax <= 6 && nights > 0;
     const rooms = getRooms();
 
     $$('#s-days .stop--hotel').forEach((card) => {
       const isPaidOrPending = card.hasAttribute('data-paid') || card.hasAttribute('data-pending-pay') || card.classList.contains('is-paid');
-      const end = $('.dc-hotel-bottom .end', card);
-      if (!end) return;
+      $('.b09-room-stepper', card)?.remove();
 
-      // 更新顶部晚数标（间数由下方步进器单一承接，避免卡片内三重重复）
       const badge = $('.dc-hotel-badge', card);
       const cardNights = +(card.dataset.nights || nights || 2);
       if (badge && !isPaidOrPending) {
-        badge.textContent = pl(cardNights, 'night');
+        badge.textContent = (pax != null && pax >= 1 && pax <= 6 && rooms > 0)
+          ? `${pl(cardNights, 'night')} · ${pl(rooms, 'room')}`
+          : pl(cardNights, 'night');
       }
 
-      // 同步酒店卡价格（底栏/预算同源，恢复「X nights total」合计语义）
       const priceCol = $('.dc-hotel-price', card);
       if (priceCol && !isPaidOrPending && est.mode === 'normal') {
         const T = window.DVTRIP;
@@ -1188,121 +1176,7 @@
         }
         if (smEl) smEl.textContent = `${pl(cardNights, 'night')} total`;
       }
-
-      const existing = $('.b09-room-stepper', end);
-      if (!canShow || isPaidOrPending) {
-        if (existing) existing.remove();
-        return;
-      }
-
-      let stp = existing;
-      if (!stp) {
-        stp = document.createElement('div');
-        stp.className = 'stepper b09-room-stepper';
-        stp.setAttribute('role', 'group');
-        stp.setAttribute('aria-label', 'Estimated rooms');
-        stp.innerHTML = `<button type="button" data-b09-step="-1" aria-label="Remove one room">${ic('minus', 'ic')}</button><output class="num" aria-live="polite"></output><button type="button" data-b09-step="1" aria-label="Add one room">${ic('plus', 'ic')}</button>`;
-        end.prepend(stp);
-
-        stp.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const btn = e.target.closest('[data-b09-step]');
-          if (!btn || btn.disabled || STATE.savingRooms || STATE.aiBusy) return;
-          stepRooms(+btn.dataset.b09Step);
-        });
-      }
-
-      const locked = STATE.savingRooms || STATE.aiBusy || STATE.offline;
-      stp.classList.toggle('is-saving', STATE.savingRooms);
-      const minusBtn = $('[data-b09-step="-1"]', stp);
-      const plusBtn = $('[data-b09-step="1"]', stp);
-      const out = $('output', stp);
-      if (out) out.textContent = pl(rooms, 'room');
-      if (minusBtn) minusBtn.disabled = locked || rooms <= 1;
-      if (plusBtn) plusBtn.disabled = locked || rooms >= 6;
     });
-  }
-
-  function stepRooms(delta) {
-    const cur = getRooms();
-    const next = Math.max(1, Math.min(6, cur + delta));
-    if (next === cur) return;
-
-    if (_roomSavePreValue == null) _roomSavePreValue = cur;
-    STATE.manualRooms = next;
-    // 即时预览当前间数与重算
-    renderAllB09(false);
-
-    // 0.3s 尾随合并防抖，停手后发 1 次保存并锁全行程未付酒店步进器
-    clearTimeout(_roomDebounceTimer);
-    _roomDebounceTimer = setTimeout(() => {
-      commitRoomSave();
-    }, 300);
-  }
-
-  function commitRoomSave(onDone) {
-    clearTimeout(_roomDebounceTimer);
-    _roomDebounceTimer = 0;
-    const preVal = _roomSavePreValue;
-    _roomSavePreValue = null;
-    if (preVal == null) {
-      if (onDone) onDone();
-      return;
-    }
-
-    const savedVal = getRooms();
-    STATE.savingRooms = true;
-    syncHotelSteppers(computeEstimate());
-
-    setTimeout(() => {
-      STATE.savingRooms = false;
-      // 失效左栏旧撤销条（对齐 PRD-B09 §2.3 & B04 互斥）
-      $$('.b04-ai-bar, #b03-ai-undo-wrap').forEach((x) => x.remove());
-      $$('[data-undo]', $('#chat') || document).forEach((b) => b.remove());
-
-      // 若有活跃询价或报价，顶栏挂 1 条温和同步提示
-      if (STATE.quotesState && !$('#b09-qsync-room')) {
-        const wrap = $('.wrap', $('#scroll') || document);
-        if (wrap) {
-          wrap.insertAdjacentHTML('afterbegin', `<div class="b03-bar" id="b09-qsync-room" role="status"><div class="b03-bar-l is-info">${ic('alert', 'ic ic-18')}<span><strong>Room count updated (${pl(savedVal, 'room')}).</strong> Sync updates with your quote supplier.</span></div><a class="btn btn--s btn--brand-soft" href="quote.html#id=Q-530914">Sync in quote chat</a></div>`);
-        }
-      }
-
-      renderAllB09(true);
-      showRoomUndoToast(savedVal, preVal);
-      if (onDone) onDone();
-    }, 240);
-  }
-
-  function showRoomUndoToast(savedVal, preVal) {
-    const msg = `Updated stays to ${pl(savedVal, 'room')}`;
-    const doUndo = () => {
-      STATE.savingRooms = true;
-      syncHotelSteppers(computeEstimate());
-      setTimeout(() => {
-        STATE.savingRooms = false;
-        STATE.manualRooms = preVal === calcDefaultRooms() ? null : preVal;
-        renderAllB09(true);
-        toast(`Restored to ${pl(preVal, 'room')}`);
-      }, 200);
-    };
-    _pendingUndoFn = doUndo;
-    // 复用官方 window.DVToast（白底浮影位于底栏上方，切预算页签不销毁，5 秒自动收起）
-    toast(msg, { undo: doUndo });
-    // 增强 Undo 按钮：点击立刻切 Undoing… 防连点
-    setTimeout(() => {
-      const uBtn = $('#toasts .toast button.u');
-      if (uBtn && !uBtn.dataset.b09Wired) {
-        uBtn.dataset.b09Wired = '1';
-        uBtn.onclick = () => {
-          if (uBtn.disabled) return;
-          uBtn.disabled = true;
-          uBtn.textContent = 'Undoing…';
-          doUndo();
-        };
-      }
-    }, 10);
   }
 
   /* ───────── 9. 概览 #segbudget 直开极简「目标预算」浮层（无旅行信息大弹窗） ───────── */
@@ -1366,15 +1240,6 @@
         if (window.DVB04 && DVB04.openPdfModal) DVB04.openPdfModal(btn);
         return;
       }
-      if (act === 'request' && _roomSavePreValue != null) {
-        // 调完间数 0.3s 内立刻点发询价：先合并落盘再放行询价
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        commitRoomSave(() => {
-          if (window.DVB08QuoteFlow && DVB08QuoteFlow.openQuoteDrawer) DVB08QuoteFlow.openQuoteDrawer();
-          else if (window.DVTRIP && DVTRIP.requestQuotes) DVTRIP.requestQuotes(['wh'], btn);
-        });
-      }
     }, true);
   }
 
@@ -1387,7 +1252,7 @@
       const est = computeEstimate();
       renderBudgetCard(est);
       renderBottomBar(est, changed);
-      syncHotelSteppers(est);
+      syncHotelCards(est);
       syncSegBudgetLabel();
       // 更新左侧事实行成本摘要（如有）
       const fc = $('#factcost');
@@ -1525,7 +1390,7 @@
       const u0 = $('#chat .msg-user');
       if (u0) u0.textContent = '3 days in Wuyuan for a 3-person business visit. Everyone needs their own room.';
       const ld = $('#first .lead');
-      if (ld) ld.textContent = 'Built your 3-day business route for 3 travellers with 3 rooms by default. Adjust rooms directly on the check-in stay card anytime.';
+      if (ld) ld.textContent = 'Built your 3-day business route for 3 travellers with 3 rooms by default. Confirm final rooms anytime when booking or requesting quotes.';
       hideIcebreaker();
       renderAllB09(false);
       setTimeout(() => {
@@ -1666,12 +1531,10 @@
     onPaxChanged: (newAdults, newChildren = 0) => {
       if (newAdults == null) {
         STATE.noPax = true;
-        STATE.manualRooms = null;
       } else {
         STATE.noPax = false;
         STATE.adults = Math.max(1, +newAdults);
         STATE.children = Math.max(0, +newChildren || 0);
-        STATE.manualRooms = null; // 改人数自动重置回默认 2 条配房公式
       }
       renderAllB09(true);
     },
@@ -1703,7 +1566,6 @@
       STATE.children = nextChildren;
       STATE.purpose = nextPurpose;
       STATE.singleRoomPerAdult = nextSingle;
-      if (resetRooms) STATE.manualRooms = null;
 
       const T = window.DVTRIP;
       if (T && T.S) {
@@ -1802,7 +1664,7 @@
 
     renderAllB09(false);
 
-    // 监听日卡重绘（如换酒店、增删站点后自动补挂未付酒店卡步进器）
+    // 监听日卡重绘（如换酒店、增删站点后同步酒店卡静态晚数·间数与价格）
     const stack = $('#daypanels-stack');
     if (stack) {
       let moT = 0;
@@ -1810,7 +1672,7 @@
         if (_rendering) return;
         clearTimeout(moT);
         moT = setTimeout(() => {
-          if (!shouldYieldToOtherDemo()) syncHotelSteppers(computeEstimate());
+          if (!shouldYieldToOtherDemo()) syncHotelCards(computeEstimate());
         }, 50);
       }).observe(stack, { childList: true, subtree: true });
     }
