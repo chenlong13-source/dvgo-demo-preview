@@ -541,7 +541,7 @@ select.input{appearance:none;-webkit-appearance:none}
 .bud-tiers .chip{width:100%;height:36px;padding:0 12px}
 .bud-custom{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .bud-custom .pop-lbl{margin-top:0}
-.bud-input{height:40px;padding:0 14px;margin-top:12px}
+.bud-input{height:40px;padding:0 14px;margin-top:8px}
 .bud-cur{flex:none;font-size:15px;line-height:22px;font-weight:600;color:var(--ink)}
 .bud-note{margin-top:10px;font-size:13px;line-height:18px}
 /* How it works 说明面板 */

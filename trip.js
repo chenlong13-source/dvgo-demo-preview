@@ -829,14 +829,25 @@ function openBudget(){
   const rawAmt=rec?(rec.budgetCap||0):(S.budget||0);
   const prevCur=rec?(rec.budgetCur||''):(S.budgetCur||'');
   let val=rawAmt>0?((prevCur||'USD')===activeCur?Math.round(rawAmt):(activeCur==='CNY'?Math.round(rawAmt*7.2):Math.round(rawAmt/7.2))):0;
+  const presets=activeCur==='CNY'?[3500,7000,18000,35000]:[500,1000,2500,5000];
+  const fmtChip=n=>activeCur==='CNY'?`CNY ${n.toLocaleString('en-US')}`:`US$${n.toLocaleString('en-US')}`;
   const ph=activeCur==='CNY'?'e.g. 7,000':'e.g. 1,000';
-  const el=openLayer({kind:'pop',label:'Target budget',anchor:$('#segbudget'),html:`<div class="pop-budget"><div class="pop-head"><p class="pop-title" id="budgett">Target budget</p><span class="sub">Follows ${activeCur}</span></div><div class="input-group bud-input"><span class="bud-cur num" translate="no">${curSym}</span><input class="input num" id="bud-in" type="text" inputmode="numeric" autocomplete="off" value="${val||''}" placeholder="${ph}" aria-label="Target budget amount" data-focus></div><p class="sub bud-note">Reference only — shows a quiet note in Budget if exceeded.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" data-ok>Confirm</button></div></div>`});
+  const el=openLayer({kind:'pop',label:'Target budget',anchor:$('#segbudget'),html:`<div class="pop-budget"><div class="pop-head"><p class="pop-title" id="budgett">Target budget</p><span class="sub">Follows ${activeCur}</span></div><span class="pop-lbl">Quick presets</span><div class="bud-tiers num" role="group" aria-label="Quick presets">${presets.map(n=>`<button type="button" class="chip" data-bud-preset="${n}" aria-pressed="${val===n}">${fmtChip(n)}</button>`).join('')}</div><div class="bud-custom"><label class="pop-lbl" for="bud-in">Or enter amount</label><div class="input-group bud-input"><span class="bud-cur num" translate="no">${curSym}</span><input class="input num" id="bud-in" type="text" inputmode="numeric" autocomplete="off" value="${val||''}" placeholder="${ph}" aria-label="Target budget amount" data-focus></div></div><p class="sub bud-note">Reference only — shows a quiet note in Budget if exceeded.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" data-ok>Update</button></div></div>`});
   const inp=$('#bud-in',el);
+  const chips=$$('[data-bud-preset]',el);
+  const syncChips=()=>chips.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.budPreset===val)));
+  chips.forEach(b=>b.onclick=()=>{
+    const n=+b.dataset.budPreset;
+    val=(val===n)?0:n;
+    inp.value=val?String(val):'';
+    syncChips();
+  });
   inp.oninput=()=>{
     const clean=inp.value.replace(/\D/g,'').slice(0,6);
     if(inp.value!==clean)inp.value=clean;
     const n=parseInt(clean,10);
     val=(!Number.isNaN(n)&&n>0)?n:0;
+    syncChips();
   };
   const submit=()=>{
     const nextAmt=val>0?val:0;
