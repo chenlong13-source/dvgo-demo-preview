@@ -266,52 +266,59 @@ h2{font-size:22px;line-height:28px;letter-spacing:-.012em}
 .bottom .p b.is-changed{animation:bump .6s var(--spring)}@keyframes bump{30%{transform:translateY(-3px)}}
 .bottom .was{font-size:14px;color:var(--ink-3);text-decoration:line-through;margin-left:10px}
 
-/* ───────── 价格数字与币种层级原子（DV.ui.price · 扫视派 18px / 酒店 20px / 底栏 22px / 总览 28px） ───────── */
-.dv-price{display:inline-flex;align-items:baseline;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:400;letter-spacing:0}
+/* ───────── 价格数字与币种层级原子（DV.ui.price · 币种与数字同字号同粗细 · 扫视派 18px / 酒店 20px / 底栏 22px / 总览 28px） ───────── */
+.dv-price{display:inline-flex;align-items:baseline;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600;letter-spacing:0}
 .dv-price-pre,.dv-price-suf{font-weight:400;color:var(--ink-3)}
 .dv-price-sign{font-weight:600;color:var(--ink)}
-.dv-price-cur{font-weight:400;color:var(--ink-2)}
+.dv-price-cur{font-weight:600;color:var(--ink)}
 .dv-price-val{font-weight:600;color:var(--ink)}
-.dv-price-dash{font-weight:400;color:var(--ink-3)}
-.dv-price-dec{font-weight:400;color:var(--ink-2);margin-inline-start:0}
-/* T3 扫视派 18px：行程单品卡、推荐卡、抽屉选项行（12px + 18px 精确 2:3 比例） */
-.dv-price--card .dv-price-cur{font-size:12px;line-height:16px;margin-inline-end:2px}
+.dv-price-dash{font-weight:600;color:var(--ink)}
+.dv-price-dec{font-weight:600;color:var(--ink);margin-inline-start:0}
+/* T3 扫视派 18px：行程单品卡、推荐卡、抽屉选项行 */
+.dv-price--card .dv-price-cur{font-size:18px;line-height:22px;margin-inline-end:0}
+.dv-price--card .dv-price-cur.is-code{margin-inline-end:4px}
 .dv-price--card .dv-price-val{font-size:18px;line-height:22px}
-.dv-price--card .dv-price-dash{font-size:16px;line-height:20px;margin:0 2px}
-.dv-price--card .dv-price-dec{font-size:13px;line-height:18px}
-.dv-price--card .dv-price-sign{font-size:14px;line-height:18px;margin-inline-end:1px}
-.dv-price--card .dv-price-pre{font-size:12px;line-height:16px;margin-inline-end:4px}
-.dv-price--card .dv-price-suf{font-size:12px;line-height:16px;margin-inline-start:4px}
+.dv-price--card .dv-price-dash{font-size:18px;line-height:22px;margin:0 1px}
+.dv-price--card .dv-price-dec{font-size:18px;line-height:22px}
+.dv-price--card .dv-price-sign{font-size:18px;line-height:22px;margin-inline-end:1px}
+.dv-price--card .dv-price-pre{font-size:13px;line-height:18px;margin-inline-end:4px}
+.dv-price--card .dv-price-suf{font-size:13px;line-height:18px;margin-inline-start:4px}
 /* T2.5 酒店卡顺延档 20px */
-.dv-price--hotel .dv-price-cur{font-size:12px;line-height:16px;margin-inline-end:2px}
+.dv-price--hotel .dv-price-cur{font-size:20px;line-height:24px;letter-spacing:-.01em;margin-inline-end:0}
+.dv-price--hotel .dv-price-cur.is-code{margin-inline-end:4px}
 .dv-price--hotel .dv-price-val{font-size:20px;line-height:24px;letter-spacing:-.01em}
-.dv-price--hotel .dv-price-dash{font-size:18px;line-height:22px;margin:0 3px}
-.dv-price--hotel .dv-price-dec{font-size:14px;line-height:20px}
-.dv-price--hotel .dv-price-sign{font-size:16px;line-height:20px;margin-inline-end:1px}
-.dv-price--hotel .dv-price-pre{font-size:12px;line-height:16px;margin-inline-end:4px}
-.dv-price--hotel .dv-price-suf{font-size:12px;line-height:16px;margin-inline-start:4px}
+.dv-price--hotel .dv-price-dash{font-size:20px;line-height:24px;margin:0 2px}
+.dv-price--hotel .dv-price-dec{font-size:20px;line-height:24px}
+.dv-price--hotel .dv-price-sign{font-size:20px;line-height:24px;margin-inline-end:1px}
+.dv-price--hotel .dv-price-pre{font-size:13px;line-height:18px;margin-inline-end:4px}
+.dv-price--hotel .dv-price-suf{font-size:13px;line-height:18px;margin-inline-start:4px}
 /* T2 底部悬浮条 / 结账总额 / 详情底栏 22px（移动自动收至 20px） */
-.dv-price--bar .dv-price-cur{font-size:14px;line-height:20px;margin-inline-end:3px}
+.dv-price--bar .dv-price-cur{font-size:22px;line-height:28px;letter-spacing:-.015em;margin-inline-end:0}
+.dv-price--bar .dv-price-cur.is-code{margin-inline-end:4px}
 .dv-price--bar .dv-price-val{font-size:22px;line-height:28px;letter-spacing:-.015em}
-.dv-price--bar .dv-price-dash{font-size:20px;line-height:26px;margin:0 3px}
-.dv-price--bar .dv-price-dec{font-size:16px;line-height:22px}
-.dv-price--bar .dv-price-sign{font-size:18px;line-height:24px;margin-inline-end:2px}
+.dv-price--bar .dv-price-dash{font-size:22px;line-height:28px;margin:0 2px}
+.dv-price--bar .dv-price-dec{font-size:22px;line-height:28px}
+.dv-price--bar .dv-price-sign{font-size:22px;line-height:28px;margin-inline-end:2px}
 .dv-price--bar .dv-price-pre{font-size:14px;line-height:20px;margin-inline-end:4px}
 .dv-price--bar .dv-price-suf{font-size:14px;line-height:20px;margin-inline-start:4px}
 /* T1 预算总览 / 报价卡核心大价 28px */
-.dv-price--hero .dv-price-cur{font-size:16px;line-height:22px;margin-inline-end:4px}
+.dv-price--hero .dv-price-cur{font-size:28px;line-height:34px;letter-spacing:-.02em;margin-inline-end:0}
+.dv-price--hero .dv-price-cur.is-code{margin-inline-end:6px}
 .dv-price--hero .dv-price-val{font-size:28px;line-height:34px;letter-spacing:-.02em}
-.dv-price--hero .dv-price-dash{font-size:24px;line-height:30px;margin:0 4px}
-.dv-price--hero .dv-price-dec{font-size:20px;line-height:26px}
-.dv-price--hero .dv-price-sign{font-size:22px;line-height:28px;margin-inline-end:2px}
-.dv-price--hero .dv-price-pre{font-size:14px;line-height:20px;margin-inline-end:4px}
-.dv-price--hero .dv-price-suf{font-size:14px;line-height:20px;margin-inline-start:4px}
+.dv-price--hero .dv-price-dash{font-size:28px;line-height:34px;margin:0 2px}
+.dv-price--hero .dv-price-dec{font-size:28px;line-height:34px}
+.dv-price--hero .dv-price-sign{font-size:28px;line-height:34px;margin-inline-end:2px}
+.dv-price--hero .dv-price-pre{font-size:15px;line-height:22px;margin-inline-end:4px}
+.dv-price--hero .dv-price-suf{font-size:15px;line-height:22px;margin-inline-start:4px}
 /* 法语等后置币种修饰符 */
-.dv-price--suffix .dv-price-cur{margin-inline-end:0;margin-inline-start:3px}
-.dv-price--hero.dv-price--suffix .dv-price-cur{margin-inline-start:4px}
+.dv-price--suffix .dv-price-cur{margin-inline-end:0;margin-inline-start:4px}
+.dv-price--hero.dv-price--suffix .dv-price-cur{margin-inline-start:6px}
 /* 失效/划价态继承降噪 */
 .is-struck .dv-price,.struck .dv-price,.dv-price.is-struck{text-decoration:line-through;color:var(--ink-3)}
-.is-struck .dv-price-val,.struck .dv-price-val,.dv-price.is-struck .dv-price-val{font-weight:400;color:var(--ink-3)}
+.is-struck .dv-price-cur,.struck .dv-price-cur,.dv-price.is-struck .dv-price-cur,
+.is-struck .dv-price-val,.struck .dv-price-val,.dv-price.is-struck .dv-price-val,
+.is-struck .dv-price-dash,.struck .dv-price-dash,.dv-price.is-struck .dv-price-dash,
+.is-struck .dv-price-dec,.struck .dv-price-dec,.dv-price.is-struck .dv-price-dec{font-weight:400;color:var(--ink-3)}
 
 /* ═════════════════ 共用组件（v0.11 整合，三路页面同一份） ═════════════════ */
 [hidden]{display:none!important}
@@ -739,10 +746,11 @@ body:has(.bottom) .dv-flow-panel{left:72px;right:auto;bottom:20px}
  .stepper .input.stepper-in{height:44px;line-height:42px}
  /* 底部悬浮条价格统一 20 */
  .bottom .p b{font-size:20px;line-height:26px}
- .bottom .dv-price--bar .dv-price-cur,.co-mbar-p .dv-price--bar .dv-price-cur{font-size:13px;line-height:18px;margin-inline-end:2px}
+ .bottom .dv-price--bar .dv-price-cur,.co-mbar-p .dv-price--bar .dv-price-cur{font-size:20px;line-height:26px;margin-inline-end:0}
+ .bottom .dv-price--bar .dv-price-cur.is-code,.co-mbar-p .dv-price--bar .dv-price-cur.is-code{margin-inline-end:4px}
  .bottom .dv-price--bar .dv-price-val,.co-mbar-p .dv-price--bar .dv-price-val{font-size:20px;line-height:26px}
- .bottom .dv-price--bar .dv-price-dash,.co-mbar-p .dv-price--bar .dv-price-dash{font-size:18px;line-height:24px;margin:0 2px}
- .bottom .dv-price--bar .dv-price-dec,.co-mbar-p .dv-price--bar .dv-price-dec{font-size:14px;line-height:20px}
+ .bottom .dv-price--bar .dv-price-dash,.co-mbar-p .dv-price--bar .dv-price-dash{font-size:20px;line-height:26px;margin:0 2px}
+ .bottom .dv-price--bar .dv-price-dec,.co-mbar-p .dv-price--bar .dv-price-dec{font-size:20px;line-height:26px}
  .toast .u{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
  body.has-sheet .toasts{bottom:calc(var(--sheet-h,0px) + 12px)!important}
  .toast .u{padding:0 6px;margin:0 -6px 0 0}

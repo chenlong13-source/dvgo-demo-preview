@@ -88,23 +88,22 @@
   grid-template-columns: 8px minmax(0, 1fr) auto 16px;
   align-items: center;
   gap: 12px;
-  width: calc(100% + 8px);
+  width: 100%;
   min-height: 44px;
-  padding: 8px 4px;
-  margin: 0 -4px;
-  border-radius: var(--r-s);
+  padding: 8px 0;
+  margin: 0;
   text-align: left;
   font-size: 15px;
   line-height: 20px;
-  transition: background-color var(--dur-2) var(--ease-std);
+  transition: color var(--dur-2) var(--ease-std);
+}
+
+.b09-row-btn:hover .b09-row-chev {
+  color: var(--ink);
 }
 
 #rows.b09-rows span {
   margin-left: 0;
-}
-
-.b09-row-btn:hover {
-  background: var(--surface-soft);
 }
 
 .b09-dot {
@@ -172,12 +171,12 @@
   color: var(--ink);
 }
 
-/* 原地展开算式明细（Layer 3A 浅灰柔面，零硬边） */
+/* 原地展开算式明细（纯白透底 + 2px 极淡纵线承接圆点，零灰底块） */
 .b09-row-detail {
-  margin: 0 0 12px 20px;
-  padding: 12px 16px;
-  border-radius: var(--r-s);
-  background: var(--fill);
+  margin: 0 0 12px 2px;
+  padding: 4px 0 4px 16px;
+  border-left: 2px solid var(--line);
+  background: transparent;
   display: grid;
   gap: 8px;
   font-size: 13px;
@@ -387,10 +386,6 @@
   min-width: 0;
 }
 
-.b09-price-suf {
-  margin-left: 4px;
-}
-
 #bottom .p b.is-text-mode {
   font-size: 18px;
   line-height: 24px;
@@ -421,8 +416,8 @@ body.is-b09-readonly .b09-room-stepper {
   }
 
   .b09-row-detail {
-    margin-left: 0;
-    padding: 12px;
+    margin: 0 0 12px 2px;
+    padding: 4px 0 4px 16px;
   }
 
   #s-days .stop.stop--hotel .dc-hotel-bottom {

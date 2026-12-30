@@ -334,7 +334,7 @@ function openAddDrawer(day=2,initTab='items'){
         in:!!cfg.isBooked,
         move:!cfg.img,
         noChev:true,
-        attrs:'data-edited="1"',
+        attrs:`data-edited="1"${cfg.isBooked?` data-b04-bookable="1" data-b04-day="${day}" data-b04-name="${esc(cfg.name)}" data-b04-usd="${parseInt(String(cfg.price||'').replace(/[^\d]/g,''),10)||0}"`:''}`,
         extraCls:`is-flash${!cfg.img?' is-custom':''}`
       },[id])
       :'';

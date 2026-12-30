@@ -105,7 +105,7 @@
       ? DV.ui.price(pre + core, { tier })
       : esc(pre + core);
     if (!suf) return base;
-    return base.replace(/<\/span>$/, `<span class="dv-price-cur b09-price-suf" translate="no">${esc(suf.trim())}</span></span>`);
+    return base.replace(/<\/span>$/, `<span class="dv-price-suf" translate="no">${esc(suf.trim())}</span></span>`);
   }
 
   /* ───────── 2. 模块核心状态（单一真相源） ───────── */
@@ -228,7 +228,7 @@
         const pm = priceTxt.match(/([\d,]+)/);
         const usdRaw = pm ? parseInt(pm[1].replace(/,/g, ''), 10) : 0;
         const origPrice = /CNY/i.test(priceTxt) ? Math.round(usdRaw / 7.2) : usdRaw;
-        const isCar = /sedan|mpv|bus|car|包车|专车|中巴/i.test(label);
+        const isCar = /sedan|mpv|bus|car|包车|专车|中巴|轿车|商务车|用车/i.test(label);
         const isInt = /interpreter|口译|翻译/i.test(label);
         const type = isCar ? 'car' : (isInt ? 'interpreter' : 'guide');
         pushSvc({
@@ -502,20 +502,21 @@
     let tixSum = 0;
     let tixBookableCount = 0;
 
-    const addTicket = (name, adultOrig, childOrig, freeOnly = false) => {
+    const addTicket = (name, adultOrig, childOrig, freeOnly = false, dayNum = 0) => {
       if (freeOnly) {
         tixDetails.push({ left: `<strong>${esc(name)}</strong>`, formula: 'No ticket required', right: 'Free', muted: true });
         return;
       }
       tixBookableCount++;
       const aUnit = convUnit(adultOrig, 'USD', dispCur);
+      const dayPre = dayNum > 0 ? `Day ${dayNum} · ` : '';
       if (STATE.children > 0 && childOrig != null) {
         const cUnit = convUnit(childOrig, 'USD', dispCur);
         const sub = aUnit * adults + cUnit * STATE.children;
         tixSum += sub;
         tixDetails.push({
           left: `<strong>${esc(name)}</strong>`,
-          formula: `${fmtAmt(aUnit, dispCur)} × ${adults} + ${fmtAmt(cUnit, dispCur)} × ${STATE.children} child`,
+          formula: `${dayPre}${fmtAmt(aUnit, dispCur)} × ${adults} + ${fmtAmt(cUnit, dispCur)} × ${STATE.children} child`,
           right: fmtAmt(sub, dispCur)
         });
       } else {
@@ -523,7 +524,7 @@
         tixSum += sub;
         tixDetails.push({
           left: `<strong>${esc(name)}</strong>`,
-          formula: `${fmtAmt(aUnit, dispCur)} × ${pl(pax, 'traveller')}`,
+          formula: `${dayPre}${fmtAmt(aUnit, dispCur)} × ${pl(pax, 'traveller')}`,
           right: fmtAmt(sub, dispCur)
         });
       }
@@ -546,9 +547,24 @@
         const a = T.ADD && T.ADD.find((x) => x.k === k);
         if (!a) return;
         if (STATE.failedDays.includes(a.day)) return;
-        addTicket(a.name, a.price, null);
+        addTicket(a.name, a.price, null, false, a.day || 0);
       });
     }
+    // B04「添加到第 N 天 → 可订体验」实时同步入门票与体验
+    $$('#s-days li[data-b04-bookable="1"]').forEach((li) => {
+      const bDay = +(li.dataset.b04Day || 0);
+      if (bDay > 0 && STATE.failedDays.includes(bDay)) return;
+      const bUsd = +(li.dataset.b04Usd || 0);
+      const bName = li.dataset.b04Name || li.querySelector('h4')?.textContent.trim() || '';
+      if (bName && bUsd > 0) addTicket(bName, bUsd, null, false, bDay);
+    });
+    // B06「预订与加购 → 加入行程」门票体验单品同步
+    STATE.b06AddedIds.forEach((id) => {
+      const catItem = B06_CATALOG[id];
+      if (catItem && catItem.cat === 'tix' && id !== 'huangling') {
+        addTicket(catItem.name, catItem.origPrice, null);
+      }
+    });
     const tixToQuote = STATE.toQuoteItems.filter((x) => x.cat === 'tix');
     tixToQuote.forEach((tq) => {
       tixDetails.push({ left: `<strong>${esc(tq.name)}</strong>`, formula: 'Custom confirmation needed', right: 'To quote', muted: true });
@@ -656,7 +672,7 @@
       displayVal: mealCenter > 0 ? fmtRange(mealLo, mealHi, dispCur) : 'To quote',
       details: [
         {
-          left: `<strong>Local dining (${pl(mealDaysCount, 'day')})</strong>`,
+          left: `<strong>Local dining (all ${pl(mealDaysCount, 'trip day')})</strong>`,
           formula: bfastDaysCount > 0
             ? `${fmtAmt(mealBaseDisp, dispCur)} / person·day · −20% on ${pl(bfastDaysCount, 'morning')} with hotel breakfast · ±15%`
             : `${fmtAmt(mealBaseDisp, dispCur)} / person·day × ${pl(pax, 'traveller')} · ±15%`,
@@ -668,23 +684,31 @@
 
     // Row 6: Local transport (现场自理 · 浅点 · ±15%；当日包车天归零；空白 0 站天归零；失败天归零)
     const taxiBaseDisp = convUnit(20, 'USD', dispCur);
-    let taxiDays = 0;
-    let coveredByCarDays = 0;
+    const taxiDayNums = [];
+    const coveredDayNums = [];
     for (let d = 1; d <= dCnt; d++) {
       if (STATE.failedDays.includes(d)) continue;
       if (emptyDaySet.has(d)) continue;
       if (carDays.has(d)) {
-        coveredByCarDays++;
+        coveredDayNums.push(d);
         continue;
       }
-      taxiDays++;
+      taxiDayNums.push(d);
     }
+    const taxiDays = taxiDayNums.length;
+    const coveredByCarDays = coveredDayNums.length;
     const taxiCenter = taxiDays * taxiBaseDisp;
     const taxiLo = Math.round(taxiCenter * 0.85);
     const taxiHi = Math.round(taxiCenter * 1.15);
     estLo += taxiLo;
     estHi += taxiHi;
     const allCoveredByCar = taxiDays === 0 && coveredByCarDays > 0;
+    const taxiSpanPrefix = coveredByCarDays > 0
+      ? `${formatDayRangeOnly(taxiDayNums)} · `
+      : `All ${pl(taxiDays, 'trip day')} · `;
+    const coveredTail = coveredByCarDays > 0
+      ? ` · ${formatDayRangeOnly(coveredDayNums)} covered by day car`
+      : '';
     rows.push({
       k: 'local',
       listed: false,
@@ -699,7 +723,7 @@
           left: '<strong>Local taxis & short transfers</strong>',
           formula: allCoveredByCar
             ? 'All active days already include a full-day car'
-            : `${fmtAmt(taxiBaseDisp, dispCur)} / day × ${pl(taxiDays, 'day')} (±15%)${coveredByCarDays > 0 ? ` · ${pl(coveredByCarDays, 'day')} covered by day car` : ''}${emptyDaySet.size > 0 ? ` · ${pl(emptyDaySet.size, 'open day')} excluded` : ''}`,
+            : `${taxiSpanPrefix}${fmtAmt(taxiBaseDisp, dispCur)} / day × ${pl(taxiDays, 'day')} (±15%)${coveredTail}${emptyDaySet.size > 0 ? ` · ${pl(emptyDaySet.size, 'open day')} excluded` : ''}`,
           right: allCoveredByCar ? 'Covered by day car' : (taxiDays === 0 ? 'Free' : fmtRange(taxiLo, taxiHi, dispCur)),
           muted: true
         }

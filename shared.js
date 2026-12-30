@@ -1519,7 +1519,9 @@ const ui=(()=>{
     if(!m||/[€£¥$]|(?:US\$|CNY\s?|USD\s?)\d/.test(m[7]||''))return uEsc(s);
     const [,pre,sign,cur,v1,dash,v2,suf]=m;
     const t=(tier==='hero'||tier==='bar'||tier==='hotel'||tier==='card')?tier:'card';
-    const curHtml=`<span class="dv-price-cur" translate="no" aria-hidden="true">${uEsc(cur)}</span>`;
+    const curTrim=String(cur||'').trim();
+    const isCode=/^[A-Z]{3}$/.test(curTrim);
+    const curHtml=`<span class="dv-price-cur${isCode?' is-code':''}" translate="no" aria-hidden="true">${uEsc(isCode?curTrim+' ':curTrim)}</span>`;
     const numHtml=splitNum(v1)+(dash&&v2?`<span class="dv-price-dash" translate="no" aria-hidden="true">–</span>${splitNum(v2)}`:'');
     const preHtml=pre?`<span class="dv-price-pre" translate="no" aria-hidden="true">${uEsc(pre)}</span>`:'';
     const signHtml=sign?`<span class="dv-price-sign" translate="no" aria-hidden="true">${uEsc(sign)}</span>`:'';
