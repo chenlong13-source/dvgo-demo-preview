@@ -625,10 +625,10 @@
     if (d) { d.hidden = true; d.classList.remove('is-expanded'); d.innerHTML = ''; }
   }
 
-  function openDrawer(type, id) {
+  function openDrawer(type, id, data = null) {
     // 关闭 B04 同位抽屉防重叠
     $$('.b04-drawer:not(#b06-drawer)').forEach((x) => x.remove());
-    st.drawer = { type, id };
+    st.drawer = { type, id, data };
     const d = ensureDrawerEl();
     d.hidden = false;
     d.classList.toggle('is-expanded', st.expanded);
@@ -693,10 +693,17 @@
 
   /* ── 抽屉 A：整程路线详情（Mindtrip × Layla 城市章节 + 真实交互地图 DVMap） ── */
   function renderRouteDrawer(d) {
+    const ov = (st.drawer && st.drawer.data) || null;
     const dep = DEPARTURES[st.depIdx] || DEPARTURES[0];
-    const totalUsd = dep.price * 2 + (st.singleSup ? 210 : 0);
-    const booked = st.bookedRoutes.has('huizhou-jdz');
-    const saved = st.savedIds.has(`route:${st.drawer.id}`);
+    const basePerPax = ov && ov.price ? ov.price : dep.price;
+    const totalUsd = basePerPax * 2 + (st.singleSup ? 210 : 0);
+    const routeKey = (ov && ov.id) || (st.drawer && st.drawer.id) || 'huizhou-jdz';
+    const booked = st.bookedRoutes.has(routeKey);
+    const saved = st.savedIds.has(`route:${routeKey}`);
+    const routeTitle = ov ? ov.title : txt('徽州古村与景德镇 6 日私家线', 'Huizhou Villages & Jingdezhen 6-Day Private Route');
+    const routeProv = ov && ov.supName ? ov.supName : txt('婺源山居旅行', 'Wuyuan Hillside Travel');
+    const routeMetaDays = ov ? txt(`${ov.days} 天 ${ov.nights} 晚 · ${ov.city}`, `${ov.days} days · ${ov.nights} nights · ${ov.city}`) : txt('6 天 5 晚 · 3 城', '6 days · 5 nights · 3 cities');
+    const routeIntro = ov && ov.desc ? ov.desc : txt('串联宏村水墨古建、婺源梯田与瓷都景德镇，私家专车衔接高铁，含 5 晚精选酒店与核心门票。', 'Connects Hongcun villages, Wuyuan terraces and Jingdezhen porcelain studios by private car and high-speed rail, with 5 nights and key tickets included.');
 
     d.innerHTML = `
       <div class="b06-drawer-top">
@@ -719,23 +726,23 @@
       <div class="b06-drawer-scroll">
         <div class="b06-drawer-wrap">
           <section id="b06-r-top">
-            <h1 style="font-size:32px;line-height:38px;margin-top:4px">${txt('徽州古村与景德镇 6 日私家线', 'Huizhou Villages & Jingdezhen 6-Day Private Route')}</h1>
+            <h1 style="font-size:32px;line-height:38px;margin-top:4px">${esc(routeTitle)}</h1>
             <div class="b06-prov-row">
               <button type="button" class="b06-prov-btn" id="b06-open-prov" title="${txt('营业执照与经营许可已核验，点击查看企业档案', 'Licence verified · View supplier profile')}">
                 ${ic('verified', 'ic ic-16 is-ok')}
-                <strong>${txt('婺源山居旅行', 'Wuyuan Hillside Travel')}</strong>
+                <strong>${esc(routeProv)}</strong>
                 ${ic('chev', 'ic ic-16')}
               </button>
             </div>
 
             <div class="b06-rmeta-line" aria-label="${txt('路线基本信息', 'Route highlights')}">
-              <span class="b06-rmeta-item"><strong>${txt('6 天 5 晚 · 3 城', '6 days · 5 nights · 3 cities')}</strong></span>
+              <span class="b06-rmeta-item"><strong>${esc(routeMetaDays)}</strong></span>
               <span class="b06-rmeta-item">${txt('私家团 · 英语导游', 'Private · English guide')}</span>
               <span class="b06-rmeta-item">${txt('商务专车 + 高铁', 'Private car + HSR')}</span>
               <span class="b06-rmeta-item">${ic('shield', 'ic')}${txt('全款含税 · 24h 确认', 'Taxes incl. · 24h confirm')}</span>
             </div>
 
-            <p class="b06-rbrief-intro">${txt('串联宏村水墨古建、婺源梯田与瓷都景德镇，私家专车衔接高铁，含 5 晚精选酒店与核心门票。', 'Connects Hongcun villages, Wuyuan terraces and Jingdezhen porcelain studios by private car and high-speed rail, with 5 nights and key tickets included.')}</p>
+            <p class="b06-rbrief-intro">${esc(routeIntro)}</p>
             <div class="b06-rmap-host" id="b06-route-map"></div>
 
             <div class="b06-rdstrip" id="b06-r-itin">
@@ -934,14 +941,14 @@
       };
     });
 
-    $('#b06-open-prov', d).onclick = () => openDrawer('supplier', 'shanjv');
-    $('#b06-r-ai', d).onclick = () => attachAiContext(txt('徽州古村与景德镇 6 日私家线', 'Huizhou & Jingdezhen 6-Day Route'));
+    $('#b06-open-prov', d).onclick = () => openDrawer('supplier', (ov && ov.supData && ov.supData.id) || 'shanjv', (ov && ov.supData) || null);
+    $('#b06-r-ai', d).onclick = () => attachAiContext(routeTitle);
     $$('[data-b06-dep]', d).forEach((b) => { b.onclick = () => { st.depIdx = Number(b.dataset.b06Dep); renderDrawer(); }; });
     $('#b06-sup-sw', d).onclick = () => { st.singleSup = !st.singleSup; renderDrawer(); };
     $('#b06-r-custom', d).onclick = () => {
       openSingleSupplierQuote({
         supId: 'shanjv',
-        itemTitle: txt('徽州古村与景德镇 6 日私家线', 'Huizhou Villages & Jingdezhen 6-Day Private Route'),
+        itemTitle: routeTitle,
         itemMeta: `${isEn() ? dep.dateEn : dep.dateZh} · ${txt('2 成人', '2 adults')}${st.singleSup ? txt(' · 含单房差', ' · single room') : ''}`,
         refPriceUsd: totalUsd,
       });
@@ -949,8 +956,8 @@
     $('#b06-r-book', d).onclick = () => {
       if (booked) { toast(txt('已付整程订单：B-204602（已确认，原草稿保留）', 'Paid route booking: B-204602'), { info: true }); return; }
       openCheckout({
-        kind: 'route', id: 'huizhou-jdz',
-        title: txt('徽州古村与景德镇 6 日私家线', 'Huizhou & Jingdezhen 6-Day Private Route'),
+        kind: 'route', id: routeKey,
+        title: routeTitle,
         meta: `${isEn() ? dep.dateEn : dep.dateZh} · ${txt('2 成人', '2 adults')}${st.singleSup ? txt(' · 含单房差', ' · single room') : ''}`,
         usd: totalUsd,
       });
@@ -959,7 +966,25 @@
 
   /* ── 抽屉 B：单品服务详情（纯白无次级卡片 · 按所点击单品真实切换全 6 类内容） ── */
   function renderSingleDrawer(d, itemId) {
-    const item = SINGLES.find((x) => x.id === itemId) || SINGLES[0];
+    const ov = (st.drawer && st.drawer.data) || null;
+    const item = ov ? {
+      id: ov.id || itemId,
+      cat: ov.cat || 'act',
+      catZh: ov.catZh || '体验与门票',
+      catEn: ov.catEn || 'Ticket & activity',
+      cityZh: ov.city || '本地',
+      cityEn: ov.city || 'Local',
+      titleZh: ov.title,
+      titleEn: ov.title,
+      metaZh: ov.desc || '在地精选单品体验',
+      metaEn: ov.desc || 'Curated local experience',
+      okZh: '支持外宾护照核验 · 含税直订',
+      okEn: 'Passport-ready · Taxes included',
+      img: ov.img || 'img/pool-tea-set.jpg',
+      unitPrice: Math.max(1, Number(ov.price) || 28),
+      sufZh: '/ 人',
+      sufEn: '/ person',
+    } : (SINGLES.find((x) => x.id === itemId) || SINGLES[0]);
     const isHotel = item.id === 'lakeside';
     const room = ROOMS.find((r) => r.id === st.roomId) || ROOMS[0];
     const totalUsd = isHotel ? (room.price * 2 + (st.pickupAddon ? 28 : 0)) : item.unitPrice;
@@ -970,10 +995,10 @@
     const meta = isEn() ? item.metaEn : item.metaZh;
     const okLine = isEn() ? item.okEn : item.okZh;
     const suf = isEn() ? item.sufEn : item.sufZh;
-    const provId = item.id === 'interpreter' ? 'nanyue' : 'shanjv';
-    const provName = provId === 'nanyue'
+    const provId = (ov && ov.supData && ov.supData.id) || (item.id === 'interpreter' ? 'nanyue' : 'shanjv');
+    const provName = (ov && ov.supName) || (provId === 'nanyue'
       ? txt('瓷都商旅定制社', 'Jingdezhen Craft & Biz Travel')
-      : txt('婺源山居旅行', 'Wuyuan Hillside Travel');
+      : txt('婺源山居旅行', 'Wuyuan Hillside Travel'));
 
     d.innerHTML = `
       <div class="b06-drawer-top">
@@ -1129,7 +1154,7 @@
       </div>`;
 
     bindDrawerChrome(d);
-    $('#b06-s-prov', d).onclick = () => openDrawer('supplier', provId);
+    $('#b06-s-prov', d).onclick = () => openDrawer('supplier', provId, (ov && ov.supData) || null);
     $('#b06-s-ai', d).onclick = () => attachAiContext(title);
     $$('[data-b06-room]', d).forEach((b) => { b.onclick = () => { st.roomId = b.dataset.b06Room; renderDrawer(); }; });
     const pickupSw = $('#b06-pickup-sw', d);
@@ -1137,7 +1162,8 @@
     $('#b06-s-trip', d).onclick = () => {
       if (st.addedItems.has(item.id)) st.addedItems.delete(item.id);
       else st.addedItems.add(item.id);
-      renderProducts();
+      if (shouldMountShelves()) renderProducts();
+      else toast(st.addedItems.has(item.id) ? txt('已加入行程参考', 'Added to trip') : txt('已移出行程参考', 'Removed from trip'));
       renderDrawer();
     };
     $('#b06-s-book', d).onclick = () => {
@@ -1153,9 +1179,26 @@
     };
   }
 
-  /* ── 抽屉 C：服务商企业档案抽屉（B07 纯白无盒 D3 列表） ── */
+  /* ── 抽屉 C：服务商企业档案抽屉（B07 纯白无盒 D3 列表 · 支持默认与任意实时城市服务商） ── */
   function renderSupplierDrawer(d, supId) {
-    const s = SUPPLIERS.find((x) => x.id === supId) || SUPPLIERS[0];
+    const ov = (st.drawer && st.drawer.data) || null;
+    const baseS = SUPPLIERS.find((x) => x.id === supId) || SUPPLIERS[0];
+    const s = ov ? {
+      ...baseS,
+      id: ov.id || supId,
+      nameZh: ov.name || baseS.nameZh,
+      nameEn: ov.name || baseS.nameEn,
+      avatar: ov.avatar || baseS.avatar,
+      roleZh: ov.role || baseS.roleZh,
+      roleEn: ov.role || baseS.roleEn,
+      descZh: ov.desc || baseS.descZh,
+      descEn: ov.desc || baseS.descEn,
+      selfZh: ov.city ? [ov.city] : baseS.selfZh,
+      selfEn: ov.city ? [ov.city] : baseS.selfEn,
+      partnerZh: ov.partner || ['周边联游目的地'],
+      partnerEn: ov.partner || ['Nearby regional routes'],
+      services: Array.isArray(ov.services) ? ov.services : baseS.services,
+    } : baseS;
     const name = isEn() ? s.nameEn : s.nameZh;
 
     d.innerHTML = `
@@ -1227,12 +1270,17 @@
           <span class="sub">${txt('站内中英自动互译', 'In-app EN/ZH translation')}</span>
         </div>
         <div class="b06-drawer-bottom-acts">
-          <button type="button" class="btn btn--l btn--brand" id="b07-ask-one">${txt(`向${s.nameZh.slice(0, 4)}询价`, `Request quote`)}</button>
+          <button type="button" class="btn btn--l btn--brand" id="b07-ask-one">${txt('向这家询价', 'Request quote')}</button>
         </div>
       </div>`;
 
     bindDrawerChrome(d);
-    $$('[data-b07-djump]', d).forEach((b) => { b.onclick = () => openDrawer('single', b.dataset.b07Djump); });
+    $$('[data-b07-djump]', d).forEach((b) => {
+      b.onclick = () => {
+        const sv = (s.services || []).find((x) => x.id === b.dataset.b07Djump);
+        openDrawer('single', b.dataset.b07Djump, (sv && sv.livePayload) || null);
+      };
+    });
     $('#b07-ask-one', d).onclick = () => {
       closeDrawer();
       if (window.DVB08QuoteFlow && DVB08QuoteFlow.openQuoteDrawer) {
@@ -1254,9 +1302,9 @@
   }
 
   window.DVB06 = {
-    openRoute: (id = 'huizhou-jdz') => openDrawer('route', id),
-    openSingle: (id = 'lakeside') => openDrawer('single', id),
-    openSupplier: (id = 'shanjv') => openDrawer('supplier', id),
+    openRoute: (id = 'huizhou-jdz', data = null) => openDrawer('route', id, data),
+    openSingle: (id = 'lakeside', data = null) => openDrawer('single', id, data),
+    openSupplier: (id = 'shanjv', data = null) => openDrawer('supplier', id, data),
     closeDrawer,
     refresh: () => { if (shouldMountShelves()) { renderProducts(); renderSuppliers(); } },
   };

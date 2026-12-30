@@ -398,16 +398,43 @@ function syncLiveContextSections({dest,cities,purpose,pax,days,zh,img,noGuide}){
 
   const pkgGrid=$('#pkg-grid'),cards=$('#cards'),seeAll=$('#seeall'),catPills=$('#cat-pills');
   const isBigGrp=pax!=null&&pax>=7;
+  const baseCity=primary?(zh?primary.zh:primary.en):dest;
+  const supSpecs=isBigGrp?[
+    {k:'wh',av:zh?'团':'GC',avatar:'img/pool-pond-house.jpg',name:zh?`${baseCity}文化大团地接`:`${baseCity} Cultural Group Travel`,base:zh?`常驻${baseCity} · 支持 15–35 人大巴 · 多语种导游`:`Based in ${baseCity} · 15–35 guest coaches · Multilingual guides`,why:zh?`专注 ${pax} 人及以上文化团队接待，无购物店。`:`Specialises in ${pax}+ guest cultural groups.`,fits:[zh?`核验接待 ≥ ${pax} 人`:`Verified for ${pax}+ guests`,zh?'含大巴与外语导游':'Licensed coach & guide',zh?'无购物团保障':'Zero shopping stops']},
+    {k:'jh',av:zh?'行':'CH',avatar:'img/pool-brick-roofs.jpg',pick:false,name:zh?'华夏定制旅行服务商':'China Heritage Agency Partner',base:zh?'覆盖多城联游 · 支持对公结算':'Multi-city coverage · Agency invoicing',why:zh?'擅长旅行社同业组团与灵活调期。':'Built for overseas agencies and large private groups.',fits:[zh?'支持团队锁房':'Group room blocks',zh?'免费定制报价':'Free custom quote']}
+  ]:(purpose==='expo'||purpose==='bleisure'||purpose==='business')?[
+    {k:'wh',av:zh?'商':'ME',avatar:'img/pool-pond-house.jpg',pick:true,name:zh?`${baseCity}商旅与会展服务`:`${baseCity} Trade & MICE Travel`,base:zh?`常驻${baseCity} · 双语商务口译 · 7 座专车`:`Based in ${baseCity} · Interpreters · 7-seat MPVs`,why:zh?'熟悉展馆周边安静酒店与园区动线，商务日零观光打扰。':'Venue-close stays, MPVs and trade interpreters.',fits:[zh?'点对点商务专车':'Point-to-point MPV',zh?'双语商务口译':'Trade interpreter',purpose==='bleisure'?(zh?'支持展后顺游':'Post-fair leisure'):(zh?'商务日零打扰':'No sightseeing on workdays')]},
+    {k:'jh',av:zh?'悦':'EX',avatar:'img/pool-brick-roofs.jpg',pick:false,name:zh?`${baseCity}企业差旅社`:`${baseCity} Executive Mobility`,base:zh?`常驻${baseCity} · 支持公司发票`:`Based in ${baseCity} · Corporate receipts`,why:zh?'擅长客户考察与商务晚宴衔接。':'Executive hosting and fleet dispatch.',fits:[zh?'支持电子收据':'Corporate receipts',pax==null?(zh?'人数待确认':'Group size TBD'):(zh?`适配 ${pax} 人`:`Fits ${pax} travellers`)]}
+  ]:[
+    {k:'wh',av:zh?'在':'LC',avatar:'img/pool-pond-house.jpg',name:zh?`${baseCity}在地慢游旅行社`:`${baseCity} Local Craft Journeys`,base:zh?(noGuide?`常驻${baseCity} · 仅专车接送（不含导游） · 纯玩无购物`:`常驻${baseCity} · 中英双语 · 纯玩无购物`):(noGuide?`Based in ${baseCity} · Private car only (no guide) · Zero shopping`:`Based in ${baseCity} · English & Chinese · Zero shopping`),why:zh?`深耕${baseCity}在地文化与顺路动线，支持按偏好微调。`:`Local specialists across ${baseCity} known for unhurried mornings.`,fits:[zh?`覆盖 ${baseCity} 精选站点`:`Covers ${baseCity} stops`,noGuide?(zh?'已按要求不含导游':'No guide (driver only)'):(zh?'中英双语向导':'Bilingual guide'),pax==null?(zh?'人数待确认':'Group size TBD'):(zh?`适配 ${pax} 人`:`Fits ${DV.paxText(pax)}`)]},
+    {k:'jh',av:zh?'逸':'HJ',avatar:'img/pool-brick-roofs.jpg',name:zh?`${baseCity}精选私家团`:`${baseCity} Private Tours`,base:zh?`常驻${baseCity} · 专车司机接送`:`Based in ${baseCity} · Private car & driver`,why:zh?'主打舒适包车与精品连住酒店。':'Private transfers and boutique stays.',fits:[zh?'全程舒适包车':'Private car',zh?'免费定制报价':'Free custom quote']}
+  ];
+  const liveHls=list.flatMap(c=>(c.highlights||[]).map(h=>({...h,city:c}))).slice(0,4);
+  const liveSupServices=liveHls.filter(h=>h.price>0).slice(0,2).map((h,i)=>({
+    id:`live-single-${i}-${h.img}`,nameZh:h.zh,nameEn:h.en,subZh:h.descZh,subEn:h.descEn,img:`img/${h.img}`,price:h.price,sufZh:' / 人',sufEn:' / person',
+    livePayload:{id:`live-single-${i}-${h.img}`,title:zh?h.zh:h.en,desc:zh?h.descZh:h.descEn,city:baseCity,img:`img/${h.img}`,price:h.price,supName:supSpecs[0].name}
+  }));
+  const primarySupData={id:`live-sup-${supSpecs[0].k}`,name:supSpecs[0].name,avatar:supSpecs[0].avatar,city:baseCity,role:supSpecs[0].base,desc:supSpecs[0].why,services:liveSupServices};
+
   if(pkgGrid){
     if(purpose==='expo'||purpose==='business'||isBigGrp||!primary){
       pkgGrid.style.gridTemplateColumns='minmax(0,1fr)';
       pkgGrid.innerHTML=`<div class="pkg-empty">${ic('i-info')}<span>${zh?(isBigGrp?`${pax} 人大团不走散客标准化打包，可直接向下方具备大团接待资质的服务商免费询价。`:'可按你的行程直接向下方认证当地服务商发起定制询价。'):(isBigGrp?`Groups of ${pax} are quoted directly by coach-capable verified suppliers below.`:'Request custom quotes directly from verified local suppliers below.')}</span></div>`;
     }else{
       pkgGrid.style.gridTemplateColumns='';
-      const d1=days||4,p1=Math.round((118*Math.max(1,d1-1)+68*d1)/2);
+      const d1=days||4,n1=Math.max(1,d1-1),p1=Math.round((118*n1+68*d1)/2);
       const pTxt=curMoneyStr(p1);
-      pkgGrid.innerHTML=`<article class="pkg-card"><div class="ph"><img src="img/${primary.img||img||'pool-street-dusk.jpg'}" alt=""></div><div class="pkg-main"><span class="pkg-meta num">${zh?`匹配行程 · ${d1} 天 ${Math.max(1,d1-1)} 晚`:`Matched fit · ${d1} days · ${Math.max(1,d1-1)} nights`}</span><h4>${esc(zh?`${dest}慢游精选 · ${d1} 日`:`${dest} curated · ${d1} days`)}</h4><p>${esc(zh?primary.leadZh:primary.leadEn)}</p><div class="pkg-foot"><span class="num" data-usd-orig="US$${p1}">${esc(pTxt)}<small>${zh?'/ 人':'per person'}</small></span><button type="button" class="btn btn--s btn--brand-soft" data-live-pkg-q>${zh?'向服务商询价':'Request quote'}</button></div></div></article>`;
-      $('[data-live-pkg-q]',pkgGrid)?.addEventListener('click',e=>{if(window.DVTRIP)DVTRIP.requestQuotes(['wh'],e.currentTarget)});
+      const rTitle=zh?`${baseCity}慢游精选 · ${d1} 日`:`${baseCity} curated · ${d1} days`;
+      const rDesc=zh?primary.leadZh:primary.leadEn;
+      const rImg=`img/${primary.img||img||'pool-street-dusk.jpg'}`;
+      const routePayload={id:`live-route-${primary.key||dest}`,title:rTitle,days:d1,nights:n1,city:baseCity,price:p1,img:rImg,desc:rDesc,supName:supSpecs[0].name,supData:primarySupData};
+      pkgGrid.innerHTML=`<article class="pkg-card b06-route" data-live-route="1"><div class="ph"><img src="${rImg}" alt=""></div><div class="pkg-main"><span class="pkg-meta num">${zh?`匹配行程 · ${d1} 天 ${n1} 晚`:`Matched fit · ${d1} days · ${n1} nights`}</span><h4>${esc(rTitle)}</h4><p>${esc(rDesc)}</p><div class="pkg-foot"><span class="num" data-usd-orig="US$${p1}">${esc(pTxt)}<small>${zh?'/ 人':'per person'}</small></span><button type="button" class="btn btn--s btn--brand-soft" data-live-pkg-book>${zh?'立即预订':'Book now'}</button></div></div></article>`;
+      const openLiveRoute=()=>{
+        if(window.DVB06&&DVB06.openRoute)DVB06.openRoute(routePayload.id,routePayload);
+        else if(window.DVTRIP)DVTRIP.requestQuotes(['wh']);
+      };
+      $('[data-live-route]',pkgGrid)?.addEventListener('click',e=>{if(!e.target.closest('button'))openLiveRoute()});
+      $('[data-live-pkg-book]',pkgGrid)?.addEventListener('click',e=>{e.stopPropagation();openLiveRoute()});
     }
   }
   if(seeAll)seeAll.hidden=true;
@@ -419,9 +446,22 @@ function syncLiveContextSections({dest,cities,purpose,pax,days,zh,img,noGuide}){
         const nm=zh?h.zh:h.en,ds=zh?h.descZh:h.descEn;
         const pOrig=h.price?`US$${h.price}`:'';
         const pr=h.price?`<span class="num" data-usd-orig="${pOrig}">${esc(curMoneyStr(h.price))}<small>${zh?'/ 人':'per person'}</small></span>`:`<span class="num">${zh?'免费':'Free'}<small>${zh?'免门票':'No ticket'}</small></span>`;
-        return `<article class="card"><div class="ph"><img src="img/${h.img}" alt=""></div><h4>${esc(nm)}</h4><p>${esc(ds)}</p><div class="card-foot">${pr}<button type="button" class="btn btn--s btn--line" data-live-add="${i}">${zh?'加入行程':'Add to trip'}</button></div></article>`;
+        return `<article class="card b06-card" data-live-card="${i}"><div class="ph"><img src="img/${h.img}" alt=""></div><h4>${esc(nm)}</h4><p>${esc(ds)}</p><div class="card-foot">${pr}<button type="button" class="btn btn--s ${h.price?'btn--brand-soft':'btn--line'}" data-live-book="${i}">${h.price?(zh?'立即预订':'Book now'):(zh?'加入行程':'Add to trip')}</button></div></article>`;
       }).join('');
-      $$('[data-live-add]',cards).forEach(b=>b.onclick=()=>{
+      const openLiveSingle=(i)=>{
+        const h=hls[i];if(!h)return;
+        const nm=zh?h.zh:h.en,ds=zh?h.descZh:h.descEn;
+        const payload={id:`live-single-${i}-${h.img}`,title:nm,desc:ds,city:baseCity,img:`img/${h.img}`,price:h.price||28,supName:supSpecs[0].name,supData:primarySupData};
+        if(window.DVB06&&DVB06.openSingle)DVB06.openSingle(payload.id,payload);
+      };
+      $$('[data-live-card]',cards).forEach(card=>{
+        card.onclick=e=>{if(!e.target.closest('button'))openLiveSingle(+card.dataset.liveCard)};
+      });
+      $$('[data-live-book]',cards).forEach(b=>b.onclick=e=>{
+        e.stopPropagation();
+        const i=+b.dataset.liveBook;
+        const h=hls[i];
+        if(h&&h.price){openLiveSingle(i);return}
         b.className='btn btn--s btn--added';b.innerHTML=`<i>${ic('i-check')}</i>${zh?'已加入':'In your trip'}`;b.disabled=true;
         toast(zh?'已加入行程':'Added to trip');
       });
@@ -432,21 +472,46 @@ function syncLiveContextSections({dest,cities,purpose,pax,days,zh,img,noGuide}){
     if(tabProd)tabProd.textContent=String(hls.length+(primary&&purpose==='leisure'&&!isBigGrp?1:0));
   }
 
-  const supsOl=$('#s-sups .sups');
+  const supsOl=$('#s-sups .sups, #s-sups .b07-sups');
   if(supsOl){
-    const baseCity=primary?(zh?primary.zh:primary.en):dest;
-    const supSpecs=isBigGrp?[
-      {k:'wh',av:zh?'团':'GC',name:zh?`${baseCity}文化大团地接`:`${baseCity} Cultural Group Travel`,base:zh?`常驻${baseCity} · 支持 15–35 人大巴 · 多语种导游`:`Based in ${baseCity} · 15–35 guest coaches · Multilingual guides`,why:zh?`专注 ${pax} 人及以上文化团队接待，无购物店。`:`Specialises in ${pax}+ guest cultural groups.`,fits:[zh?`核验接待 ≥ ${pax} 人`:`Verified for ${pax}+ guests`,zh?'含大巴与外语导游':'Licensed coach & guide',zh?'无购物团保障':'Zero shopping stops']},
-      {k:'jh',av:zh?'行':'CH',pick:false,name:zh?'华夏定制旅行服务商':'China Heritage Agency Partner',base:zh?'覆盖多城联游 · 支持对公结算':'Multi-city coverage · Agency invoicing',why:zh?'擅长旅行社同业组团与灵活调期。':'Built for overseas agencies and large private groups.',fits:[zh?'支持团队锁房':'Group room blocks',zh?'免费定制报价':'Free custom quote']}
-    ]:(purpose==='expo'||purpose==='bleisure'||purpose==='business')?[
-      {k:'wh',av:zh?'商':'ME',pick:true,name:zh?`${baseCity}商旅与会展服务`:`${baseCity} Trade & MICE Travel`,base:zh?`常驻${baseCity} · 双语商务口译 · 7 座专车`:`Based in ${baseCity} · Interpreters · 7-seat MPVs`,why:zh?'熟悉展馆周边安静酒店与园区动线，商务日零观光打扰。':'Venue-close stays, MPVs and trade interpreters.',fits:[zh?'点对点商务专车':'Point-to-point MPV',zh?'双语商务口译':'Trade interpreter',purpose==='bleisure'?(zh?'支持展后顺游':'Post-fair leisure'):(zh?'商务日零打扰':'No sightseeing on workdays')]},
-      {k:'jh',av:zh?'悦':'EX',pick:false,name:zh?`${baseCity}企业差旅社`:`${baseCity} Executive Mobility`,base:zh?`常驻${baseCity} · 支持公司发票`:`Based in ${baseCity} · Corporate receipts`,why:zh?'擅长客户考察与商务晚宴衔接。':'Executive hosting and fleet dispatch.',fits:[zh?'支持电子收据':'Corporate receipts',pax==null?(zh?'人数待确认':'Group size TBD'):(zh?`适配 ${pax} 人`:`Fits ${pax} travellers`)]}
-    ]:[
-      {k:'wh',av:zh?'在':'LC',name:zh?`${baseCity}在地慢游旅行社`:`${baseCity} Local Craft Journeys`,base:zh?(noGuide?`常驻${baseCity} · 仅专车接送（不含导游） · 纯玩无购物`:`常驻${baseCity} · 中英双语 · 纯玩无购物`):(noGuide?`Based in ${baseCity} · Private car only (no guide) · Zero shopping`:`Based in ${baseCity} · English & Chinese · Zero shopping`),why:zh?`深耕${dest}在地文化与顺路动线，支持按偏好微调。`:`Local specialists across ${dest} known for unhurried mornings.`,fits:[zh?`覆盖 ${dest} 精选站点`:`Covers ${dest} stops`,noGuide?(zh?'已按要求不含导游':'No guide (driver only)'):(zh?'中英双语向导':'Bilingual guide'),pax==null?(zh?'人数待确认':'Group size TBD'):(zh?`适配 ${pax} 人`:`Fits ${DV.paxText(pax)}`)]},
-      {k:'jh',av:zh?'逸':'HJ',name:zh?`${baseCity}精选私家团`:`${baseCity} Private Tours`,base:zh?`常驻${baseCity} · 专车司机接送`:`Based in ${baseCity} · Private car & driver`,why:zh?'主打舒适包车与精品连住酒店。':'Private transfers and boutique stays.',fits:[zh?'全程舒适包车':'Private car',zh?'免费定制报价':'Free custom quote']}
-    ];
-    supsOl.innerHTML=supSpecs.map(s=>`<li class="sup" data-sup="${s.k}"><span class="sup-av">${esc(s.av)}</span><div class="sup-main"><h4>${esc(s.name)}</h4><p class="sup-base">${ic('i-verified','ic ic-16')}${zh?'DVGO 已核验经营资质 · ':'Licence verified by DVGO · '}${esc(s.base)}</p><p class="sup-why">${esc(s.why)}</p><ul class="sup-fit">${s.fits.map(f=>`<li${/待确认|TBD/.test(f)?' class="todo"':''}>${ic(/待确认|TBD/.test(f)?'i-ask':'i-check','ic ic-16'+(/待确认|TBD/.test(f)?'':' y'))}${esc(f)}</li>`).join('')}</ul></div><div class="sup-side"><button class="btn btn--m btn--line" data-quote="${s.k}">${zh?'免费询价':'Request a quote'}</button></div></li>`).join('');
-    $$('[data-quote]',supsOl).forEach(b=>b.onclick=()=>{if(window.DVTRIP)DVTRIP.requestQuotes([b.dataset.quote],b)});
+    supsOl.className='sups b07-sups';
+    supsOl.innerHTML=supSpecs.map((s,idx)=>`
+      <li class="b07-sup" data-live-sup="${idx}" data-sup="${s.k}">
+        <div class="b07-sup-head">
+          <div class="b07-sup-av"><img src="${s.avatar}" alt="${esc(s.name)}"></div>
+          <div class="b07-sup-id">
+            <div class="b07-sup-h">
+              <h4>${esc(s.name)}</h4>
+              ${ic('i-verified','ic ic-16 is-ok')}
+            </div>
+            <p class="b07-sup-sub">${zh?'DVGO 已核验经营资质 · ':'Licence verified by DVGO · '}${esc(s.base)}</p>
+          </div>
+          <div class="b07-sup-acts">
+            <button type="button" class="btn btn--s btn--line" data-live-sup-open="${idx}">${zh?'企业档案':'Profile'}</button>
+            <button type="button" class="btn btn--s btn--brand-soft" data-quote="${s.k}">${zh?'向这家询价':'Request quote'}</button>
+          </div>
+        </div>
+        <div class="b07-sup-mid">
+          <p class="b07-sup-desc">${esc(s.why)}</p>
+          <ul class="b07-sup-fits">${s.fits.map(f=>`<li${/待确认|TBD/.test(f)?' class="is-todo"':''}>${ic(/待确认|TBD/.test(f)?'i-ask':'i-check','ic ic-14'+(/待确认|TBD/.test(f)?'':' is-ok'))}<span>${esc(f)}</span></li>`).join('')}</ul>
+        </div>
+        <div class="b07-sup-foot">
+          <div class="b07-sup-foot-bar">
+            <span>${zh?'北京时间 (UTC+8) · 站内中英互译':'Beijing Time (UTC+8) · In-app EN/ZH translation'}</span>
+            <span>${zh?'点击查看营业执照与经营资质':'View licence & qualification profile'}</span>
+          </div>
+        </div>
+      </li>`).join('');
+    const openLiveSup=(idx)=>{
+      const s=supSpecs[idx];if(!s)return;
+      const payload={id:`live-sup-${s.k}`,name:s.name,avatar:s.avatar,city:baseCity,role:s.base,desc:s.why,services:idx===0?liveSupServices:[]};
+      if(window.DVB06&&DVB06.openSupplier)DVB06.openSupplier(payload.id,payload);
+    };
+    $$('[data-live-sup]',supsOl).forEach(li=>{
+      li.onclick=e=>{if(!e.target.closest('button, a'))openLiveSup(+li.dataset.liveSup)};
+    });
+    $$('[data-live-sup-open]',supsOl).forEach(b=>b.onclick=e=>{e.stopPropagation();openLiveSup(+b.dataset.liveSupOpen)});
+    $$('[data-quote]',supsOl).forEach(b=>b.onclick=e=>{e.stopPropagation();if(window.DVTRIP)DVTRIP.requestQuotes([b.dataset.quote],b)});
     const tabSup=$('.tab[data-to="s-sups"] sup');if(tabSup)tabSup.textContent=String(supSpecs.length);
   }
 }
