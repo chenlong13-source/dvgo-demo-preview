@@ -497,7 +497,7 @@ function hydrateLiveTrip(){
     const dgl=$('.day-grp-lbl');if(dgl)dgl.textContent=rec.dest||rec.name;
     const secDaysSub=$('#s-days .sec-head .sub');if(secDaysSub)secDaysSub.textContent=zh?`${daysNum} 天 · 北京时间`:`${daysNum} days · Beijing Time`;
     const imgs=rec.imgs||[rec.img||'pool-hongcun-grey.jpg','pool-tea-village.jpg','pool-terrace-sunset.jpg'];
-    $$('.strip img').forEach((im,i)=>{if(imgs[i%imgs.length])im.src=`img/${imgs[i%imgs.length]}`});
+    $$('.strip img').forEach((im,i)=>{if(imgs[i%imgs.length]){im.src=`img/${imgs[i%imgs.length]}`;im.alt=''}});
 
     // 7+ 大团横幅（去掉了旧版两轴系统分类胶囊，保留大团真实业务引导）
     $('#live-grpbar')?.remove();
@@ -617,7 +617,6 @@ function hydrateLiveTrip(){
       if($('#it-rail-day'))$('#it-rail-day').textContent=String(startD.getDate());
       if($('#it-rail-wk'))$('#it-rail-wk').textContent=WD_ARR[startD.getDay()];
       if(stack){
-        const mosaicHtml=`<div class="day-hero-mosaic">${imgs.slice(0,3).map(im=>`<img src="img/${im}" alt="">`).join('')}</div>`;
         stack.innerHTML=rec.daysData.map((dd,idx)=>{
           const dt=DV.addDays(startD,idx);
           const dtLbl=zh?`${dt.getMonth()+1}月${dt.getDate()}日 ${WD_ARR[dt.getDay()]}`:`${WD_ARR[dt.getDay()]}, ${DV.md(dt)}`;
@@ -641,7 +640,7 @@ function hydrateLiveTrip(){
               isFree:st.price===0,kindLabel:st.tag||''
             });
           }).join('');
-          return `<article class="daypanel" id="day-${idx+1}" data-panel="${idx+1}">${idx===0?mosaicHtml:''}<div class="day-card-body"><div class="day-section-head"><div class="daysum"><b>${esc(dd.title)}${dayBadge}</b><div class="day-meta-pills num"><span class="day-meta-pill">${ic('i-clock','ic ic-16')}<span class="day-date-txt">${esc(dtLbl)}</span></span><span class="day-stop-count"></span></div></div></div><ol class="stops">${stopsHtml}</ol><button type="button" class="addstop">${ic('i-plus','ic ic-16')}${zh?'向这一天添加':'Add to this day'}</button></div></article>`;
+          return `<article class="daypanel" id="day-${idx+1}" data-panel="${idx+1}"><div class="day-card-body"><div class="day-section-head"><div class="daysum"><b>${esc(dd.title)}${dayBadge}</b><div class="day-meta-pills num"><span class="day-meta-pill">${ic('i-clock','ic ic-16')}<span class="day-date-txt">${esc(dtLbl)}</span></span><span class="day-stop-count"></span></div></div></div><ol class="stops">${stopsHtml}</ol><button type="button" class="addstop">${ic('i-plus','ic ic-16')}${zh?'向这一天添加':'Add to this day'}</button></div></article>`;
         }).join('');
         rec.daysData.forEach((dd,idx)=>{
           if(DVTRIP.syncDayCount)DVTRIP.syncDayCount(idx+1);
