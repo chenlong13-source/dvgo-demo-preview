@@ -925,17 +925,7 @@
       ${footHtml}
     `;
 
-    $$('[data-b09-row]', cardEl).forEach((btn) => {
-      btn.onclick = () => {
-        const k = btn.dataset.b09Row;
-        if (STATE.expandedRows.has(k)) STATE.expandedRows.delete(k);
-        else STATE.expandedRows.add(k);
-        const isOpen = STATE.expandedRows.has(k);
-        btn.setAttribute('aria-expanded', String(isOpen));
-        const det = btn.nextElementSibling;
-        if (det) det.hidden = !isOpen;
-      };
-    });
+    // 点击展开由 #s-budget 统一事件委托处理（兼容 B09 / dvgo-live / b03-chat 全部场景，避免重复绑定或失效）
 
     $('#b09-stale-refresh', cardEl)?.addEventListener('click', () => {
       if (STATE.aiBusy || STATE.offline || STATE.refreshingStale) return;
@@ -1668,6 +1658,7 @@
     getRooms,
     calcDefaultRooms,
     getState: () => STATE,
+    isYielding: () => shouldYieldToOtherDemo(),
     hasScenarioOverride: () => Boolean(STATE.scenario || STATE.quotesState || STATE.expired || STATE.estimateFailed || STATE.readonly || STATE.aiBusy),
     onCurrencyChange: () => {
       renderAllB09(false);
@@ -1745,7 +1736,25 @@
   };
   window.DVB09 = API;
 
-  /* ───────── 14. 启动挂载（等待 b03/b04/b08 初始化后接管预算卡与底栏） ───────── */
+  /* ───────── 14. 启动挂载（全局 #s-budget 点击委托立即挂载 + 310ms 接管预算卡与底栏） ───────── */
+  function wireRowDelegation() {
+    const budSec = $('#s-budget');
+    if (!budSec || budSec.dataset.b09RowDelegated) return;
+    budSec.dataset.b09RowDelegated = '1';
+    budSec.addEventListener('click', (e) => {
+      const btn = e.target.closest('.b09-row-btn[data-b09-row]');
+      if (!btn) return;
+      const k = btn.dataset.b09Row;
+      const isOpen = btn.getAttribute('aria-expanded') !== 'true';
+      if (isOpen) STATE.expandedRows.add(k);
+      else STATE.expandedRows.delete(k);
+      btn.setAttribute('aria-expanded', String(isOpen));
+      const det = btn.nextElementSibling;
+      if (det && det.classList.contains('b09-row-detail')) det.hidden = !isOpen;
+    });
+  }
+  wireRowDelegation();
+
   function shouldYieldToOtherDemo() {
     if (B09_HASH) return false;
     if (H.get('stage') || H.get('intent') || (H.get('tid') && H.get('tid') !== 'wuyuan')) return true;

@@ -701,7 +701,16 @@ function applyNoPax(){
   $('#total2').textContent='Per-item starting rates';
   $('#budgethead').textContent='Add travellers to estimate the full trip total';
   $('#budgetsub').textContent='Total stays hidden until traveller count is confirmed';
-  $('#rows').innerHTML=`<li><i></i><p>Stay<span>per night</span></p><b>From US$86</b></li><li><i></i><p>Huangling Village ticket<span>per adult</span></p><b>From US$20</b></li><li><i></i><p>Tea tasting<span>per adult</span></p><b>From US$29</b></li>`;
+  const rEl=$('#rows');
+  if(rEl){
+    rEl.classList.add('b09-rows');
+    const np=[
+      {k:'stay',name:'Stay',note:'per night',val:'From US$86',det:'Lakeside Guesthouse · listed room rate per night'},
+      {k:'huangling',name:'Huangling Village ticket',note:'per adult',val:'From US$20',det:'Adult admission · multiplied by travellers once set'},
+      {k:'tea',name:'Tea tasting',note:'per adult',val:'From US$29',det:'Courtyard tasting · multiplied by travellers once set'}
+    ];
+    rEl.innerHTML=np.map(r=>`<li class="b09-row-item" data-k="${r.k}"><button type="button" class="b09-row-btn" data-b09-row="${r.k}" aria-expanded="false"><span class="b09-dot" aria-hidden="true"></span><span class="b09-row-main"><span class="b09-row-name">${r.name}</span><span class="b09-row-note num">${r.note}</span></span><span class="b09-row-val num">${r.val}</span><svg class="ic b09-row-chev" aria-hidden="true"><use href="#i-down"/></svg></button><div class="b09-row-detail" hidden><div class="b09-det-line"><div class="b09-det-left"><strong>${r.name}</strong><span class="b09-det-formula num">${r.det}</span></div><span class="b09-det-right num">${r.val}</span></div></div></li>`).join('');
+  }
   $$('.sup-fit').forEach(ul=>{
     if(!ul.textContent.includes('Group size to confirm')){
       ul.insertAdjacentHTML('beforeend',`<li class="todo">${ic('i-ask')}<span>Group size to confirm</span></li>`);

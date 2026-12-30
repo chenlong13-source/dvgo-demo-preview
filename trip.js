@@ -86,7 +86,7 @@ function money(){
 }
 let shown=money().text,wasT=0;
 function renderMoney(changed){
-  if(window.DVB09&&(DVB09.hasScenarioOverride()||(!window.DVB03_ACTIVE_TRIP&&!h.get('b03')&&!h.get('b04')))){
+  if(window.DVB09&&(DVB09.hasScenarioOverride()||(!window.DVB03_ACTIVE_TRIP&&!(DVB09.isYielding&&DVB09.isYielding())))){
     renderFacts();
     DVB09.render(!!changed);
     return;

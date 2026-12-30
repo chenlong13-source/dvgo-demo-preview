@@ -454,7 +454,15 @@ function applySemanticTrip(cfg){
     if($('#budgethead'))$('#budgethead').textContent=m.budgetHead;
     if($('#budgetsub')){$('#budgetsub').textContent=m.budgetSub;delete $('#budgetsub').dataset.origSub}
     if($('#bar'))$('#bar').innerHTML=(m.bar||[]).map(v=>`<i style="flex:${v}"></i>`).join('');
-    if($('#rows'))$('#rows').innerHTML=(m.rows||[]).map(r=>`<li><i></i><p>${esc(r.k)}<span>${esc(r.s)}</span></p><b class="num"${/^US\$/.test(r.v)?` data-usd-orig="${esc(r.v)}"`:''}>${esc(r.v)}</b></li>`).join('');
+    if($('#rows')){
+      const rEl=$('#rows');
+      rEl.classList.add('b09-rows');
+      rEl.innerHTML=(m.rows||[]).map((r,idx)=>{
+        const isEst=/food|meal|dinner|dining|transfer|local/i.test(r.k||'');
+        const origAttr=/^US\$/.test(r.v)?` data-usd-orig="${esc(r.v)}"`:'';
+        return `<li class="b09-row-item" data-k="b03-${idx}"><button type="button" class="b09-row-btn" data-b09-row="b03-${idx}" aria-expanded="false"><span class="b09-dot${isEst?' is-est':''}" aria-hidden="true"></span><span class="b09-row-main"><span class="b09-row-name">${esc(r.k)}</span><span class="b09-row-note num">${esc(r.s)}</span></span><span class="b09-row-val num${isEst?' is-est':''}"${origAttr}>${esc(r.v)}</span>${ic('i-down','ic b09-row-chev')}</button><div class="b09-row-detail" hidden><div class="b09-det-line"><div class="b09-det-left"><strong>${esc(r.k)}</strong><span class="b09-det-formula num">${esc(r.s)}</span></div><span class="b09-det-right num"${origAttr}>${esc(r.v)}</span></div></div></li>`;
+      }).join('');
+    }
     if($('#cta')&&m.cta)$('#cta').textContent=m.cta;
   }
   if(B03_STATE.currency==='CNY')applyCurrency('CNY');

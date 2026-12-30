@@ -95,6 +95,7 @@
   text-align: left;
   font-size: 15px;
   line-height: 20px;
+  cursor: pointer;
   transition: color var(--dur-2) var(--ease-std);
 }
 
@@ -183,6 +184,10 @@
   line-height: 18px;
   color: var(--ink-2);
   line-break: strict;
+}
+
+.b09-row-detail[hidden] {
+  display: none;
 }
 
 .b09-det-line {
