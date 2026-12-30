@@ -262,7 +262,8 @@ function mountCompanionBars(bizOnly=false){
       B04_STATE.companions[dNum]=prev.filter(x=>x.id!==cid);
       mountCompanionBars(bizOnly);
       relegs($(`#day-${dNum} .stops`),dNum);
-      const undo=()=>{B04_STATE.companions[dNum]=prev;mountCompanionBars(bizOnly);relegs($(`#day-${dNum} .stops`),dNum)};
+      if(window.DVB09&&DVB09.syncFromDom)DVB09.syncFromDom();
+      const undo=()=>{B04_STATE.companions[dNum]=prev;mountCompanionBars(bizOnly);relegs($(`#day-${dNum} .stops`),dNum);if(window.DVB09&&DVB09.syncFromDom)DVB09.syncFromDom()};
       pushReceipt(`Removed Day ${dNum} service: ${removed?removed.label:'item'}`,undo);
     });
     $('[data-comp-add]',bar)?.addEventListener('click',()=>openAddDrawer(day,'items'));
@@ -359,7 +360,8 @@ function openAddDrawer(day=2,initTab='items'){
     draft.touched=false;
     closeB04Drawer(true);
     syncCur();
-    const undo=()=>{li.remove();leg.remove();if(window.DVTRIP&&DVTRIP.syncDayCount)DVTRIP.syncDayCount(day)};
+    if(window.DVB09&&DVB09.syncFromDom)DVB09.syncFromDom();
+    const undo=()=>{li.remove();leg.remove();if(window.DVTRIP&&DVTRIP.syncDayCount)DVTRIP.syncDayCount(day);if(window.DVB09&&DVB09.syncFromDom)DVB09.syncFromDom()};
     pushReceipt(`Added "${cfg.name}" to Day ${day}`,undo);
   };
 
@@ -373,7 +375,8 @@ function openAddDrawer(day=2,initTab='items'){
       mountCompanionBars(false);
       relegs($(`#day-${day} .stops`),day);
       closeB04Drawer(true);
-      const undo=()=>{B04_STATE.companions[day]=prev;mountCompanionBars(false);relegs($(`#day-${day} .stops`),day)};
+      if(window.DVB09&&DVB09.syncFromDom)DVB09.syncFromDom();
+      const undo=()=>{B04_STATE.companions[day]=prev;mountCompanionBars(false);relegs($(`#day-${day} .stops`),day);if(window.DVB09&&DVB09.syncFromDom)DVB09.syncFromDom()};
       pushReceipt(`Added Day ${day}: ${item.label}`,undo);
     };
     if(item.type==='car'&&hasCarToday){
@@ -581,9 +584,10 @@ function openHotelSwapDrawer(){
     {id:'hillview',name:'Huangling Terrace Boutique Hotel',nightly:118,img:'img/pool-room-forest.jpg',meta:'Valley view · Shuttle to Huangling gate',attrs:[['Foreign guests · To confirm',0],['Elevator & family room',0],['5 min drive to Huangling',0]]}
   ];
   const np=B04_STATE.noPax;
+  const effRooms=(window.DVB09&&DVB09.getRooms&&DVB09.getRooms())||1;
   const d=openB04Drawer({
     title:'Change stay in Wuyuan',
-    sub:np?'Travellers not set · Per-night difference only':`Updates all ${B04_STATE.curStay.nights} nights together`,
+    sub:np?'Travellers not set · Per-night difference only':`Updates all ${B04_STATE.curStay.nights} nights · ${effRooms} ${effRooms===1?'room':'rooms'} together`,
     ctxLabel:'Wuyuan stay',
     bodyHtml:`<div class="b04-swap-list" id="b04-hs-list"></div>`
   });
@@ -591,9 +595,9 @@ function openHotelSwapDrawer(){
   list.innerHTML=options.map(h=>{
     const isCur=h.id===B04_STATE.curStay.id;
     const per=h.nightly-B04_STATE.curStay.nightly;
-    const diff=per*B04_STATE.curStay.nights;
+    const diff=per*B04_STATE.curStay.nights*effRooms;
     const diffTxt=per===0?'Current stay':np?(per>0?`+US$${per} / night`:`-US$${Math.abs(per)} / night`):(diff>0?`+US$${diff} total`:`-US$${Math.abs(diff)} total`);
-    const subTxt=np?`US$${h.nightly}/night · per room`:`US$${h.nightly}/night · US$${h.nightly*B04_STATE.curStay.nights} for 2N`;
+    const subTxt=np?`US$${h.nightly}/night · per room`:`US$${h.nightly}/night · US$${h.nightly*B04_STATE.curStay.nights*effRooms} for ${B04_STATE.curStay.nights}N × ${effRooms}R`;
     return `<div class="b04-swap-item${isCur?' is-cur':''}"><div class="ph"><img src="${h.img}" alt="${esc(h.name)}"></div><div class="b04-swap-info"><strong>${esc(h.name)}</strong><p>${esc(h.meta)}</p><div class="b04-htl-attrs">${h.attrs.map(([t,ok])=>`<span class="b04-attr-tag${ok?' is-ok':''}">${esc(t)}</span>`).join('')}</div></div><div class="b04-swap-end"><b class="num">${diffTxt}</b><span class="num">${subTxt}</span>${isCur?'<span class="b04-included-tag">'+ic('i-check')+'<span>In your trip</span></span>':`<button type="button" class="btn btn--s btn--brand-soft" data-pick-htl="${h.id}"${isAiBusy()?' disabled':''}>Select for all 2 nights</button>`}</div></div>`;
   }).join('');
   $$('[data-pick-htl]',list).forEach(b=>b.onclick=()=>{
@@ -685,7 +689,9 @@ function buildItineraryPdfData({includePrice,preparedBy}){
   const datesStr=$('#segdates')?.textContent.trim()||'Dec 9–11';
   const paxStr=$('#segpax')?.textContent.trim()||'1 traveller';
   const cityStr=$('#segcity')?.textContent.trim()||'Wuyuan';
-  const estStr=includePrice?($('#total')?.textContent.trim()||''):'';
+  const b09Pdf=(includePrice&&window.DVB09&&typeof DVB09.getPdfSummary==='function')?DVB09.getPdfSummary():null;
+  const estStr=includePrice?((b09Pdf&&b09Pdf.text)||$('#total')?.textContent.trim()||''):'';
+  const estNote=includePrice&&b09Pdf&&b09Pdf.note?b09Pdf.note:'';
   const heroImg=$('.hero img,#s-top img,.stop--place img')?.getAttribute('src')||'';
   const todayStr=new Date().toLocaleDateString(isZh?'zh-CN':'en-US',{year:'numeric',month:'short',day:'numeric'});
   const days=$$('#daypanels-stack .daypanel:not([hidden])').map((p,idx)=>{
@@ -730,7 +736,7 @@ function buildItineraryPdfData({includePrice,preparedBy}){
     return {dayTag,dayTitle,stayName:stayItem?stayItem.nm:'',items};
   });
   const unexpanded=[];
-  return {isZh,tripTitle,datesStr,paxStr,cityStr,estStr,heroImg,todayStr,days,unexpanded,includePrice,preparedBy};
+  return {isZh,tripTitle,datesStr,paxStr,cityStr,estStr,estNote,heroImg,todayStr,days,unexpanded,includePrice,preparedBy};
 }
 
 function renderItineraryPdfHtml(d){
@@ -787,7 +793,7 @@ function renderItineraryPdfHtml(d){
           <h2 class="b04-a4-title">${esc(d.tripTitle)}</h2>
           <p class="b04-a4-sub num">${esc(d.cityStr)} · ${esc(d.datesStr)} · ${esc(d.paxStr)}${d.includePrice?'':(d.isZh?' · 已隐藏参考价格':' · Prices hidden')}</p>
         </div>
-        ${d.includePrice&&d.estStr?`<div class="b04-a4-est"><span>${d.isZh?'参考预算':'Ref. estimate'}</span><strong class="num">${esc(d.estStr)}</strong></div>`:''}
+        ${d.includePrice&&d.estStr?`<div class="b04-a4-est"><span>${d.estNote?esc(d.estNote):(d.isZh?'参考预算':'Ref. estimate')}</span><strong class="num">${esc(d.estStr)}</strong></div>`:''}
       </div>
       ${d.heroImg?`<figure class="b04-a4-hero"><img src="${escSrc(d.heroImg)}" alt=""></figure>`:''}
       <section class="b04-a4-overview">
@@ -1250,7 +1256,8 @@ function toggleLock(li){
 function removeStop(li,label){
   const ol=li.parentElement,next=li.nextSibling,title=li.querySelector('h4')?.textContent.trim()||'stop';
   li.remove();relegs(ol);
-  const undo=()=>{ol.insertBefore(li,next&&next.parentElement===ol?next:null);relegs(ol)};
+  if(window.DVB09&&DVB09.syncFromDom)DVB09.syncFromDom();
+  const undo=()=>{ol.insertBefore(li,next&&next.parentElement===ol?next:null);relegs(ol);if(window.DVB09&&DVB09.syncFromDom)DVB09.syncFromDom()};
   pushReceipt(`${label||'Removed'}: ${title}`,undo);
 }
 function reportStopIssue(li,anchorBtn){

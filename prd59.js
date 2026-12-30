@@ -603,81 +603,10 @@ function openDayMenu(btn){
   });
 }
 
-/* ───────── 12. 预算明细展开 / 诚实包含不含说明 / 编辑预算弹层 ───────── */
-function renderBudgetMeta(){
-  const box=$('#budget-meta');if(!box)return;
-  box.innerHTML=`<p><strong>Included:</strong> 2 nights accommodation, selected attraction tickets, and breakfast where marked.</p>
-<p><strong>Not included:</strong> Personal shopping, travel insurance, optional tips, and unconfirmed intercity transport.</p>
-<p class="sub">Estimates only — zero hidden fees. Live pricing is confirmed by the supplier before payment.</p>`;
-}
-
-function openEditBudgetModal(opener){
-  const rec=window.DVB03_ACTIVE_TRIP;
-  if(rec&&(rec.pax==null||rec.isBigGroup)){
-    const msg=rec.pax==null?'Set your traveller count first to unlock the editable trip estimate.':'Groups of 7+ use custom supplier quotes rather than editable retail allocations.';
-    DV.openLayer({kind:'modal',label:'Edit budget',opener,html:`${DV.X}<h2>Edit budget</h2><p class="sub">${msg}</p><div class="layer-foot"><button type="button" class="btn btn--m btn--brand" data-close>Got it</button></div>`});
-    return;
-  }
-  const customLo=rec?(rec.budgetLo||420):0;
-  const baseRows=rec?[
-    {k:'stay',name:'Stay',val:Math.round(customLo*0.45)},
-    {k:'tix',name:'Tickets and experiences',val:Math.round(customLo*0.24)},
-    {k:'food',name:'Food',val:Math.round(customLo*0.19)},
-    {k:'local',name:'Local transfers',val:Math.max(20,customLo-Math.round(customLo*0.45)-Math.round(customLo*0.24)-Math.round(customLo*0.19))}
-  ]:(T?T.money():{rows:[{k:'stay',name:'Stay',lo:172},{k:'tix',name:'Tickets and experiences',lo:49},{k:'food',name:'Food',lo:36},{k:'local',name:'Local transfers',lo:53}]}).rows.map(r=>({k:r.k,name:r.name,val:Math.round(r.lo)}));
-  const curSum=baseRows.reduce((s,r)=>s+r.val,0);
-  const el=DV.openLayer({kind:'modal',label:'Edit budget',opener,html:`${DV.X}<h2>Edit budget</h2><p class="sub">Changing a category updates the total. Changing the total redistributes proportionally.</p>
-<div style="margin-top:12px">${baseRows.map((r,i)=>`<div class="be-row"><label for="be-${i}">${esc(r.name)}<small>Estimated allocation (USD)</small></label><input type="number" min="0" step="1" class="input num" id="be-${i}" data-be="${i}" value="${r.val}"></div>`).join('')}
-<div class="be-total"><label for="be-sum">Total estimate (USD)</label><input type="number" min="0" step="1" class="input num" id="be-sum" value="${curSum}"></div></div>
-<div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="be-save">Save budget</button></div>`});
-  const inputs=$$('[data-be]',el),totIn=$('#be-sum',el);
-  inputs.forEach(inp=>inp.addEventListener('input',()=>{
-    totIn.value=inputs.reduce((s,x)=>s+Math.max(0,Math.round(+x.value||0)),0);
-  }));
-  totIn.addEventListener('input',()=>{
-    const target=Math.max(0,Math.round(+totIn.value||0));
-    const vals=inputs.map(x=>Math.max(0,Math.round(+x.value||0)));
-    const sum=vals.reduce((a,b)=>a+b,0);
-    let rem=target;
-    inputs.forEach((x,i)=>{
-      if(i===inputs.length-1){x.value=Math.max(0,rem);return}
-      const nv=sum>0?Math.round(target*vals[i]/sum):Math.floor(target/inputs.length);
-      x.value=nv;rem-=nv;
-    });
-  });
-  $('#be-save',el).onclick=()=>{
-    const nextRows=baseRows.map((r,i)=>({k:r.k,name:r.name,note:'custom allocation',lo:Math.max(0,Math.round(+inputs[i].value||0))}));
-    const tot=nextRows.reduce((s,r)=>s+r.lo,0);
-    if(rec&&typeof window.DVB03_SYNC_LIVE==='function'){
-      window.DVB03_SYNC_LIVE({budgetLo:tot,budgetHi:Math.round(tot*1.12),budgetCap:tot});
-      DV.closeLayer();
-      toast(`Budget updated to ${DV.money(tot)}`);
-      return;
-    }
-    STATE.customBudget={rows:nextRows,text:`US$${tot}`};
-    if(T&&T.setCustomMoney){T.setCustomMoney(()=>STATE.customBudget);T.renderMoney(true)}
-    saveVersion(`Updated budget to US$${tot}`);
-    DV.closeLayer();
-    toast(`Budget updated to US$${tot}`);
-  };
-}
-
-function wireBudgetRowExpand(){
-  const rows=$('#rows');if(!rows)return;
-  rows.addEventListener('click',e=>{
-    const li=e.target.closest('li[data-k]');if(!li)return;
-    const det=li.nextElementSibling;
-    if(det&&det.classList.contains('be-detail')){det.remove();return}
-    const info={
-      stay:'Based on 2 nights at your selected room type. Taxes included in estimate.',
-      tix:'Calculated from adult ticket rates and added experiences for your group size.',
-      food:'Rough daily meal estimate excluding breakfast already included at your stay.',
-      local:'Covers short taxis between the old town, Huangling and the tea hill.',
-      train:'Round-trip high-speed rail estimate based on standard second-class fares.'
-    }[li.dataset.k]||'Estimated from current itinerary stops.';
-    li.insertAdjacentHTML('afterend',`<li class="be-detail" style="display:block;height:auto;padding:8px 0 12px 22px;border-top:0;font-size:13px;line-height:18px;color:var(--ink-3)">${esc(info)}</li>`);
-  });
-}
+/* ───────── 12. 预算区已由 B09 v2.0（b09-budget.js）统一接管纯只读渲染，此处保留空钩子兼容旧引用 ───────── */
+function renderBudgetMeta(){}
+function openEditBudgetModal(){$('#s-budget')?.scrollIntoView({block:'start',behavior:'smooth'})}
+function wireBudgetRowExpand(){}
 
 /* ───────── 13. 左侧对话增强（改名、+ 工具、5000字、附件、回到底部、刹车、复制/重发、思考折叠、锚点） ───────── */
 function wireChatChrome(){
@@ -1244,7 +1173,7 @@ setTimeout(()=>{
   if(DEMO==='dayfail')applyDayFail();
   if(DEMO==='readonly')applyReadonly();
   if(DEMO==='map'){STATE.mapOpen=true;renderMapView();$('#s-days')?.scrollIntoView({block:'start',behavior:'instant'})}
-  if(DEMO==='editbudget')openEditBudgetModal($('#edit-budget-btn'));
+  if(DEMO==='editbudget'){$('#s-budget')?.scrollIntoView({block:'start',behavior:'instant'})}
   if(DEMO==='quotes')openQuotesDrawer($('#view-quotes-btn'));
 },120);
 })();

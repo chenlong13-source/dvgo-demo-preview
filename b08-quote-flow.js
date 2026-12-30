@@ -285,9 +285,11 @@
     const qRef = 'Q-' + String(Math.floor(820000 + Math.random() * 179999));
     const chosenParts = STATE.scope === 'part' ? STATE.parts.filter(p => p.on).map(p => p.label) : STATE.parts.map(p => p.label);
     const estBase = parseEstimateBase(snap.totalTxt, snap.pax);
+    const roomsCnt = (window.DVB09 && DVB09.getRooms) ? DVB09.getRooms() : 0;
     const ask = [
       ['Dates', `${snap.dates || t('待定', 'TBD')} · ${isZh() ? `${snap.dayCount} 天` : `${snap.dayCount} days`}`],
       ['Travellers', snap.paxTxt || (isZh() ? `${snap.pax} 人` : `${snap.pax} travellers`)],
+      ...(roomsCnt > 0 ? [['Estimated rooms', isZh() ? `${roomsCnt} 间` : `${roomsCnt} ${roomsCnt === 1 ? 'room' : 'rooms'}`]] : []),
       ['Estimated budget', snap.totalTxt || t('按需报价', 'Custom quote')],
       ['Plan', `${STATE.scope === 'part' ? t('仅询部分服务：', 'Selected items: ') : ''}${chosenParts.join(' · ')}`]
     ];
@@ -416,6 +418,7 @@
   let syncingBar = false;
   function syncBottomBar() {
     if (syncingBar) return;
+    if (window.DVB09 && DVB09.hasScenarioOverride && DVB09.hasScenarioOverride()) return;
     const active = findActiveQuoteForTrip();
     if (!active) return;
     syncingBar = true;
@@ -452,6 +455,7 @@
   document.addEventListener('click', e => {
     const cta = e.target.closest('#cta');
     if (cta && !cta.disabled && cta.dataset.sent == null) {
+      if (cta.dataset.b09Act && cta.dataset.b09Act !== 'request') return;
       e.preventDefault();
       e.stopImmediatePropagation();
       openQuoteDrawer();

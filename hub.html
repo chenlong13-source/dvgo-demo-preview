@@ -83,7 +83,7 @@
       <div class="hub-brand">
         <svg aria-hidden="true"><use href="#cat"/></svg>
         <span class="hub-badge is-live">全局唯一活原型主干 · v4.0</span>
-        <span class="hub-badge">已合入 B01 / B02 / B03 / B04 / B06 / B07 / B12</span>
+        <span class="hub-badge">已合入 B01 / B02 / B03 / B04 / B06 / B07 / B09 / B12</span>
       </div>
       <h1>DVGO 需求方前台重构 · 全局交互 Demo</h1>
       <p>全产品唯一共享 HTML 活底座（基于 15-旗舰稿 v4.0 基座增量演进）。所有已重构模块在此共享同一套全局侧栏、五语引擎、消息通知与登录态，端到端真实串通；后续 B03–B15 持续在同一目录叠加。</p>
@@ -292,6 +292,33 @@
           <a class="st-link" href="trip.html#b07=drawer"><b>7. 服务商企业档案详情抽屉（B07）</b><span>纯白无遮罩可展开整页、公开覆盖城市/团量/资质与本城直订服务一览</span></a>
           <a class="st-link" href="trip.html#b06=route-detail"><b>8. 全屏路线地图弹窗（点地图右上角）</b><span>复用官方 modal 壳，左栏全部站点清单与右栏实时交互地图双向定位</span></a>
           <a class="st-link" href="trip.html#b04=cards"><b>9. 行程节点独立直订联动</b><span>每日行程中酒店/体验既可随整程询价，也可单笔独立下单不锁整程草稿</span></a>
+        </div>
+      </article>
+
+      <!-- B09 -->
+      <article class="mod-box">
+        <div class="mod-head">
+          <div class="mod-title">
+            <span class="hub-badge is-live">已合入 · B09 v2.0（极简纯只读预算 + 2 条配房 + 底栏 6 级互斥）</span>
+            <h3>轻量预算、默认配房口径与全站金额核平重构</h3>
+          </div>
+          <div class="mod-links">
+            <a class="btn btn--s btn--line" href="trip.html#b09=default">纯只读预算卡</a>
+            <a class="btn btn--s btn--line" href="trip.html#b09=business">酒店卡调间数</a>
+            <a class="btn btn--s btn--line" href="trip.html#b09=quotes">底栏多报价分池</a>
+          </div>
+        </div>
+        <p class="mod-desc">完整对齐 PRD-B09 v2.0 与 B04 v3.0.2：预算回归纯粹的「当前行程参考总估价单」（零编辑弹窗、零已付/订单区、零报价列表与旺季提示），跨币种按统一每日汇率单向先单价取整再汇总零尾差；确立 2 条极简默认配房规则并将手改间数收口至未付入住酒店卡（0.3s 合并防抖 + 全行程同步锁 + 5s 撤销条），概览「预算」胶囊直开旅行信息聚焦目标预算；底栏按严格 6 级互斥承接 AI 排程、已选方案、未成单过期可点「先改日期」、整程/局部多报价分池与算价失败不挡发起询价。</p>
+        <div class="state-grid">
+          <a class="st-link" href="trip.html#b09=default"><b>1. 常规纯只读预算 + 展开算式</b><span>深点在架单值 vs 浅点现场自理 ±15%、含早扣次日 20%、点行看精确算式</span></a>
+          <a class="st-link" href="trip.html#b09=overbudget"><b>2. 超目标预算 1 句轻字</b><span>大数下仅 1 句轻提示、不复读目标额、零按钮条；点概览预算直开旅行信息</span></a>
+          <a class="st-link" href="trip.html#b09=undated"><b>3. 未选日期按基础参考价估算</b><span>照常出参考总价与副文说明，与导出含价 A4 PDF 同源一致</span></a>
+          <a class="st-link" href="trip.html#b09=nopax"><b>4. 缺人数单价（含混单位不硬加）</b><span>隐比例条与酒店加减号；同单位展区间、混单位展「按单品计（点开看单价）」</span></a>
+          <a class="st-link" href="trip.html#b09=group"><b>5. ≥7 人大团定制态（10 人）</b><span>隐散客 4 行与步进器，底栏切「发起大团询价」，回显目标预算</span></a>
+          <a class="st-link" href="trip.html#b09=special"><b>6. 当日随行 + 包车扣打车 + 待报价</b><span>第 2–3 天包车与口译按 2 天计入并扣同日打车、单趟接送不扣、免费不写零元</span></a>
+          <a class="st-link" href="trip.html#b09=business"><b>7. 商务 3 人默认 3 间 + 酒店调间数</b><span>未付入住酒店卡内联 − N 间 +（0.3s 防抖 / 5s 撤销条切预算不消）</span></a>
+          <a class="st-link" href="trip.html#b09=quotes"><b>8. 底栏整程/局部多报价分池</b><span>EUR 1,000 折算加「约」比最低价，不与局部 $300 混算，预算卡保持纯粹</span></a>
+          <a class="st-link" href="trip.html#b09=expired"><b>9. 过期可点先改日期 &amp; 失败不挡询价</b><span>#b09=expired 可点先改日期 · #b09=accepted 免疫过期 · #b09=fail 不锁发询价</span></a>
         </div>
       </article>
 

@@ -87,7 +87,7 @@ function convertPricesInRoot(root,cur){
   let n;
   while((n=w.nextNode())){
     const p=n.parentElement;
-    if(!p||p.closest('script,style,textarea,input,.dv-flow-host,#b03-currency,#segbudget'))continue;
+    if(!p||p.closest('script,style,textarea,input,.dv-flow-host,#b03-currency,#segbudget,[data-b09-managed]'))continue;
     if(_usdTextCache.has(n)){
       const orig=_usdTextCache.get(n);
       const next=(cur==='CNY')?fmtPriceText(orig,'CNY'):orig;
@@ -149,11 +149,12 @@ function applyCurrency(cur){
     if(window.DVB03_ACTIVE_TRIP&&typeof window.DVB03_SYNC_LIVE==='function')window.DVB03_SYNC_LIVE({});
     else if(window.DVTRIP&&typeof DVTRIP.renderMeta==='function')DVTRIP.renderMeta();
   }finally{_curApplying=false}
+  if(window.DVB09&&typeof DVB09.onCurrencyChange==='function')DVB09.onCurrencyChange(cur);
   if(window.DV&&DV.ui&&DV.ui.enhancePrices)DV.ui.enhancePrices(document.body);
   if(cur==='CNY')ensureCurrencyObserver();
   $$('#b03-currency button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cur===cur)));
   const bsub=$('#budgetsub');
-  if(bsub){
+  if(bsub&&!bsub.closest('[data-b09-managed]')){
     if(!bsub.dataset.origSub)bsub.dataset.origSub=bsub.textContent.replace(/\s*·\s*Converted at reference rate.*$/,'');
     bsub.textContent=(cur==='CNY')
       ? `${bsub.dataset.origSub} · Converted at reference rate (confirmed at checkout)`
@@ -1613,15 +1614,30 @@ function renderB03Expired(){
   const wrap=$('.wrap',scroll);
   wrap?.insertAdjacentHTML('afterbegin',`<div class="b03-bar" id="b03-exp-bar" role="status"><div class="b03-bar-l">${ic('i-cal','ic ic-18')}<span><strong>Nov 10–12, 2026 has passed.</strong> Update dates to refresh prices and availability.</span></div><div class="b03-bar-acts"><button type="button" class="btn btn--s btn--brand-soft" id="b03-exp-upd">Update dates</button><button type="button" class="btn btn--s btn--line" id="b03-exp-del" data-demo-only="1">Test delete</button></div></div>`);
   const cta=$('#cta');
-  if(cta){cta.disabled=true;cta.textContent='Update dates first'}
-  $('#bsub').textContent='Nov 2026 reference prices · Pick future dates to quote';
+  if(cta){
+    cta.disabled=false;
+    cta.className='btn btn--l btn--brand-soft';
+    cta.textContent='Update dates first';
+    cta.dataset.b09Act='redate';
+    cta.onclick=()=>{$('#segdates')?.click()};
+  }
+  $('#bsub').textContent='Original dates passed · update dates to refresh';
   $('#b03-exp-upd')?.addEventListener('click',()=>$('#segdates')?.click());
   $('#b03-exp-del')?.addEventListener('click',()=>{if(window.DVTRIP)window.DVTRIP.ACTS.del($('#more'))});
 }
 
-// [9] 极简「旅行信息」弹窗（B04 v3.0.1：纯 5 字段 + 1 统一备注框，无独立行程语言下拉框，预算旁带 USD/CNY 币种切换）
-function openB03BriefModal(opener){
+// [9] 极简「旅行信息」弹窗（B04 v3.0.2：纯 5 字段 + 1 统一备注框，支持从概览「预算」胶囊直达聚焦目标预算框）
+function openB03BriefModal(opener,opts={}){
   const b=B03_STATE.brief;
+  if(window.DVTRIP&&DVTRIP.S){
+    if(DVTRIP.S.budget>0){b.budget=String(DVTRIP.S.budget);b.budgetCur=DVTRIP.S.budgetCur||B03_STATE.currency||'USD'}
+    else{b.budget=''}
+    if(DVTRIP.S.pax&&b.adults+b.children!==DVTRIP.S.pax){b.adults=Math.max(1,DVTRIP.S.pax-b.children)}
+  }
+  if(window.DVB09&&DVB09.getState){
+    const s9=DVB09.getState();
+    if(s9.purpose)b.purpose=s9.purpose;
+  }
   const isZh=window.DVLang&&DVLang.lang==='zh';
   const locVal=(v,map)=>isZh?(map[v]||v):v;
   const locDest=locVal(b.dest,{Wuyuan:'婺源','Xi’an · Chengdu':'西安 · 成都','Guangzhou (Pazhou)':'广州（琶洲）','Kunming · Dali · Lijiang':'昆明 · 大理 · 丽江'});
@@ -1746,6 +1762,9 @@ function openB03BriefModal(opener){
     b.access=$('#b03-f-notes',el).value.trim();
     if($('#segpax'))$('#segpax').textContent=pv.tot===1?'1 traveller':`${pv.tot} travellers`;
     if($('#segplace'))$('#segplace').textContent=b.dest;
+    if(window.DVB09&&typeof DVB09.onBriefSaved==='function'){
+      DVB09.onBriefSaved({purpose:b.purpose,adults:pv.a,children:pv.c,budget:b.budget,budgetCur:b.budgetCur,notes:b.access});
+    }
     DV.closeLayer();
     retireOldAiUndo();
     if(destOrLenChanged){
@@ -1760,6 +1779,9 @@ function openB03BriefModal(opener){
     $('#b03-brief-apply',el)?.addEventListener('click',submitBrief);
   }
   wireFootButtons();
+  if(opts&&opts.focusField==='budget'){
+    setTimeout(()=>{const bi=$('#b03-f-bud',el);if(bi){bi.focus();bi.select()}},40);
+  }
 }
 
 // [10] AI 运行中单航道互斥 + 顶部常驻停止 + 底部打字自动切发送支持纯问答并行 + 单步撤销 + 保留 L3 手改
@@ -2055,7 +2077,7 @@ function openB03SupportEmailModal(opener){
   });
   if(el&&needCaptcha){
     const form=$('.dv-sup-form',el);
-    form?.insertAdjacentHTML('beforeend',`<div class="b03-captcha-box"><label for="b03-cap-in">Security check</label><div class="b03-captcha-row"><span class="b03-captcha-code num" id="b03-cap-code">${captchaCode}</span><input class="input" id="b03-cap-in" maxlength="4" placeholder="Enter 4 characters" aria-label="Security code"><button type="button" class="btn btn--s btn--line" id="b03-cap-ref">Refresh</button></div></div>`);
+    form?.insertAdjacentHTML('beforeend',`<div class="b03-captcha-box"><label for="b03-cap-in">Security check</label><div class="b03-captcha-row"><span class="b03-captcha-code num" id="b03-cap-code">${captchaCode}</span><input class="input" id="b03-cap-in" maxlength="4" placeholder="Enter 4 characters" aria-label="Security code"><button type="button" class="btn btn--s btn--line" id="b03-cap-ref">New code</button></div></div>`);
     $('#b03-cap-ref',el)?.addEventListener('click',()=>{
       const pool=['7K4M','9P2X','3H8R','6N5W'];
       captchaCode=pool[(pool.indexOf(captchaCode)+1)%pool.length];
@@ -2215,8 +2237,9 @@ ${copyBtn||stopBtn?'<div class="menu-sep"></div>':''}
   if(B03==='security'){renderB03Security();return}
   if(B03==='fallback'){renderB03Fallback();return}
   if(B03==='readonly'||B03==='readonly-client'){renderB03Readonly();return}
-  // 默认态首稿（B03 v5.0 去卡片化：不插折叠核查条，仅留极简人话与正文实体定位柔闪）
+  // 默认态首稿（B03 v5.0 去卡片化：不插折叠核查条，仅留极简人话与正文实体定位柔闪；#b09 场景由 b09-budget.js 接管左右语义一致）
   const upgradeDefaultFirst=()=>{
+    if(H.get('b09'))return;
     const firstBody=$('#first .msg-ai-body');
     if(!firstBody)return;
     $$('.think-box,.b03-check-bar',firstBody).forEach(x=>x.remove());

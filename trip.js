@@ -29,7 +29,7 @@ const fmtCap=(amt,storedCur)=>{
   return DV.money(usdVal);
 };
 const budgetSegText=(amt,cur)=>amt>0?`Up to ${fmtCap(amt,cur)}`:'Budget';
-const stored=h.get('demo')?(DV.clear(),null):DV.load();
+const stored=(h.get('demo')||h.get('b09'))?(DV.clear(),null):DV.load();
 if(stored){for(const k of KEEP)if(k in stored)S[k]=stored[k];S.days=Math.max(1,Math.min(14,+(S.days||3)));S.start=toDate(stored.start);if(stored.chat)chat.innerHTML=stored.chat}
 let deleted=false;
 const snapshot=()=>{const o={start:toISO(S.start)};for(const k of KEEP)o[k]=JSON.parse(JSON.stringify(S[k]));return o};
@@ -86,6 +86,11 @@ function money(){
 }
 let shown=money().text,wasT=0;
 function renderMoney(changed){
+  if(window.DVB09&&(DVB09.hasScenarioOverride()||(!window.DVB03_ACTIVE_TRIP&&!h.get('b03')&&!h.get('b04')))){
+    renderFacts();
+    DVB09.render(!!changed);
+    return;
+  }
   const m=money(),t=$('#total'),b=$('#bottom');
   const isGroup=S.pax>=7;
   const totalDisp=isGroup?'Group quote':m.text;
@@ -204,10 +209,10 @@ const stopHTML=(o,fresh=[])=>{
   // Archetype B: Hotel check-in card (elevated pure white card, zero border, 204x136 3:2 photo, honest data — no fake ratings)
   if(o.hotel){
     const effPax=o.pax!=null?o.pax:(S.pax||1);
-    const rooms=Math.ceil(effPax/2);
+    const rooms=o.rooms!=null?o.rooms:((window.DVB09&&DVB09.getRooms&&DVB09.getRooms())||Math.ceil(effPax/2));
     const nCnt=o.nights||2;
     const nTxt=`${nCnt} ${nCnt===1?'night':'nights'}`;
-    const badge=o.hotelBadge||(rooms>1?`${nTxt} · ${rooms} rooms`:nTxt);
+    const badge=o.hotelBadge||(rooms>1?`${nTxt} · ${rooms} rooms`:`${nTxt} · 1 room`);
     return `<li class="stop stop--hotel${o.gone?' is-gone':''}${extraCls}"${idAttr}${dataIdAttr}${extraAttrs}>${node}<div class="ph"><img src="${normImg(o.img)}" alt=""></div><div class="dc-card-body"><div class="dc-hotel-top"><div><h4>${titleEl}</h4><div class="stop-meta-row"><p class="time num"><span class="time-t">${o.hotelDates||o.time}</span>${updTag}</p></div></div><span class="dc-hotel-badge">${badge}</span></div><div class="dc-hotel-bottom"><div style="min-width:0;flex:1"><div class="dc-hotel-room">${o.hotelRoom||''}</div><p class="sub" style="font-size:12px;line-height:16px;margin-top:2px">${o.hotelPolicy||''}</p></div><div class="end"><span class="dc-price-col dc-hotel-price num"><strong>${o.price||''}</strong><small>${o.priceUnit||`${nTxt} total`}</small></span></div></div></div></li>`;
   }
   // Archetype C: Place / Bookable add-on / Dining card (neutral recessed #F5F5F5 r18, 204x136 3:2 photo + 2.5px #44B885 meta line)
@@ -733,6 +738,7 @@ function openDates(){
         }
         const prevIso=toISO(S.start),prevDays=tripDays(),prevName=S.name;
         S.start=s;S.days=newDays;
+        if(window.DVB09&&DVB09.onDatesUpdated)DVB09.onDatesUpdated();
         if(/^\d+\s+days?\s+in\s+Wuyuan$/i.test(S.name))S.name=`${pl(newDays,'day')} in Wuyuan`;
         if(newDays===prevDays){
           renderMeta();renderDays();flashSeg('#segdates');tripChanged();
@@ -765,7 +771,7 @@ function openPax(){
   const commit=()=>{
     if(okBtn.disabled)return;
     if(typeof window.DVB03_ON_PAX==='function'){closeLayer();window.DVB03_ON_PAX(n);return}
-    const ch=n!==S.pax,prev=S.pax;S.pax=n;closeLayer();if(ch){renderAll();renderMoney(true);flashSeg('#segpax');tripChanged();
+    const ch=n!==S.pax,prev=S.pax;S.pax=n;closeLayer();if(ch){if(window.DVB09&&DVB09.onPaxChanged)DVB09.onPaxChanged(n);renderAll();renderMoney(true);flashSeg('#segpax');tripChanged();
     logChange({icon:'user',label:`Travellers changed to ${n}`,key:`pax:${prev}`,lead:`Now planning for ${paxText()}.`,toastMsg:`Travellers changed to ${n}`})}
   };
   $$('[data-step]',el).forEach(b=>b.onclick=()=>{capNote.hidden=true;n=Math.max(1,Math.min(200,n+(+b.dataset.step)));sync();if(b.disabled)$('[data-step]:not([disabled])',el).focus()});
@@ -1043,7 +1049,7 @@ if(stored&&stored.ret){const ret=stored.ret,now=snapshot(),list=ret.changes||[];
   ai(`<p class="lead">Updated from the details page.</p>`+list.map(c=>record(c.icon||'route',c.label,c.key).html).join(''));scroll.scrollTop=top;
   setTimeout(()=>{restoreUI({...stored.ui,chatTop:chat.scrollHeight});toast(ret.msg,{undo:()=>[...list].reverse().forEach(c=>undoBtn(c.key)?.click())})},80);
 }else if(stored&&stored.ui)setTimeout(()=>restoreUI(stored.ui),80);
-addEventListener('pagehide',()=>{if(job)stop();if(!h.get('b03')&&!h.get('b04')&&!h.get('stage')&&!h.get('intent')&&!h.get('tid'))persist()});
+addEventListener('pagehide',()=>{if(job)stop();if(!h.get('b03')&&!h.get('b04')&&!h.get('b09')&&!h.get('stage')&&!h.get('intent')&&!h.get('tid'))persist()});
 const DEMOS={
   lighter:()=>makeLighter(),
   generating:()=>generate(),

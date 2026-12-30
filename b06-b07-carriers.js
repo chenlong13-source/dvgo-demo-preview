@@ -495,6 +495,7 @@
         if (st.addedItems.has(id)) { st.addedItems.delete(id); toast(txt('已移出行程参考', 'Removed from trip')); }
         else { st.addedItems.add(id); toast(txt('已加入行程参考', 'Added to trip')); }
         renderProducts();
+        if (window.DVB09 && DVB09.syncB06Added) DVB09.syncB06Added(st.addedItems);
       };
     });
     $$('[data-b06-buy]', cardsBox).forEach((btn) => {

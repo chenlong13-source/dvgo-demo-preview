@@ -1,0 +1,473 @@
+/* B09 v2.0 · 轻量预算、默认配房与底栏 6 级互斥（纯增量模块样式 · 零硬编码色值 · 4px 栅格 · 严守 DVGO v4.0） */
+
+/* ───────── 1. 纯只读预算卡片（#s-budget） ───────── */
+#s-budget {
+  scroll-margin-top: 72px;
+}
+
+#s-budget .sec-head {
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+#s-budget .budget {
+  padding: 20px 24px;
+  border-radius: var(--r-card);
+  background: var(--bg);
+  box-shadow: var(--sh);
+}
+
+.b09-hero-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+#s-budget .budget .total.is-text-mode {
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -.012em;
+  text-wrap: balance;
+}
+
+#s-budget .budget .total.is-faded {
+  color: var(--ink-3);
+}
+
+#budgetsub {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-3);
+  line-break: strict;
+}
+
+/* 2 段占比条：深灰（在架参考）+ 浅灰（现场自理） */
+.b09-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin: 16px 0 8px;
+}
+
+.b09-bar[hidden] {
+  display: none;
+}
+
+.b09-bar i {
+  display: block;
+  min-width: 6px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+}
+
+.b09-bar i.is-est {
+  background: var(--line-2);
+}
+
+/* 4–6 行原地展开明细 */
+#rows.b09-rows {
+  margin-top: 4px;
+}
+
+#rows.b09-rows > li.b09-row-item {
+  display: block;
+  height: auto;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+#rows.b09-rows > li.b09-row-item:first-child {
+  border-top: 0;
+}
+
+.b09-row-btn {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 8px);
+  min-height: 44px;
+  padding: 8px 4px;
+  margin: 0 -4px;
+  border-radius: var(--r-s);
+  text-align: left;
+  font-size: 15px;
+  line-height: 20px;
+  transition: background-color var(--dur-2) var(--ease-std);
+}
+
+#rows.b09-rows span {
+  margin-left: 0;
+}
+
+.b09-row-btn:hover {
+  background: var(--surface-soft);
+}
+
+.b09-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+  flex: none;
+}
+
+.b09-dot.is-est {
+  background: var(--line-2);
+}
+
+.b09-row-main {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.b09-row-name {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.b09-row-note {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+  margin-left: 0;
+}
+
+.b09-row-val {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  text-align: right;
+}
+
+.b09-row-val.is-est {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.b09-row-val.is-muted {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.b09-row-chev {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+  transition: transform var(--dur-25) var(--ease-out), color var(--dur-2) var(--ease-std);
+}
+
+.b09-row-btn[aria-expanded="true"] .b09-row-chev {
+  transform: rotate(180deg);
+  color: var(--ink);
+}
+
+/* 原地展开算式明细（Layer 3A 浅灰柔面，零硬边） */
+.b09-row-detail {
+  margin: 0 0 12px 20px;
+  padding: 12px 16px;
+  border-radius: var(--r-s);
+  background: var(--fill);
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-2);
+  line-break: strict;
+}
+
+.b09-det-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.b09-det-left {
+  min-width: 0;
+  color: var(--ink-2);
+}
+
+.b09-det-left strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.b09-det-formula {
+  display: block;
+  margin-top: 2px;
+  margin-left: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+
+.b09-det-right {
+  flex: none;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.b09-det-right.is-muted {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.b09-det-note {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+
+/* 底部 1 句诚实底注 */
+#budget-meta.b09-foot {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-3);
+  line-break: strict;
+}
+
+.b09-foot-stale {
+  display: inline;
+}
+
+.b09-foot-btn {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-2);
+  margin-left: 4px;
+}
+
+.b09-foot-btn:disabled {
+  color: var(--off);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+/* 算价超时/失败兜底态（零边框，不阻挡询价） */
+.b09-fail-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 4px 0;
+}
+
+.b09-fail-l {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.b09-fail-l svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+
+.b09-fail-l strong {
+  display: block;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--ink);
+}
+
+.b09-fail-l p {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-3);
+}
+
+/* 算价加载态（轻呼吸骨架，禁扫光） */
+.b09-sk-wrap {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.b09-sk-hero {
+  width: 180px;
+  height: 28px;
+}
+
+.b09-sk-sub {
+  width: 240px;
+  max-width: 80%;
+  height: 14px;
+}
+
+.b09-sk-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--r-pill);
+  margin-top: 4px;
+}
+
+.b09-sk-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 36px;
+}
+
+.b09-sk-row .sk-b:first-child {
+  width: 42%;
+  height: 14px;
+}
+
+.b09-sk-row .sk-b:last-child {
+  width: 64px;
+  height: 14px;
+}
+
+/* ───────── 2. 行程未付入住酒店卡：就地间数步进器（复用 base.css .stepper） ───────── */
+#s-days .stop.stop--hotel .dc-hotel-bottom .end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+
+.stepper.b09-room-stepper {
+  position: relative;
+  z-index: 2;
+  gap: 4px;
+  flex: none;
+}
+
+.stepper.b09-room-stepper button {
+  width: 30px;
+  height: 30px;
+}
+
+.stepper.b09-room-stepper button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.stepper.b09-room-stepper output {
+  width: auto;
+  min-width: 52px;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.stepper.b09-room-stepper.is-saving output {
+  color: var(--ink-3);
+}
+
+/* ───────── 3. 页面常驻最底栏（#bottom）6 级互斥适配 ───────── */
+#bottom .p {
+  min-width: 0;
+}
+
+.b09-price-suf {
+  margin-left: 4px;
+}
+
+#bottom .p b.is-text-mode {
+  font-size: 18px;
+  line-height: 24px;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+#bottom.is-faded .p b {
+  color: var(--ink-3);
+}
+
+#bottom .p .sub {
+  overflow-wrap: anywhere;
+  line-break: strict;
+}
+
+/* ───────── 4. 只读分享态隐藏预算与底栏价格 ───────── */
+body.is-b09-readonly .tab[data-to="s-budget"],
+body.is-b09-readonly #s-budget,
+body.is-b09-readonly .b09-room-stepper {
+  display: none;
+}
+
+/* ───────── 5. 窄面板与手机响应式（零溢出 + 44×44 触控热区） ───────── */
+@container trip (max-width: 600px) {
+  #s-budget .budget {
+    padding: 16px;
+  }
+
+  .b09-row-detail {
+    margin-left: 0;
+    padding: 12px;
+  }
+
+  #s-days .stop.stop--hotel .dc-hotel-bottom {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  #s-days .stop.stop--hotel .dc-hotel-bottom .end {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 1023px) {
+  .stepper.b09-room-stepper button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .stepper.b09-room-stepper button svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .b09-row-btn {
+    min-height: 48px;
+  }
+
+  #bottom .p b.is-text-mode {
+    font-size: 16px;
+    line-height: 22px;
+  }
+}
+
+@media (max-width: 359px) {
+  #bottom {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #bottom .acts {
+    width: 100%;
+  }
+
+  #bottom .acts .btn {
+    width: 100%;
+  }
+}
