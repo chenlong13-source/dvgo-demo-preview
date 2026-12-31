@@ -46,11 +46,12 @@
   }
 
   function convUnit(origAmount, origCur = 'USD', dispCur = getCur()) {
+    if (!origAmount || origAmount <= 0) return 0;
     const o = origCur || 'USD';
     const d = dispCur || 'USD';
-    if (o === d) return Math.round(origAmount);
+    if (o === d) return Math.max(1, Math.round(origAmount));
     const rate = (FX[o] && FX[o][d]) || 1;
-    return Math.round(origAmount * rate);
+    return Math.max(1, Math.round(origAmount * rate));
   }
 
   function fmtAmt(val, dispCur = getCur()) {
@@ -112,7 +113,7 @@
   const STATE = {
     scenario: B09_HASH || '',
     purpose: 'Leisure',          // 'Leisure' | 'Business' | 'Mixed'
-    singleRoomPerAdult: false,   // 结构化标记：是否每人一间
+    roomsOverride: null,         // null = 跟随默认规则；1..min(totPax,6) = 人数浮层/对话微调值
     adults: 1,
     children: 0,
     noPax: false,
@@ -120,6 +121,7 @@
     aiBusy: false,
     loadingEstimate: false,
     estimateFailed: false,
+    simulateTimeout: H.get('timeout') === '1',
     staleDate: '',               // 非空时展示「价格记录于 YYYY-MM-DD · 刷新」
     refreshingStale: false,
     expired: false,
@@ -136,7 +138,7 @@
     offline: false
   };
 
-  /* ───────── 3. 默认配房 2 条极简公式（不放酒店卡手调步进器，真实间数由直订/询价确认） ───────── */
+  /* ───────── 3. 配房规则：默认自动算 + 人数浮层第 3 行 / 对话微调（范围 1..min(总人数, 6)） ───────── */
   function getEffectiveNights() {
     const T = window.DVTRIP;
     const dCnt = T ? Math.max(1, Math.min(14, +(T.S.days || 3))) : 3;
@@ -145,7 +147,7 @@
 
   function getTotalPax() {
     if (STATE.noPax) return null;
-    if (STATE.scenario && ['business', 'group', 'special', 'overbudget', 'undated'].includes(STATE.scenario)) {
+    if (STATE.scenario && ['business', 'group', 'special', 'overbudget', 'undated', 'daytrip'].includes(STATE.scenario)) {
       return STATE.adults + STATE.children;
     }
     const T = window.DVTRIP;
@@ -165,12 +167,18 @@
     const nights = getEffectiveNights();
     if (pax == null || pax >= 7 || nights <= 0) return 0;
     const adults = getAdultsCount();
-    const isSingleRule = STATE.purpose === 'Business' || STATE.purpose === 'Mixed' || STATE.singleRoomPerAdult;
-    const raw = isSingleRule ? adults : Math.ceil(adults / 2);
-    return Math.max(1, Math.min(6, raw));
+    const isBiz = STATE.purpose === 'Business' || STATE.purpose === 'Mixed';
+    const raw = isBiz ? adults : Math.ceil(adults / 2);
+    return Math.max(1, Math.min(Math.min(pax, 6), raw));
   }
 
   function getRooms() {
+    const pax = getTotalPax();
+    const nights = getEffectiveNights();
+    if (pax == null || pax >= 7 || nights <= 0) return 0;
+    if (STATE.roomsOverride != null) {
+      return Math.max(1, Math.min(Math.min(pax, 6), Math.round(STATE.roomsOverride)));
+    }
     return calcDefaultRooms();
   }
 
@@ -611,11 +619,12 @@
       });
     }
 
-    // Row 5: Meals (现场自理 · 浅点 · ±15%；含早酒店自 Day k+1 起扣 20%；失败天不算；空白天照算)
+    // Row 5: Meals (现场自理 · 浅点 · 先在原币种人民币汇总扣减再一次折顶栏币种 ±15% 取整，保底 >=1；含早自 Day 2 起扣 20%；失败天不算；空白天照算)
     const emptyDaySet = detectEmptyDays(dCnt);
-    const mealBaseDisp = convUnit(16, 'USD', dispCur); // Wuyuan city daily baseline
-    const mealBfastDisp = Math.round(mealBaseDisp * 0.8);
-    let mealCenter = 0;
+    const mealBaseCny = 115; // Wuyuan city daily baseline in CNY (~US$16)
+    const mealBfastCny = Math.round(mealBaseCny * 0.8);
+    const mealBaseDisp = convUnit(mealBaseCny, 'CNY', dispCur);
+    let mealCenterCny = 0;
     let mealDaysCount = 0;
     let bfastDaysCount = 0;
     for (let d = 1; d <= dCnt; d++) {
@@ -623,10 +632,13 @@
       mealDaysCount++;
       const hasMorningBfast = hasBreakfast && nights > 0 && d >= 2 && d <= nights + 1;
       if (hasMorningBfast) bfastDaysCount++;
-      mealCenter += (hasMorningBfast ? mealBfastDisp : mealBaseDisp) * pax;
+      mealCenterCny += (hasMorningBfast ? mealBfastCny : mealBaseCny) * pax;
     }
-    const mealLo = Math.round(mealCenter * 0.85);
-    const mealHi = Math.round(mealCenter * 1.15);
+    const mealCenterDisp = mealCenterCny > 0
+      ? (dispCur === 'CNY' ? mealCenterCny : Math.max(1, Math.round(mealCenterCny / 7.2)))
+      : 0;
+    const mealLo = mealCenterDisp > 0 ? Math.max(1, Math.round(mealCenterDisp * 0.85)) : 0;
+    const mealHi = mealCenterDisp > 0 ? Math.max(mealLo, Math.round(mealCenterDisp * 1.15)) : 0;
     estLo += mealLo;
     estHi += mealHi;
     rows.push({
@@ -636,7 +648,7 @@
       note: 'Estimated on-ground',
       lo: mealLo,
       hi: mealHi,
-      displayVal: mealCenter > 0 ? fmtRange(mealLo, mealHi, dispCur) : 'To quote',
+      displayVal: mealCenterDisp > 0 ? fmtRange(mealLo, mealHi, dispCur) : 'No reference price',
       details: [
         {
           left: `<strong>Local dining (all ${pl(mealDaysCount, 'trip day')})</strong>`,
@@ -649,8 +661,9 @@
       ]
     });
 
-    // Row 6: Local transport (现场自理 · 浅点 · ±15%；当日包车天归零；空白 0 站天归零；失败天归零)
-    const taxiBaseDisp = convUnit(20, 'USD', dispCur);
+    // Row 6: Local transport (现场自理 · 浅点 · 先原币种人民币汇总再折顶栏币种 ±15% 取整，保底 >=1；包车天/空白天/失败天归零)
+    const taxiBaseCny = 144; // Wuyuan daily local rides in CNY (= US$20)
+    const taxiBaseDisp = convUnit(taxiBaseCny, 'CNY', dispCur);
     const taxiDayNums = [];
     const coveredDayNums = [];
     for (let d = 1; d <= dCnt; d++) {
@@ -664,9 +677,12 @@
     }
     const taxiDays = taxiDayNums.length;
     const coveredByCarDays = coveredDayNums.length;
-    const taxiCenter = taxiDays * taxiBaseDisp;
-    const taxiLo = Math.round(taxiCenter * 0.85);
-    const taxiHi = Math.round(taxiCenter * 1.15);
+    const taxiCenterCny = taxiDays * taxiBaseCny;
+    const taxiCenterDisp = taxiCenterCny > 0
+      ? (dispCur === 'CNY' ? taxiCenterCny : Math.max(1, Math.round(taxiCenterCny / 7.2)))
+      : 0;
+    const taxiLo = taxiCenterDisp > 0 ? Math.max(1, Math.round(taxiCenterDisp * 0.85)) : 0;
+    const taxiHi = taxiCenterDisp > 0 ? Math.max(taxiLo, Math.round(taxiCenterDisp * 1.15)) : 0;
     estLo += taxiLo;
     estHi += taxiHi;
     const allCoveredByCar = taxiDays === 0 && coveredByCarDays > 0;
@@ -796,9 +812,9 @@
       return;
     }
 
-    // 2) 算价超时/失败兜底态（绝不锁底栏发起询价）
+    // 2) 算价超时/失败兜底态（绝不锁底栏发起询价；原位锁定「加载中…」不闪骨架）
     if (STATE.estimateFailed) {
-      if (headEl) headEl.textContent = 'Trip estimate';
+      if (headEl) headEl.textContent = 'Trip reference estimate';
       const dis = (STATE.aiBusy || STATE.offline) ? ' disabled' : '';
       cardEl.innerHTML = `<div class="b09-fail-box" role="alert">
         <div class="b09-fail-l">${ic('alert', 'ic ic-20')}<div><strong>Estimate unavailable right now</strong><p>You can still request formal quotes</p></div></div>
@@ -810,10 +826,17 @@
         b.disabled = true;
         b.textContent = 'Loading…';
         setTimeout(() => {
+          if (!b.isConnected) return;
+          if (STATE.simulateTimeout) {
+            b.disabled = false;
+            b.textContent = 'Reload';
+            toast('Couldn’t load. Try again', { info: true });
+            return;
+          }
           STATE.estimateFailed = false;
           renderAllB09(true);
           toast('Estimate refreshed');
-        }, 700);
+        }, 650);
       });
       return;
     }
@@ -853,6 +876,7 @@
 
     const rowsHtml = est.rows.map((r) => {
       const open = STATE.expandedRows.has(r.k);
+      const detId = `b09-det-${r.k}`;
       const valCls = `b09-row-val num${!r.listed ? ' is-est' : ''}${r.isMutedVal ? ' is-muted' : ''}`;
       const detLines = (r.details || []).map((d) => `
         <div class="b09-det-line">
@@ -861,7 +885,7 @@
         </div>`).join('');
       const detNote = r.footNote ? `<p class="b09-det-note">${esc(r.footNote)}</p>` : '';
       return `<li class="b09-row-item" data-k="${r.k}">
-        <button type="button" class="b09-row-btn" data-b09-row="${r.k}" aria-expanded="${open}">
+        <button type="button" class="b09-row-btn" data-b09-row="${r.k}" aria-expanded="${open}" aria-controls="${detId}">
           <span class="b09-dot${r.listed ? '' : ' is-est'}" aria-hidden="true"></span>
           <span class="b09-row-main">
             <span class="b09-row-name">${esc(r.name)}</span>
@@ -870,7 +894,7 @@
           <span class="${valCls}">${esc(r.displayVal)}</span>
           ${ic('down', 'ic b09-row-chev')}
         </button>
-        <div class="b09-row-detail"${open ? '' : ' hidden'}>${detLines}${detNote}</div>
+        <div class="b09-row-detail" id="${detId}"${open ? '' : ' hidden'}>${detLines}${detNote}</div>
       </li>`;
     }).join('');
 
@@ -887,28 +911,42 @@
     cardEl.innerHTML = `
       <p class="total${isTextHero ? ' is-text-mode' : ''}${struckCls}${fadedCls}" id="total2">${heroHtml}</p>
       <p class="sub" id="budgetsub">${esc(subText)}</p>
-      <div class="bar b09-bar" id="bar"${showBar ? '' : ' hidden'}>${barHtml}</div>
+      <div class="bar b09-bar" id="bar" aria-hidden="true"${showBar ? '' : ' hidden'}>${barHtml}</div>
       <ul class="rows b09-rows" id="rows"${est.rows.length ? '' : ' hidden'}>${rowsHtml}</ul>
       ${footHtml}
     `;
 
     // 点击展开由 #s-budget 统一事件委托处理（兼容 B09 / dvgo-live / b03-chat 全部场景，避免重复绑定或失效）
 
-    $('#b09-open-pax', cardEl)?.addEventListener('click', () => {
+    $('#b09-open-pax', cardEl)?.addEventListener('click', (e) => {
       if (STATE.aiBusy) return;
-      $('#segpax')?.click();
+      const trigger = e.currentTarget;
+      if (window.DVTRIP && DVTRIP.scrollAnchorAndOpen && DVTRIP.openPax) {
+        DVTRIP.scrollAnchorAndOpen($('#segpax'), trigger, DVTRIP.openPax);
+      } else {
+        $('#segpax')?.click();
+      }
     });
 
-    $('#b09-stale-refresh', cardEl)?.addEventListener('click', () => {
-      if (STATE.aiBusy || STATE.offline || STATE.refreshingStale) return;
+    $('#b09-stale-refresh', cardEl)?.addEventListener('click', (e) => {
+      const b = e.currentTarget;
+      if (b.disabled || STATE.aiBusy || STATE.offline || STATE.refreshingStale) return;
       STATE.refreshingStale = true;
-      renderBudgetCard(computeEstimate());
+      b.disabled = true;
+      b.textContent = 'Refreshing…';
       setTimeout(() => {
         STATE.refreshingStale = false;
+        if (!b.isConnected) return;
+        if (STATE.simulateTimeout) {
+          b.disabled = false;
+          b.textContent = 'Refresh';
+          toast('Couldn’t refresh. Try again', { info: true });
+          return;
+        }
         STATE.staleDate = '';
         renderAllB09(true);
         toast('Prices refreshed');
-      }, 700);
+      }, 650);
     });
   }
 
@@ -933,33 +971,59 @@
       };
     }
     if (q.mode === 'quoted') {
-      const list = (q.quotes || q.full || []).filter((x) => !x.expired);
+      const list = (q.quotes || []).filter((x) => !x.expired);
       if (list.length > 0) {
+        const rawConv = (item) => {
+          if (item.cur === dispCur) return item.amount;
+          const rate = (FX[item.cur] && FX[item.cur][dispCur]) || 1;
+          return item.amount * rate;
+        };
         let best = null;
-        list.forEach((x) => {
-          const val = convUnit(x.amount, x.cur, dispCur);
-          if (!best || val < best.val) best = { val, orig: x, foreign: x.cur !== dispCur };
+        list.forEach((x, idx) => {
+          const rawVal = rawConv(x);
+          const sameCur = x.cur === dispCur;
+          const ts = x.submittedAt || idx;
+          if (!best) {
+            best = { rawVal, val: Math.max(1, Math.round(rawVal)), orig: x, foreign: !sameCur, ts };
+            return;
+          }
+          const diff = rawVal - best.rawVal;
+          const better = diff < -1e-6
+            || (Math.abs(diff) <= 1e-6 && (
+              (sameCur && best.foreign)
+              || (sameCur === !best.foreign && (ts > best.ts || (ts === best.ts && String(x.id || '') < String(best.orig.id || ''))))
+            ));
+          if (better) best = { rawVal, val: Math.max(1, Math.round(rawVal)), orig: x, foreign: !sameCur, ts };
         });
+        const m = list.length;
+        const amtStr = fmtAmt(best.val, dispCur);
+        let priceText = amtStr;
+        if (m === 1) {
+          priceText = best.foreign ? `Approx. ${amtStr}` : amtStr;
+        } else {
+          priceText = best.foreign ? `From approx. ${amtStr}` : `From ${amtStr}`;
+        }
         const convPart = best.foreign ? ` (converted from ${fmtForeign(best.orig.amount, best.orig.cur)})` : '';
         return {
           level: 4,
-          priceText: best.foreign ? `From approx. ${fmtAmt(best.val, dispCur)}` : `From ${fmtAmt(best.val, dispCur)}`,
-          subText: `${pl(list.length, 'quote')}${convPart}`,
+          priceText,
+          subText: `${pl(m, 'quote')}${convPart}`,
           btnText: 'View quotes',
           btnCls: 'btn--brand',
           act: 'quotes',
-          href: list.length === 1 ? 'quote.html#id=Q-530914' : 'bookings.html'
+          href: m === 1 ? `quote.html#id=${encodeURIComponent(list[0].id || 'Q-530914')}` : 'bookings.html#quotes'
         };
       }
     }
     if (q.mode === 'waiting') {
+      const wList = q.requests || [];
       return {
         level: 5,
         subText: 'Quote requested · awaiting reply',
         btnText: 'View requests',
         btnCls: 'btn--brand-soft',
         act: 'requests',
-        href: 'quote.html#id=Q-616382'
+        href: wList.length >= 2 ? 'bookings.html#quotes' : `quote.html#id=${encodeURIComponent((wList[0] && wList[0].id) || 'Q-616382')}`
       };
     }
     return null;
@@ -1028,11 +1092,9 @@
       return;
     }
 
-    // 优先级 ④：收到有效报价（不受算价失败覆盖；有整程报价直接升格展最低整程价，仅局部报价展带前缀估算）
+    // 优先级 ④：收到有效报价（不受算价失败覆盖；一期统一整程报价取最低）
     if (qEval && qEval.level === 4) {
-      if (qEval.priceText) totEl.innerHTML = priceHtml(qEval.priceText, 'bar');
-      else if (isEstNumeric) totEl.innerHTML = priceHtml(`Est. ${estPriceStr}`, 'bar');
-      else { totEl.classList.add('is-text-mode'); totEl.textContent = STATE.estimateFailed ? 'Supplier quotes ready' : estPriceStr; }
+      totEl.innerHTML = priceHtml(qEval.priceText, 'bar');
       subEl.textContent = qEval.subText;
       actsEl.innerHTML = `<button type="button" class="btn btn--l ${qEval.btnCls}" id="cta" data-b09-act="${qEval.act}"${qEval.href ? ` data-b09-href="${esc(qEval.href)}"` : ''}>${esc(qEval.btnText)}</button>`;
       return;
@@ -1163,7 +1225,11 @@
       if (act === 'redate') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        $('#segdates')?.click();
+        if (window.DVTRIP && DVTRIP.scrollAnchorAndOpen && DVTRIP.openDates) {
+          DVTRIP.scrollAnchorAndOpen($('#segdates'), btn, DVTRIP.openDates);
+        } else {
+          $('#segdates')?.click();
+        }
         return;
       }
       if (act === 'plan' || act === 'quotes' || act === 'requests') {
@@ -1319,10 +1385,31 @@
       return;
     }
 
+    if (sc === 'daytrip') {
+      STATE.adults = 2;
+      STATE.children = 0;
+      STATE.roomsOverride = null;
+      if (T) {
+        T.S.days = 1;
+        T.S.pax = 2;
+        T.S.name = '1 day in Wuyuan';
+        T.renderAll();
+      }
+      const u0 = $('#chat .msg-user');
+      if (u0) u0.textContent = '1-day trip in Wuyuan for 2 adults, no overnight stay.';
+      const ld = $('#first .lead');
+      if (ld) ld.textContent = 'Your 1-day Wuyuan itinerary for 2 travellers is ready — no hotel stay needed.';
+      hideIcebreaker();
+      renderAllB09(false);
+      scrollBudget();
+      return;
+    }
+
     if (sc === 'business') {
       STATE.purpose = 'Business';
       STATE.adults = 3;
       STATE.children = 0;
+      STATE.roomsOverride = null;
       if (T) { T.S.pax = 3; T.renderMeta(); }
       if (window.DVB03 && DVB03.getBrief) {
         const br = DVB03.getBrief();
@@ -1331,7 +1418,7 @@
       const u0 = $('#chat .msg-user');
       if (u0) u0.textContent = '3 days in Wuyuan for a 3-person business visit. Everyone needs their own room.';
       const ld = $('#first .lead');
-      if (ld) ld.textContent = 'Built your 3-day business route for 3 travellers with 3 rooms by default. Confirm final rooms anytime when booking or requesting quotes.';
+      if (ld) ld.textContent = 'Built your 3-day business route for 3 travellers with 3 rooms by default. Adjust rooms anytime in the Travellers menu.';
       hideIcebreaker();
       renderAllB09(false);
       setTimeout(() => {
@@ -1347,25 +1434,30 @@
       const u0 = $('#chat .msg-user');
       if (u0) u0.textContent = '3 days in Wuyuan for 2 adults, slow pace with old villages.';
       const ld = $('#first .lead');
-      if (ld) ld.textContent = 'Your 3-day Wuyuan route for 2 travellers is ready. Suppliers have replied with quotes — check the bottom bar to compare them.';
+      if (ld) ld.textContent = 'Your 3-day Wuyuan route for 2 travellers is ready. Two suppliers replied with quotes — check the bottom bar to compare them.';
       hideIcebreaker();
-      // 同步上方服务商区按钮与底部说明，消除「已报价但卡上还写向这家询价」割裂
+      // 仅更新实际已报价的 2 家服务商按钮为真实查看报价链接，严禁误改第 3 家未报价服务商（皖南人文旅行）！
+      const quotedMap = { shanjv: 'Q-530914', nanyue: 'Q-530918', wh: 'Q-530914', jh: 'Q-530918' };
       const syncQuotedSups = () => {
         const isZh = (window.DVLang && DVLang.lang) === 'zh';
-        $$('#s-sups .b07-sup button[data-quote]').forEach((qBtn) => {
-          qBtn.textContent = isZh ? '查看报价' : 'View quote';
-          qBtn.classList.remove('btn--brand-soft');
-          qBtn.classList.add('btn--line');
+        $$('#s-sups .b07-sup button[data-quote], #s-sups .sup button[data-quote]').forEach((qBtn) => {
+          const sid = qBtn.dataset.quote;
+          const qid = quotedMap[sid];
+          if (!qid) return;
+          const link = document.createElement('a');
+          link.className = 'btn btn--s btn--line';
+          link.href = `quote.html#id=${encodeURIComponent(qid)}`;
+          link.textContent = isZh ? '查看报价' : 'View quote';
+          qBtn.replaceWith(link);
         });
-        $$('#s-sups > p').forEach((p) => { p.hidden = true; });
       };
       syncQuotedSups();
-      setTimeout(syncQuotedSups, 120);
+      setTimeout(syncQuotedSups, 320);
       STATE.quotesState = {
         mode: 'quoted',
         quotes: [
-          { id: 'Q-530914', sup: 'Wuyuan Hillside Travel', amount: 420, cur: 'EUR' },
-          { id: 'Q-530918', sup: 'Jiangxi Heritage Tours', amount: 490, cur: 'USD' }
+          { id: 'Q-530914', supId: 'shanjv', sup: 'Wuyuan Hillside Travel', amount: 420, cur: 'EUR', submittedAt: 1 },
+          { id: 'Q-530918', supId: 'nanyue', sup: 'Jiangxi Heritage Tours', amount: 490, cur: 'USD', submittedAt: 2 }
         ]
       };
       renderAllB09(false);
@@ -1435,28 +1527,48 @@
     }
   }
 
-  /* ───────── 13. 对外接口（与 trip.js / b03-chat.js / b04-itinerary.js / b06-b07-carriers.js / b08-quote-flow.js 联动） ───────── */
-  function hasSingleRoomHint(notes) {
-    return /每人一间|一人一间|单人间|各住一间|separate\s+rooms?|own\s+room|1\s+room\s+per\s+(?:adult|person)|single\s+rooms?/i.test(String(notes || ''));
-  }
-
+  /* ───────── 13. 对外接口（与 trip.js / b03-chat.js / b04-itinerary.js / b06-b07-carriers.js / b08-quote-flow.js / prd59.js 联动） ───────── */
   const API = {
     render: renderAllB09,
     getRooms,
     calcDefaultRooms,
+    getEstimate: computeEstimate,
+    getTargetBudget: getTargetBudgetInDispCur,
+    convUnit,
     getState: () => STATE,
     isYielding: () => shouldYieldToOtherDemo(),
     hasScenarioOverride: () => Boolean(STATE.scenario || STATE.quotesState || STATE.expired || STATE.estimateFailed || STATE.readonly || STATE.aiBusy),
     onCurrencyChange: () => {
       renderAllB09(false);
     },
-    onPaxChanged: (newAdults, newChildren = 0) => {
+    setRooms: (nextRooms) => {
+      const pax = getTotalPax();
+      const nights = getEffectiveNights();
+      if (pax == null || pax >= 7 || nights <= 0) return 0;
+      if (nextRooms == null) {
+        STATE.roomsOverride = null;
+      } else {
+        const clamped = Math.max(1, Math.min(Math.min(pax, 6), Math.round(+nextRooms || 1)));
+        STATE.roomsOverride = clamped === calcDefaultRooms() ? null : clamped;
+      }
+      renderAllB09(true);
+      return getRooms();
+    },
+    onPaxChanged: (newAdults, newChildren = 0, explicitRooms = null) => {
       if (newAdults == null) {
         STATE.noPax = true;
+        STATE.roomsOverride = null;
       } else {
         STATE.noPax = false;
         STATE.adults = Math.max(1, +newAdults);
         STATE.children = Math.max(0, +newChildren || 0);
+        const defR = calcDefaultRooms();
+        if (explicitRooms != null && explicitRooms > 0 && getEffectiveNights() > 0 && (STATE.adults + STATE.children) <= 6) {
+          const clamped = Math.max(1, Math.min(Math.min(STATE.adults + STATE.children, 6), Math.round(explicitRooms)));
+          STATE.roomsOverride = clamped === defR ? null : clamped;
+        } else {
+          STATE.roomsOverride = null;
+        }
       }
       renderAllB09(true);
     },
@@ -1471,34 +1583,11 @@
     onDatesUpdated: () => {
       STATE.expired = false;
       STATE.undated = false;
+      if (getEffectiveNights() <= 0) STATE.roomsOverride = null;
       renderAllB09(true);
     },
-    onBriefSaved: ({ purpose, adults, children, budget, budgetCur, notes } = {}) => {
-      const nextSingle = hasSingleRoomHint(notes);
-      const nextAdults = adults != null ? Math.max(1, +adults) : STATE.adults;
-      const nextChildren = children != null ? Math.max(0, +children) : STATE.children;
-      const nextPurpose = purpose || STATE.purpose;
-      const resetRooms = nextAdults !== STATE.adults
-        || nextChildren !== STATE.children
-        || nextPurpose !== STATE.purpose
-        || nextSingle !== STATE.singleRoomPerAdult;
-
-      STATE.noPax = false;
-      STATE.adults = nextAdults;
-      STATE.children = nextChildren;
-      STATE.purpose = nextPurpose;
-      STATE.singleRoomPerAdult = nextSingle;
-
-      const T = window.DVTRIP;
-      if (T && T.S) {
-        T.S.pax = nextAdults + nextChildren;
-        const cleanBud = parseInt(String(budget || '').replace(/[^\d]/g, ''), 10);
-        T.S.budget = (!Number.isNaN(cleanBud) && cleanBud > 0) ? cleanBud : 0;
-        T.S.budgetCur = T.S.budget > 0 ? (budgetCur || getCur()) : '';
-        if (T.renderMeta) T.renderMeta();
-      }
-      renderAllB09(true);
-    },
+    setSimulateTimeout: (flag) => { STATE.simulateTimeout = Boolean(flag); },
+    setQuotesState: (qs) => { STATE.quotesState = qs; renderAllB09(true); },
     syncFromDom: () => {
       renderAllB09(true);
     },
@@ -1512,10 +1601,11 @@
       if (est.mode === 'group') return { text: 'Custom group quote', note: `Group of ${est.pax}` };
       if (est.mode === 'nopax') return { text: 'Add travellers to see total', note: 'Unit rates only' };
       if (STATE.estimateFailed) return { text: 'Estimate unavailable right now', note: '' };
-      return {
-        text: est.totalText,
-        note: STATE.undated ? 'No dates set · based on standard rates' : `${est.headSub} · ${pl(est.rooms, 'room')}`
-      };
+      if (STATE.undated) return { text: est.totalText, note: 'No dates set · based on standard rates' };
+      const parts = [est.headSub];
+      if (est.rooms > 0) parts.push(pl(est.rooms, 'room'));
+      if (est.subText) parts.push(est.subText);
+      return { text: est.totalText, note: parts.join(' · ') };
     }
   };
   window.DVB09 = API;

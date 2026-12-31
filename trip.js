@@ -28,7 +28,7 @@ const fmtCap=(amt,storedCur)=>{
   const usdVal=src==='CNY'?Math.round(amt/7.2):amt;
   return DV.money(usdVal);
 };
-const budgetSegText=(amt,cur)=>amt>0?`Up to ${fmtCap(amt,cur)}`:'Budget';
+const budgetSegText=(amt,cur)=>amt>0?`Target ${fmtCap(amt,cur)}`:'Budget';
 const stored=(h.get('demo')||h.get('b09'))?(DV.clear(),null):DV.load();
 if(stored){for(const k of KEEP)if(k in stored)S[k]=stored[k];S.days=Math.max(1,Math.min(14,+(S.days||3)));S.start=toDate(stored.start);if(stored.chat)chat.innerHTML=stored.chat}
 let deleted=false;
@@ -124,7 +124,7 @@ function dayStops(){
   const c=S.city&&CITY[S.city],night=nightly(),dLast=md(addDays(S.start,Math.max(0,dCnt-1))),st=STAYS[S.stay];
   const d1=[],d3l=[];
   if(c)d1.push({id:'trainOut',move:1,train:1,ic:'train',name:`${S.city} to Wuyuan`,time:`${c.out} · ${c.dur} · Direct train`,price:`about US$${c.fare}`,priceUnit:'One-way / person',t:c.t,loc:'station'});
-  if(nights>0)d1.push({id:'stayIn',hotel:1,img:st.img,ic:'bed',name:`Check in · ${st.name}`,time:'2:30 PM',hotelDates:`${range()} · ${pl(nights,'night')}`,hotelRoom:`${STAYS[S.stay].rooms[S.room[S.stay]].n} · Breakfast included`,hotelPolicy:'Free cancellation 3 days before check-in',nights,price:`US$${night*nights*Math.ceil(S.pax/2)}`,priceUnit:`${pl(nights,'night')} total`,in:1,upd:S.stay==='inn',go:st.listedSingleId?`#listed-stay-${st.listedSingleId}`:'',attrs:st.listedSingleId?`data-listed-stay="${st.listedSingleId}"`:'',t:870,loc:S.stay});
+  if(nights>0)d1.push({id:'stayIn',hotel:1,img:st.img,ic:'bed',name:`Check in · ${st.name}`,time:'2:30 PM',hotelDates:`${range()} · ${pl(nights,'night')}`,hotelRoom:`${STAYS[S.stay].rooms[S.room[S.stay]].n} · Breakfast included`,hotelPolicy:'Free cancellation 3 days before check-in',nights,listedStay:Boolean(st.listedSingleId),price:`US$${night*nights*Math.ceil(S.pax/2)}`,priceUnit:`${pl(nights,'night')} total`,in:1,upd:S.stay==='inn',go:st.listedSingleId?`#listed-stay-${st.listedSingleId}`:'',attrs:st.listedSingleId?`data-listed-stay="${st.listedSingleId}"`:'',t:870,loc:S.stay});
   d1.push(
     {id:'street',img:'street',ic:'walk',name:'Old street walk',desc:'White-walled lanes, wooden tea shops and quiet river views along the old town.',kindLabel:'Place',pickTag:'Pick',time:'4:30 PM – 5:30 PM',t:990,loc:'street'},
     S.cook?{id:'cook',img:'lunch',ic:'fork',name:'Home cooking class and dinner',desc:'Cook three seasonal Jiangxi dishes with a local family host.',kindLabel:'Direct add-on',pickTag:'Bookable',priceUnit:'Direct',time:'5:45 PM – 8:00 PM',price:'US$26',in:1,upd:1,t:1065,loc:'cookhome'}
@@ -213,7 +213,9 @@ const stopHTML=(o,fresh=[])=>{
     const nCnt=o.nights||2;
     const nTxt=`${nCnt} ${nCnt===1?'night':'nights'}`;
     const badge=o.hotelBadge||(rooms>1?`${nTxt} · ${rooms} rooms`:`${nTxt} · 1 room`);
-    return `<li class="stop stop--hotel${o.gone?' is-gone':''}${extraCls}"${idAttr}${dataIdAttr}${extraAttrs}>${node}<div class="ph"><img src="${normImg(o.img)}" alt=""></div><div class="dc-card-body"><div class="dc-hotel-top"><div><h4>${titleEl}</h4><div class="stop-meta-row"><p class="time num"><span class="time-t">${o.hotelDates||o.time}</span>${updTag}</p></div></div><span class="dc-hotel-badge">${badge}</span></div><div class="dc-hotel-bottom"><div style="min-width:0;flex:1"><div class="dc-hotel-room">${o.hotelRoom||''}</div><p class="sub" style="font-size:12px;line-height:16px;margin-top:2px">${o.hotelPolicy||''}</p></div><div class="end"><span class="dc-price-col dc-hotel-price num"><strong>${o.price||''}</strong><small>${o.priceUnit||`${nTxt} total`}</small></span></div></div></div></li>`;
+    const isListedHotel=Boolean(o.listedStay||(o.attrs&&/data-listed-stay=/.test(o.attrs)));
+    const stayKindTag=`<span class="dc-stay-tag${isListedHotel?' is-bookable':' is-ref'}">${isListedHotel?'Bookable':'Reference stay'}</span>`;
+    return `<li class="stop stop--hotel${o.gone?' is-gone':''}${extraCls}"${idAttr}${dataIdAttr}${extraAttrs}>${node}<div class="ph"><img src="${normImg(o.img)}" alt=""></div><div class="dc-card-body"><div class="dc-hotel-top"><div><h4>${titleEl}</h4><div class="stop-meta-row"><p class="time num"><span class="time-t">${o.hotelDates||o.time}</span>${updTag}</p>${stayKindTag}</div></div><span class="dc-hotel-badge">${badge}</span></div><div class="dc-hotel-bottom"><div style="min-width:0;flex:1"><div class="dc-hotel-room">${o.hotelRoom||''}</div><p class="sub" style="font-size:12px;line-height:16px;margin-top:2px">${o.hotelPolicy||''}</p></div><div class="end"><span class="dc-price-col dc-hotel-price num"><strong>${o.price||''}</strong><small>${o.priceUnit||`${nTxt} total`}</small></span></div></div></div></li>`;
   }
   // Archetype C: Place / Bookable add-on / Dining card (neutral recessed #F5F5F5 r18, 204x136 3:2 photo + 2.5px #44B885 meta line)
   const imgSrc=normImg(o.img);
@@ -476,9 +478,20 @@ const UNDO={
   stay(prev){S.stay=prev},
   add(k){S.added=S.added.filter(x=>x!==k);delete S.tix[k]},
   remove(k){if(!S.added.includes(k))S.added.push(k)},
-  pax(n){S.pax=+n},
+  pax(n,a,c,rm){
+    S.pax=+n;
+    if(window.DVB09&&DVB09.onPaxChanged){
+      const adults=a!=null&&a!==''?+a:S.pax;
+      const children=c!=null&&c!==''?+c:0;
+      const rooms=rm!=null&&rm!==''?(rm==='null'?null:+rm):null;
+      DVB09.onPaxChanged(adults,children,rooms);
+    }
+  },
+  rooms(rm){
+    if(window.DVB09&&DVB09.setRooms)DVB09.setRooms(rm===''||rm==='null'?null:+rm);
+  },
   dates(iso,daysN,oldName){S.start=toDate(iso);if(daysN)S.days=Math.max(1,Math.min(14,+daysN));if(oldName)S.name=decodeURIComponent(oldName)},
-  budget(n,cur){S.budget=+n||0;S.budgetCur=cur||''},
+  budget(n,cur){S.budget=+n||0;S.budgetCur=cur||'';if(window.DVB09&&DVB09.onBudgetUpdated)DVB09.onBudgetUpdated(S.budget,S.budgetCur)},
   room(stay,i){S.room[stay]=+i},
   tix(k,v){const c=JSON.parse(decodeURIComponent(v));if(c)S.tix[k]=c;else delete S.tix[k]},
   tea(){S.teaSwapped=false;S.teaGone=true}
@@ -625,7 +638,7 @@ function buildContextualReply(t){
   const stName=isZh?stNameZh:stNameRaw;
   const tripNameDisp=isZh&&/^(\d+)\s+days?\s+in\s+Wuyuan$/i.test(S.name)?`婺源 ${S.name.match(/^(\d+)/)[1]} 日慢游`:S.name;
   const paxDisp=isZh?`${S.pax} 人`:paxText();
-  const est=money().text;
+  const est=(window.DVB09&&DVB09.getEstimate&&!(DVB09.isYielding&&DVB09.isYielding()))?(DVB09.getEstimate().totalText||money().text):money().text;
   if(/weather|rain|cold|warm|pack|cloth|天气|下雨|冷|穿|带什么/.test(low)){
     return isZh
       ?`<p class="lead">建议准备轻便防风外套和舒适防滑步行鞋——古村石板路与梯田山道早晚偏凉。</p><p>若遇小雨，第 2 天梯田步行可顺延至午后或调整为古村茶室体验，不会影响核心安排。</p>`
@@ -699,8 +712,40 @@ chat.addEventListener('click',e=>{
   if(b.dataset.fb==='down'){fb.insertAdjacentHTML('afterend','<div class="fb-why"><p>What was off?</p><div class="chips"><button class="chip" data-why>Not what I asked for</button><button class="chip" data-why>Wrong details</button><button class="chip" data-why>Too much to read</button></div></div>');toEnd()}
 });
 
-// ───────── 改日期、改人数：就地小面板（支持起止日期区间选择，1–14 天） ─────────
-function openDates(){
+// ───────── 改日期、改人数（含第 3 行房间数）：就地小面板（支持滚顶露胶囊后再锚定弹出 + Esc 焦点回退） ─────────
+function scrollAnchorAndOpen(anchorEl,openerEl,openFn){
+  const trigger=(openerEl&&openerEl.nodeType===1)?openerEl:anchorEl;
+  if(!anchorEl){openFn(trigger);return}
+  const isVis=()=>{
+    const ar=anchorEl.getBoundingClientRect();
+    if(ar.width===0&&ar.height===0)return true;
+    if(isMobile())return ar.top>=64&&ar.bottom<=innerHeight-80;
+    const sr=scroll?scroll.getBoundingClientRect():{top:0,bottom:innerHeight};
+    return ar.top>=sr.top+8&&ar.bottom<=sr.bottom-24;
+  };
+  if(isVis()){openFn(trigger);return}
+  closePop();
+  const beh=reduce?'auto':'smooth';
+  if(scroll)scroll.scrollTo({top:0,behavior:beh});
+  if(window.scrollY>0)window.scrollTo({top:0,behavior:beh});
+  if(reduce){requestAnimationFrame(()=>openFn(trigger));return}
+  let done=false,stable=0,lastTop=scroll?scroll.scrollTop:window.scrollY;
+  const finish=()=>{if(done)return;done=true;openFn(trigger)};
+  const step=()=>{
+    if(done)return;
+    const curTop=scroll?scroll.scrollTop:window.scrollY;
+    if(isVis()&&(curTop<=2||Math.abs(curTop-lastTop)<0.5)){
+      stable++;
+      if(stable>=2){finish();return}
+    }else{stable=0}
+    lastTop=curTop;
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  setTimeout(finish,460);
+}
+function openDates(opener){
+  const triggerEl=(opener&&opener.nodeType===1)?opener:$('#segdates');
   const rec=window.DVB03_ACTIVE_TRIP;
   const origStart=isCustomTrip()&&rec?toDate(rec.start):new Date(S.start);
   const origDays=Math.max(1,Math.min(14,isCustomTrip()&&rec?+(rec.days||3):tripDays()));
@@ -708,6 +753,7 @@ function openDates(){
   const today0=new Date();today0.setHours(0,0,0,0);
   pickDate({
     anchor:$('#segdates'),
+    opener:triggerEl,
     label:'Change dates',
     range:true,
     start:origStart,
@@ -760,60 +806,113 @@ function openDates(){
     }
   });
 }
-function openPax(){
+function openPax(opener){
+  const triggerEl=(opener&&opener.nodeType===1)?opener:$('#segpax');
   const liveRec=window.DVB03_ACTIVE_TRIP;
-  const b09St=window.DVB09&&DVB09.getState?DVB09.getState():null;
-  let adults=b09St&&!b09St.noPax?Math.max(1,+b09St.adults||1):Math.max(1,Math.min(200,(liveRec&&liveRec.pax!=null?liveRec.pax:S.pax)||1));
-  let children=b09St&&!b09St.noPax?Math.max(0,+b09St.children||0):0;
-  const el=openLayer({kind:'pop',label:'Change travellers',anchor:$('#segpax'),html:`<div class="stepper-row"><p>Adults<span>At least 1</span></p><div class="stepper stepper--edit"><button type="button" data-a-step="-1" aria-label="Remove one adult">${ic('minus','ic ic-18')}</button><input class="input stepper-in num" id="pax-adults" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${adults}" aria-label="Number of adults"><button type="button" data-a-step="1" aria-label="Add one adult" data-focus>${ic('plus','ic ic-18')}</button></div></div><div class="stepper-row"><p>Children<span>Ages 0–17</span></p><div class="stepper stepper--edit"><button type="button" data-c-step="-1" aria-label="Remove one child">${ic('minus','ic ic-18')}</button><input class="input stepper-in num" id="pax-children" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${children}" aria-label="Number of children"><button type="button" data-c-step="1" aria-label="Add one child">${ic('plus','ic ic-18')}</button></div></div><p class="sub pax-note" id="paxcap" hidden>Up to 200 travellers.</p><p class="sub pax-note" id="paxgroup" hidden></p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" data-ok>Update</button></div>`});
-  const aIn=$('#pax-adults',el),cIn=$('#pax-children',el),gn=$('#paxgroup',el),capNote=$('#paxcap',el),okBtn=$('[data-ok]',el);
-  const aMin=$('[data-a-step="-1"]',el),aPlus=$('[data-a-step="1"]',el),cMin=$('[data-c-step="-1"]',el),cPlus=$('[data-c-step="1"]',el);
-  const sync=()=>{
+  const b09St=(window.DVB09&&DVB09.getState&&!(DVB09.isYielding&&DVB09.isYielding()))?DVB09.getState():null;
+  const wasNoPax=Boolean((b09St&&b09St.noPax)||(liveRec&&liveRec.pax==null));
+  const curDays=liveRec?Math.max(1,+(liveRec.days||3)):tripDays();
+  const nights=Math.max(0,curDays-1);
+  const purpose=(b09St&&b09St.purpose)||(liveRec&&(liveRec.purpose==='biz'||liveRec.purpose==='expo'||liveRec.purpose==='bleisure')?'Business':'Leisure');
+  const isBiz=purpose==='Business'||purpose==='Mixed';
+  let adults=wasNoPax?1:(b09St?Math.max(1,+b09St.adults||1):Math.max(1,Math.min(200,(liveRec?(+liveRec.adults||+liveRec.pax||1):S.pax)||1)));
+  let children=wasNoPax?0:(b09St?Math.max(0,+b09St.children||0):(liveRec?Math.max(0,+liveRec.children||0):0));
+  const defaultRoomsFor=(a,c)=>{
+    const tot=a+c;
+    if(nights<=0||tot<1||tot>=7)return 0;
+    const raw=isBiz?a:Math.ceil(a/2);
+    return Math.max(1,Math.min(Math.min(tot,6),raw));
+  };
+  let rooms=wasNoPax
+    ?defaultRoomsFor(1,0)
+    :(b09St&&DVB09.getRooms?DVB09.getRooms():(liveRec&&+liveRec.rooms>0?+liveRec.rooms:defaultRoomsFor(adults,children)));
+  const prevRooms=rooms;
+  const roomsSub=isBiz?'1 per adult · business':'Default · 2 adults/room';
+  const el=openLayer({kind:'pop',label:'Change travellers',anchor:$('#segpax'),opener:triggerEl,html:`<div class="stepper-row"><p>Adults<span>At least 1</span></p><div class="stepper stepper--edit"><button type="button" data-a-step="-1" aria-label="Remove one adult">${ic('minus','ic ic-18')}</button><input class="input stepper-in num" id="pax-adults" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${adults}" aria-label="Number of adults" data-focus><button type="button" data-a-step="1" aria-label="Add one adult">${ic('plus','ic ic-18')}</button></div></div><div class="stepper-row"><p>Children<span>Ages 0–17</span></p><div class="stepper stepper--edit"><button type="button" data-c-step="-1" aria-label="Remove one child">${ic('minus','ic ic-18')}</button><input class="input stepper-in num" id="pax-children" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${children}" aria-label="Number of children"><button type="button" data-c-step="1" aria-label="Add one child">${ic('plus','ic ic-18')}</button></div></div><div class="stepper-row stepper-row--rooms" id="pax-rooms-row"><p>Rooms<span>${roomsSub}</span></p><div class="stepper stepper--edit"><button type="button" data-r-step="-1" aria-label="Remove one room">${ic('minus','ic ic-18')}</button><input class="input stepper-in num" id="pax-rooms" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${rooms||1}" aria-label="Number of rooms"><button type="button" data-r-step="1" aria-label="Add one room">${ic('plus','ic ic-18')}</button></div></div><p class="sub pax-note" id="paxcap" hidden>Up to 200 travellers.</p><p class="sub pax-note" id="paxgroup" hidden></p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" data-ok>Update</button></div>`});
+  const aIn=$('#pax-adults',el),cIn=$('#pax-children',el),rRow=$('#pax-rooms-row',el),rIn=$('#pax-rooms',el),gn=$('#paxgroup',el),capNote=$('#paxcap',el),okBtn=$('[data-ok]',el);
+  const aMin=$('[data-a-step="-1"]',el),aPlus=$('[data-a-step="1"]',el),cMin=$('[data-c-step="-1"]',el),cPlus=$('[data-c-step="1"]',el),rMin=$('[data-r-step="-1"]',el),rPlus=$('[data-r-step="1"]',el);
+  const sync=(resetRooms=false)=>{
     adults=Math.max(1,Math.min(200,adults||1));
     children=Math.max(0,Math.min(200-adults,children||0));
     const tot=adults+children;
+    const showRooms=nights>0&&tot>=1&&tot<=6;
+    const maxRooms=Math.max(1,Math.min(tot,6));
+    if(resetRooms){rooms=showRooms?defaultRoomsFor(adults,children):0}
+    else if(showRooms){rooms=Math.max(1,Math.min(maxRooms,rooms||defaultRoomsFor(adults,children)))}
+    else{rooms=0}
     aIn.value=String(adults);cIn.value=String(children);
     aMin.disabled=adults<=1;aPlus.disabled=tot>=200;
     cMin.disabled=children<=0;cPlus.disabled=tot>=200;
+    if(rRow){
+      rRow.hidden=!showRooms;
+      if(showRooms){
+        rIn.value=String(rooms);
+        rMin.disabled=rooms<=1;
+        rPlus.disabled=rooms>=maxRooms;
+      }
+    }
     okBtn.disabled=false;
     gn.hidden=tot<7;
     if(tot>=7)gn.textContent=`${tot} guests · group quote mode`;
   };
-  sync();
+  sync(false);
   const commit=()=>{
     if(okBtn.disabled)return;
     const tot=adults+children;
-    if(typeof window.DVB03_ON_PAX==='function'){closeLayer();window.DVB03_ON_PAX(tot);return}
+    const showRooms=nights>0&&tot>=1&&tot<=6;
+    const finalRooms=showRooms?rooms:0;
+    if(typeof window.DVB03_ON_PAX==='function'){closeLayer();window.DVB03_ON_PAX(tot,false,{adults,children,rooms:finalRooms});return}
     const prev=S.pax;
     const prevA=b09St?b09St.adults:prev,prevC=b09St?b09St.children:0;
-    const ch=tot!==S.pax||adults!==prevA||children!==prevC;
+    const paxChanged=wasNoPax||tot!==S.pax||adults!==prevA||children!==prevC;
+    const roomsChanged=!paxChanged&&showRooms&&finalRooms!==prevRooms;
+    const ch=paxChanged||roomsChanged;
     S.pax=tot;closeLayer();
     if(ch){
-      if(window.DVB09&&DVB09.onPaxChanged)DVB09.onPaxChanged(adults,children);
+      if(window.DVB09&&DVB09.onPaxChanged)DVB09.onPaxChanged(adults,children,showRooms?finalRooms:null);
       renderAll();renderMoney(true);flashSeg('#segpax');tripChanged();
-      logChange({icon:'user',label:`Travellers changed to ${tot}`,key:`pax:${prev}`,lead:`Now planning for ${paxText()}.`,toastMsg:`Travellers changed to ${tot}`});
+      if(roomsChanged){
+        logChange({icon:'bed',label:`Rooms changed to ${finalRooms}`,key:`rooms:${prevRooms}`,lead:`Updated stays to ${pl(finalRooms,'room')}.`,toastMsg:`Updated stays to ${pl(finalRooms,'room')}`});
+      }else{
+        logChange({icon:'user',label:`Travellers changed to ${tot}`,key:`pax:${prev}:${prevA}:${prevC}:${prevRooms}`,lead:`Now planning for ${paxText()}.`,toastMsg:`Travellers changed to ${tot}`});
+      }
     }
   };
-  $$('[data-a-step]',el).forEach(b=>b.onclick=()=>{capNote.hidden=true;adults=Math.max(1,Math.min(200-children,adults+(+b.dataset.aStep)));sync()});
-  $$('[data-c-step]',el).forEach(b=>b.onclick=()=>{capNote.hidden=true;children=Math.max(0,Math.min(200-adults,children+(+b.dataset.cStep)));sync()});
+  $$('[data-a-step]',el).forEach(b=>b.onclick=()=>{capNote.hidden=true;adults=Math.max(1,Math.min(200-children,adults+(+b.dataset.aStep)));sync(true)});
+  $$('[data-c-step]',el).forEach(b=>b.onclick=()=>{capNote.hidden=true;children=Math.max(0,Math.min(200-adults,children+(+b.dataset.cStep)));sync(true)});
+  $$('[data-r-step]',el).forEach(b=>b.onclick=()=>{
+    const maxR=Math.max(1,Math.min(adults+children,6));
+    rooms=Math.max(1,Math.min(maxR,(rooms||1)+(+b.dataset.rStep)));
+    sync(false);
+  });
   aIn.oninput=()=>{
     const raw=aIn.value.replace(/\D/g,'');
     if(!raw){aIn.value='';okBtn.disabled=true;return}
     const v=parseInt(raw,10);
     if(v<1){aIn.value='0';okBtn.disabled=true;return}
     if(v+children>200){adults=200-children;capNote.hidden=false}else{adults=v;capNote.hidden=true}
-    sync();
+    sync(true);
   };
   cIn.oninput=()=>{
     const raw=cIn.value.replace(/\D/g,'');
-    if(!raw){cIn.value='';children=0;okBtn.disabled=false;return}
+    if(!raw){cIn.value='';children=0;okBtn.disabled=false;sync(true);return}
     const v=parseInt(raw,10);
     if(adults+v>200){children=200-adults;capNote.hidden=false}else{children=v;capNote.hidden=true}
-    sync();
+    sync(true);
   };
-  aIn.onblur=()=>{if(!aIn.value||+aIn.value<1)sync()};
-  cIn.onblur=()=>{if(!cIn.value)sync()};
-  [aIn,cIn].forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit()}});
+  if(rIn){
+    rIn.oninput=()=>{
+      const raw=rIn.value.replace(/\D/g,'');
+      if(!raw){rIn.value='';return}
+      const maxR=Math.max(1,Math.min(adults+children,6));
+      rooms=Math.max(1,Math.min(maxR,parseInt(raw,10)||1));
+      sync(false);
+    };
+    rIn.onblur=()=>{if(!rIn.value)sync(false)};
+  }
+  aIn.onblur=()=>{if(!aIn.value||+aIn.value<1)sync(false)};
+  cIn.onblur=()=>{if(!cIn.value)sync(false)};
+  [aIn,cIn,rIn].filter(Boolean).forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit()}});
   okBtn.onclick=commit;
 }
 // 目的地、目标预算：和日期、人数同一种极简就地浮层
@@ -1098,7 +1197,7 @@ const DEMOS={
   unavailable:()=>{S.teaGone=true;showDay(3);renderDays();$('#s-days').scrollIntoView({block:'start',behavior:'instant'})},
   states:()=>stateBar()
 };
-window.DVTRIP={S,ADD,SUPS,CITY,renderAll,renderMeta,renderCards,renderDays,renderMoney,renderSups,renderStopCard:stopHTML,syncDayCount,showDay,setView,tripChanged,markDay,tidy,snapshot,applyShared,logChange,user,ai,settle,stage,begin,end,stop,toast,loading,loaded,openLogin,openBudget,openPax,requestQuotes,ACTS,money,get job(){return job},freeTextFallback:freeText,setCustomMoney:fn=>{customMoney=fn}};
+window.DVTRIP={S,ADD,SUPS,CITY,renderAll,renderMeta,renderCards,renderDays,renderMoney,renderSups,renderStopCard:stopHTML,syncDayCount,showDay,setView,tripChanged,markDay,tidy,snapshot,applyShared,logChange,user,ai,settle,stage,begin,end,stop,toast,loading,loaded,openLogin,openBudget,openPax,openDates,scrollAnchorAndOpen,requestQuotes,ACTS,money,get job(){return job},freeTextFallback:freeText,setCustomMoney:fn=>{customMoney=fn}};
 
 // ───────── 概览 3 图横幅点击大图灯箱预览（复用官方 #lb 组件） ─────────
 (function initStripLightbox(){
@@ -1150,10 +1249,10 @@ window.DVTRIP={S,ADD,SUPS,CITY,renderAll,renderMeta,renderCards,renderDays,rende
     open(list,start,fig);
   };
   document.addEventListener('click',e=>{
-    const listedStayLink=e.target.closest('#s-days .stop--hotel[data-listed-stay] a.golink');
-    if(listedStayLink){
+    const listedStayCard=e.target.closest('#s-days .stop--hotel[data-listed-stay]');
+    if(listedStayCard&&!e.target.closest('button,[data-stop-more]')){
       e.preventDefault();
-      const sid=listedStayLink.closest('[data-listed-stay]')?.dataset.listedStay||'lakeside';
+      const sid=listedStayCard.dataset.listedStay||'lakeside';
       if(window.DVB06&&DVB06.openSingle)DVB06.openSingle(sid);
       return;
     }

@@ -391,7 +391,17 @@ body.is-b09-readonly #s-budget {
   display: none;
 }
 
-/* ───────── 4. 窄面板与手机响应式（零溢出 + 44×44 触控热区） ───────── */
+/* ───────── 4. 人数浮层第 3 行「房间数」轻分隔 & 窄屏防底栏遮挡留白 ───────── */
+.stepper-row--rooms {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+#scroll .wrap {
+  padding-bottom: 148px;
+}
+
 @container trip (max-width: 600px) {
   #s-budget .budget {
     padding: 16px;
@@ -404,6 +414,10 @@ body.is-b09-readonly #s-budget {
 }
 
 @media (max-width: 1023px) {
+  #scroll .wrap {
+    padding-bottom: 164px;
+  }
+
   .b09-row-btn {
     min-height: 48px;
   }
@@ -415,6 +429,10 @@ body.is-b09-readonly #s-budget {
 }
 
 @media (max-width: 359px) {
+  #scroll .wrap {
+    padding-bottom: 196px;
+  }
+
   #bottom {
     flex-wrap: wrap;
     gap: 8px;

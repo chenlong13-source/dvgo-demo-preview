@@ -525,7 +525,7 @@ function openAddDrawer(day=2,initTab='items'){
 /* ───────── 3. 右侧纯白无遮罩「换同城酒店」抽屉（对齐 B04 v3.0.6 · 仅展后台真实房型/亮点，零空壳待确认标与假评分） ───────── */
 const STAY_KEY={lakeside:'lakeside',courtyard:'inn',hillview:'hillview'};
 function ensureHillview(){
-  if(window.DV&&DV.STAYS&&!DV.STAYS.hillview)DV.STAYS.hillview={name:'Huangling Terrace Boutique Hotel',img:'pool-room-forest',href:'detail.html',rooms:[{n:'Valley-view room',p:118}]};
+  if(window.DV&&DV.STAYS&&!DV.STAYS.hillview)DV.STAYS.hillview={name:'Huangling Terrace Boutique Hotel',img:'pool-room-forest',href:'',listedSingleId:'',rooms:[{n:'Valley-view room',p:118}]};
   const t=T();if(t&&t.S.room&&t.S.room.hillview==null)t.S.room.hillview=0;
 }
 function applyStay(st){
@@ -889,7 +889,14 @@ body{font:400 13px/20px -apple-system,"PingFang SC","Noto Sans SC",sans-serif;co
 
 function openPdfModal(opener){
   const ro=isReadonly();
-  if(ro)B04_STATE.pdfIncludePrice=false;
+  const signedIn=window.DVStore?DVStore.getUser().signedIn!==false:true;
+  if(ro){B04_STATE.pdfIncludePrice=false}
+  else if(signedIn){
+    try{const saved=localStorage.getItem('dvgo-pdf-price');if(saved==='0'||saved==='1')B04_STATE.pdfIncludePrice=saved==='1'}catch(_){}
+  }else{
+    B04_STATE.pdfIncludePrice=true;
+    try{localStorage.removeItem('dvgo-pdf-price')}catch(_){}
+  }
   const el=DV.openLayer({kind:'modal',label:'Export PDF',opener,html:`${DV.X}<h2>Export itinerary PDF</h2>
 <p class="sub">Clean A4 visual layout with photos, stays and daily cards.</p>
 <div class="b04-chk-list">
@@ -906,6 +913,7 @@ function openPdfModal(opener){
   $('.layer-x',el)?.addEventListener('click',()=>{if(pdfTimer){clearTimeout(pdfTimer);pdfTimer=0}});
   goBtn.onclick=()=>{
     B04_STATE.pdfIncludePrice=ro?false:($('#b04-pdf-price',el)?.getAttribute('aria-checked')==='true');
+    if(!ro&&signedIn){try{localStorage.setItem('dvgo-pdf-price',B04_STATE.pdfIncludePrice?'1':'0')}catch(_){}}
     goBtn.disabled=true;goBtn.textContent='Generating PDF…';
     pdfTimer=setTimeout(()=>{
       pdfTimer=0;

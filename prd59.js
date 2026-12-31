@@ -989,57 +989,126 @@ window.DVPRD59_ROUTE=async function(text){
     return true;
   }
 
-  // 5) 人数 + 预算合并处理与真实数学比对（彻底根治硬编码 US$260 误报超支！）
+  // 5) 人数 + 房间数 + 目标预算单源算价（100% 读取 DVB09 公式，彻底消除左右金额打架与超目标双按钮卡片）
   const parsedPax=window.DVIntent?DVIntent.extractPax(t):null;
   const parsedBud=window.DVIntent?DVIntent.extractBudget(t):null;
+  const wantOwnRoom=/每人一间|一人一间|各住一间|单独住|单人间|1\s*room\s*(?:each|per)|own\s+room|separate\s+rooms?/i.test(t);
+  const wantShareRoom=/合住|拼房|两人一间|2\s*人一间|双人间|share\s+(?:a\s+)?rooms?|2\s*(?:adults?|people|persons?)\s*(?:per|\/)\s*room/i.test(t);
+  const roomNumMatch=t.match(/(?:要|改|换|需要|定|订|调成?|设为?|共|住|给我)?\s*(\d+)\s*间房?|(\d+)\s*rooms?/i);
+  const hasRoomIntent=wantOwnRoom||wantShareRoom||Boolean(roomNumMatch);
   const hasBudgetWord=/budget|预算/i.test(low);
-  if(parsedPax!=null||parsedBud||hasBudgetWord){
+  if(parsedPax!=null||parsedBud||hasRoomIntent||hasBudgetWord){
     ask.value='';if(T)T.user(t);
+    const b09=window.DVB09&&!(DVB09.isYielding&&DVB09.isYielding())?DVB09:null;
+    const b09St=b09&&b09.getState?b09.getState():null;
     const prevPax=T?T.S.pax:1;
+    const prevA=b09St?b09St.adults:prevPax,prevC=b09St?b09St.children:0;
+    const prevRooms=b09&&b09.getRooms?b09.getRooms():Math.ceil(prevPax/2);
     const prevBud=T?T.S.budget:0,prevBudCur=T?T.S.budgetCur:'';
-    let paxChanged=false,budChanged=false;
-    if(parsedPax!=null&&T&&parsedPax!==T.S.pax){T.S.pax=parsedPax;paxChanged=true}
-    if(parsedBud&&T){T.S.budget=parsedBud.amount;T.S.budgetCur=parsedBud.currency;budChanged=true}
-    if(paxChanged||budChanged){T.renderAll();T.renderMoney(true)}
+    let paxChanged=false,budChanged=false,roomsChanged=false;
 
-    const curM=T?T.money():{rows:[],text:'US$310–390'};
-    const loVal=curM.rows.reduce((s,r)=>s+r.lo,0);
-    const isGrp=T&&T.S.pax>=7;
+    if(parsedPax!=null&&T&&(parsedPax!==T.S.pax||(b09St&&b09St.noPax))){
+      T.S.pax=parsedPax;
+      if(b09&&b09.onPaxChanged)b09.onPaxChanged(parsedPax,0,null);
+      paxChanged=true;
+    }
+
+    const curTotPax=(b09St&&!b09St.noPax)?(b09St.adults+b09St.children):(T?T.S.pax:1);
+    const curAdults=(b09St&&!b09St.noPax)?b09St.adults:curTotPax;
+    const curNights=T?Math.max(0,(+(T.S.days||3))-1):2;
+    let appliedRooms=b09&&b09.getRooms?b09.getRooms():prevRooms;
+
+    if(hasRoomIntent&&b09&&b09.setRooms){
+      if(curNights<=0){
+        if(T)T.ai(isZh
+          ?`<p class="lead">当前是 1 日游，不含过夜住宿，无需设置房间数。</p>`
+          :`<p class="lead">This is a day trip with no overnight stay, so no rooms are needed.</p>`);
+        return true;
+      }
+      if(curTotPax>=7){
+        if(T)T.ai(isZh
+          ?`<p class="lead">当前为 ${curTotPax} 人大团模式，房间数请直接发大团询价由服务商按团房配比报价。</p>`
+          :`<p class="lead">For groups of ${curTotPax}, rooms are confirmed directly with suppliers via group quotes.</p>`);
+        return true;
+      }
+      const maxR=Math.max(1,Math.min(curTotPax,6));
+      let wanted=appliedRooms;
+      if(roomNumMatch)wanted=parseInt(roomNumMatch[1]||roomNumMatch[2],10)||1;
+      else if(wantOwnRoom)wanted=curAdults;
+      else if(wantShareRoom)wanted=Math.ceil(curAdults/2);
+      const nextR=Math.max(1,Math.min(maxR,wanted));
+      appliedRooms=b09.setRooms(nextR);
+      roomsChanged=appliedRooms!==prevRooms||wantOwnRoom||wantShareRoom||Boolean(roomNumMatch);
+    }
+
     if(parsedBud&&T){
-      const budDisp=parsedBud.currency==='CNY'?`CNY ${parsedBud.amount.toLocaleString('en-US')}`:`US$${parsedBud.amount.toLocaleString('en-US')}`;
-      const userTotalUsd=parsedBud.perPerson?(parsedBud.usd*T.S.pax):parsedBud.usd;
-      const undoKey=paxChanged?`pax:${prevPax}`:`budget:${prevBud}:${prevBudCur}`;
+      const lockedAmt=parsedBud.perPerson?Math.round(parsedBud.amount*Math.max(1,curTotPax)):Math.round(parsedBud.amount);
+      T.S.budget=lockedAmt;T.S.budgetCur=parsedBud.currency;
+      if(b09&&b09.onBudgetUpdated)b09.onBudgetUpdated(lockedAmt,parsedBud.currency);
+      budChanged=true;
+    }
+
+    if(paxChanged||budChanged||roomsChanged){
+      T.renderAll();T.renderMoney(true);
+      if(T.tripChanged)T.tripChanged();
+    }
+
+    const est=b09&&b09.getEstimate?b09.getEstimate():null;
+    const estText=est&&est.mode==='normal'?est.totalText:(T?T.money().text:'US$308–338');
+    const isGrp=est?est.mode==='group':(T&&T.S.pax>=7);
+    const dispCur=est?est.dispCur:'USD';
+    const sym=dispCur==='CNY'?'CNY ':'US$';
+
+    if(roomsChanged&&!parsedBud&&!paxChanged&&T){
+      const undoHtml=`<div class="change">${ic('i-bed','ic ic-18')}<span><b>${isZh?`房间数已改为 ${appliedRooms} 间`:`Rooms changed to ${appliedRooms}`}</b></span><button class="u" data-undo="rooms:${prevRooms}">${isZh?'撤销':'Undo'}</button></div>`;
+      T.ai((isZh
+        ?`<p class="lead">已按 ${appliedRooms} 间房更新住宿，当前整趟参考估算为 <span class="num">${esc(estText)}</span>。</p>`
+        :`<p class="lead">Updated stays to ${appliedRooms} ${appliedRooms===1?'room':'rooms'} — trip estimate is now <span class="num">${esc(estText)}</span>.</p>`)+undoHtml);
+      return true;
+    }
+
+    if(parsedBud&&T){
+      const budDisp=T.S.budgetCur==='CNY'?`CNY ${T.S.budget.toLocaleString('en-US')}`:`US$${T.S.budget.toLocaleString('en-US')}`;
+      const undoKey=paxChanged?`pax:${prevPax}:${prevA}:${prevC}:${prevRooms}`:`budget:${prevBud}:${prevBudCur}`;
       const undoLbl=isZh
-        ?`${paxChanged?`人数改为 ${T.S.pax} 人`:''}${paxChanged&&budChanged?' · ':''}${budChanged?`预算设为 ${budDisp}`:''}`
-        :`${paxChanged?`Travellers: ${T.S.pax}`:''}${paxChanged&&budChanged?' · ':''}${budChanged?`Budget: ${budDisp}`:''}`;
+        ?`${paxChanged?`人数改为 ${curTotPax} 人`:''}${paxChanged&&roomsChanged?` · ${appliedRooms} 间`:''}${(paxChanged||roomsChanged)&&budChanged?' · ':''}${budChanged?`目标预算 ${budDisp}`:''}`
+        :`${paxChanged?`Travellers: ${curTotPax}`:''}${paxChanged&&roomsChanged?` · ${appliedRooms} rooms`:''}${(paxChanged||roomsChanged)&&budChanged?' · ':''}${budChanged?`Target: ${budDisp}`:''}`;
       const undoHtml=`<div class="change">${ic('i-ticket','ic ic-18')}<span><b>${esc(undoLbl)}</b></span><button class="u" data-undo="${esc(undoKey)}">${isZh?'撤销':'Undo'}</button></div>`;
+      const targetDisp=b09&&b09.getTargetBudget?b09.getTargetBudget(dispCur):T.S.budget;
+      const grandLo=est&&est.mode==='normal'?est.grandLo:0;
+      const grandHi=est&&est.mode==='normal'?est.grandHi:0;
       if(isGrp){
         T.ai((isZh
-          ?`<p class="lead">已更新为 ${T.S.pax} 人大团并记下参考预算 ${budDisp}。7 人及以上自动切换大团定制询价模式，右侧可一键向大团服务商询价。</p>`
-          :`<p class="lead">Updated to ${T.S.pax} guests with a ${budDisp} target — switched to custom group quotes on the right.</p>`)+undoHtml);
-      }else if(userTotalUsd>=loVal){
+          ?`<p class="lead">已更新为 ${curTotPax} 人大团并设目标预算 ${budDisp}。7 人及以上请直接发起大团询价。</p>`
+          :`<p class="lead">Updated to ${curTotPax} guests with a ${budDisp} target — request a group quote on the right.</p>`)+undoHtml);
+      }else if(grandHi-targetDisp<1){
         T.ai((isZh
-          ?`<p class="lead">${paxChanged?`已更新为 ${T.S.pax} 人，`:''}预算上限已设为 ${budDisp}。当前估算约 <span class="num">${esc(curM.text)}</span>，完全在你的预算内。</p>`
-          :`<p class="lead">${paxChanged?`Updated to ${DV.paxText(T.S.pax)} and `:''}set your budget to ${budDisp}. Current estimate (<span class="num">${esc(curM.text)}</span>) fits comfortably within it.</p>`)+undoHtml);
+          ?`<p class="lead">${paxChanged?`已更新为 ${curTotPax} 人，`:''}目标预算已设为 ${budDisp}，当前参考估算 <span class="num">${esc(estText)}</span> 在目标内。</p>`
+          :`<p class="lead">${paxChanged?`Updated to ${DV.paxText(curTotPax)} and `:''}set target budget to ${budDisp}. Estimate (<span class="num">${esc(estText)}</span>) fits within target.</p>`)+undoHtml);
       }else{
-        const overUsd=Math.max(1,loVal-userTotalUsd);
-        const overDisp=window.DV?DV.money(overUsd):`US$${overUsd}`;
-        const m=T.ai((isZh
-          ?`<p class="lead">${paxChanged?`已更新为 ${T.S.pax} 人，`:''}当前行程估算约 <span class="num">${esc(curM.text)}</span>，比你的 ${budDisp} 目标略高约 ${overDisp}。</p><div class="clarify-card"><p><b>怎么调整更合适？</b></p><div class="clarify-acts"><button type="button" class="btn btn--s btn--line" id="bw-stay">换成老街庭院客栈省预算</button><button type="button" class="btn btn--s btn--line" id="bw-keep">保留当前安排</button></div></div>`
-          :`<p class="lead">${paxChanged?`Updated to ${DV.paxText(T.S.pax)}. `:''}Your current estimate (<span class="num">${esc(curM.text)}</span>) is about ${overDisp} over your ${budDisp} target.</p><div class="clarify-card"><p><b>How would you like to adjust?</b></p><div class="clarify-acts"><button type="button" class="btn btn--s btn--line" id="bw-stay">Switch to Old Street Inn</button><button type="button" class="btn btn--s btn--line" id="bw-keep">Keep current plan</button></div></div>`)+undoHtml);
-        $('#bw-stay',m)?.addEventListener('click',()=>{if(T.S.stay!=='inn'){T.S.stay='inn';T.renderAll();T.renderMoney(true)}toast(isZh?'已换成老街庭院客栈':'Switched to Old Street Courtyard Inn')});
-        $('#bw-keep',m)?.addEventListener('click',()=>toast(isZh?'已保留当前安排':'Kept your current itinerary'));
+        const loDiff=grandLo-targetDisp,hiDiff=grandHi-targetDisp;
+        const overTxt=loDiff>=1
+          ?(loDiff===hiDiff?`${sym}${loDiff.toLocaleString('en-US')}`:`${sym}${loDiff.toLocaleString('en-US')}–${hiDiff.toLocaleString('en-US')}`)
+          :`${sym}${hiDiff.toLocaleString('en-US')}`;
+        T.ai((isZh
+          ?`<p class="lead">${paxChanged?`已更新为 ${curTotPax} 人，`:''}当前参考估算 <span class="num">${esc(estText)}</span>，${loDiff>=1?`超出目标约 ${overTxt}`:`高估时略超目标约 ${overTxt}`}。想换高性价比住宿直接告诉我。</p>`
+          :`<p class="lead">${paxChanged?`Updated to ${DV.paxText(curTotPax)}. `:''}Estimate (<span class="num">${esc(estText)}</span>) is ${loDiff>=1?`about ${overTxt}`:`up to ${overTxt}`} over your ${budDisp} target. Tell me if you want a lower-cost stay.</p>`)+undoHtml);
       }
       return true;
     }
+
     if(parsedPax!=null&&T){
-      const undoHtml=`<div class="change">${ic('i-user','ic ic-18')}<span><b>${isZh?`同行人数已改为 ${T.S.pax} 人`:`Travellers changed to ${T.S.pax}`}</b></span><button class="u" data-undo="pax:${prevPax}">${isZh?'撤销':'Undo'}</button></div>`;
+      const undoHtml=`<div class="change">${ic('i-user','ic ic-18')}<span><b>${isZh?`同行人数已改为 ${curTotPax} 人${roomsChanged?` · ${appliedRooms} 间`:''}`:`Travellers changed to ${curTotPax}${roomsChanged?` · ${appliedRooms} rooms`:''}`}</b></span><button class="u" data-undo="pax:${prevPax}:${prevA}:${prevC}:${prevRooms}">${isZh?'撤销':'Undo'}</button></div>`;
       T.ai((isGrp
-        ?(isZh?`<p class="lead">已更新为 ${T.S.pax} 人大团，切换大团定制询价模式并隐藏散客累加总价。</p>`:`<p class="lead">Updated to ${T.S.pax} guests — switched to group quote mode.</p>`)
-        :(isZh?`<p class="lead">已更新为 ${T.S.pax} 人，当前参考估算已重算为 <span class="num">${esc(curM.text)}</span>。</p>`:`<p class="lead">Updated to ${DV.paxText(T.S.pax)} — estimate refreshed to <span class="num">${esc(curM.text)}</span>.</p>`))+undoHtml);
+        ?(isZh?`<p class="lead">已更新为 ${curTotPax} 人大团，散客单价不直接累加，可直接发起大团询价。</p>`:`<p class="lead">Updated to ${curTotPax} guests — switched to group quote mode.</p>`)
+        :(isZh?`<p class="lead">已更新为 ${curTotPax} 人${curNights>0?`（${appliedRooms} 间房）`:''}，当前整趟参考估算为 <span class="num">${esc(estText)}</span>。</p>`:`<p class="lead">Updated to ${DV.paxText(curTotPax)}${curNights>0?` (${appliedRooms} ${appliedRooms===1?'room':'rooms'})`:''} — estimate refreshed to <span class="num">${esc(estText)}</span>.</p>`))+undoHtml);
       return true;
     }
-    applyBudgetWarn();
+    if(T){
+      T.ai(isZh
+        ?`<p class="lead">当前整趟参考估算为 <span class="num">${esc(estText)}</span>，点开右侧「预算」可核对各项明细。</p>`
+        :`<p class="lead">Your current trip estimate is <span class="num">${esc(estText)}</span>. Expand any row in Budget on the right for the breakdown.</p>`);
+    }
     return true;
   }
 

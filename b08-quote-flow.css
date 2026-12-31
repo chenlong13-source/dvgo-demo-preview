@@ -26,14 +26,23 @@
   display:grid;gap:12px;text-align:center;
 }
 
-.b08-scope-bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.b08-sec-lbl{font-size:15px;line-height:20px;font-weight:600;color:var(--ink)}
 .b08-sec{display:grid;gap:12px}
 .b08-sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .b08-sec-h h3{font-size:15px;line-height:20px;color:var(--ink)}
 
-.b08-part-list{display:grid;gap:8px;padding:12px 16px;border-radius:var(--r-row);background:var(--fill)}
-.b08-part-row{display:flex;align-items:center;gap:12px;font-size:14px;line-height:20px;color:var(--ink);cursor:pointer}
+.b08-step-card{display:grid;gap:12px;padding:12px 16px;border-radius:var(--r-row);background:var(--fill)}
+.b08-step-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.b08-step-row+.b08-step-row{padding-top:12px;border-top:1px solid var(--line)}
+.b08-step-lbl{display:grid;gap:2px;min-width:0}
+.b08-step-lbl strong{font-size:14px;line-height:20px;font-weight:600;color:var(--ink)}
+.b08-step-lbl span{font-size:12px;line-height:16px;color:var(--ink-3)}
+
+.b08-sum-box{display:grid;gap:12px;padding:12px 16px;border-radius:var(--r-row);background:var(--fill)}
+.b08-sum-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;font-size:14px;line-height:20px}
+.b08-sum-row>span:first-child{color:var(--ink-2);flex:none}
+.b08-sum-val{display:grid;gap:2px;text-align:right;min-width:0}
+.b08-sum-val strong{font-weight:600;color:var(--ink)}
+.b08-sum-val .sub{font-size:12px;line-height:16px}
 
 .b08-sup-list{display:grid;gap:12px}
 .b08-sup-card{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:12px;padding:12px 16px;text-align:left}

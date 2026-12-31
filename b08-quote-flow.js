@@ -19,16 +19,79 @@
   const STATE = {
     open: false,
     expanded: false,
-    scope: 'all',
     showNote: false,
     lockedMode: false,
     pickingSup: true,
     pickedSup: '',
+    needPax: false,
+    adults: 1,
+    children: 0,
+    rooms: 1,
+    isBiz: false,
+    nights: 2,
     note: '',
     file: null,
-    parts: [],
     err: ''
   };
+
+  function readB09Context() {
+    const liveRec = window.DVB03_ACTIVE_TRIP || null;
+    const b09Active = Boolean(window.DVB09 && DVB09.getState && !(DVB09.isYielding && DVB09.isYielding()));
+    const b09St = b09Active ? DVB09.getState() : null;
+    const isNoPax = Boolean((b09St && b09St.noPax) || (liveRec && liveRec.pax == null));
+    const isFail = Boolean(b09St && b09St.estimateFailed);
+    const isUndated = Boolean(b09St && b09St.undated);
+    const days = liveRec
+      ? Math.max(1, +(liveRec.days || 3))
+      : (window.DVTRIP && DVTRIP.S ? Math.max(1, +(DVTRIP.S.days || 3)) : 3);
+    const nights = Math.max(0, days - 1);
+    const purpose = (b09St && b09St.purpose)
+      || (liveRec && ['biz', 'expo', 'bleisure'].includes(liveRec.purpose) ? 'Business' : 'Leisure');
+    const isBiz = purpose === 'Business' || purpose === 'Mixed';
+    const adults = isNoPax
+      ? 0
+      : (b09St ? Math.max(1, +b09St.adults || 1) : Math.max(1, +(liveRec?.adults || liveRec?.pax || window.DVTRIP?.S?.pax || 1)));
+    const children = isNoPax
+      ? 0
+      : (b09St ? Math.max(0, +b09St.children || 0) : Math.max(0, +(liveRec?.children || 0)));
+    const totPax = adults + children;
+    const defRooms = (totPax < 1 || totPax >= 7 || nights <= 0)
+      ? 0
+      : Math.max(1, Math.min(Math.min(totPax, 6), isBiz ? adults : Math.ceil(adults / 2)));
+    const rooms = isNoPax
+      ? 0
+      : (b09Active && DVB09.getRooms ? DVB09.getRooms() : (liveRec && +liveRec.rooms > 0 ? +liveRec.rooms : defRooms));
+    const dispCur = (window.DVB03 && DVB03.getCurrency)
+      ? (DVB03.getCurrency() === 'CNY' ? 'CNY' : 'USD')
+      : (window.DVStore ? DVStore.getCurrency() : 'USD');
+    const sym = dispCur === 'CNY' ? 'CNY ' : 'US$';
+    const targetAmt = b09Active && DVB09.getTargetBudget
+      ? DVB09.getTargetBudget(dispCur)
+      : (liveRec && +liveRec.budgetCap > 0
+        ? ((liveRec.budgetCur || 'USD') === dispCur ? Math.round(+liveRec.budgetCap) : Math.round(dispCur === 'CNY' ? +liveRec.budgetCap * 7.2 : +liveRec.budgetCap / 7.2))
+        : 0);
+    const targetText = targetAmt > 0 ? `${sym}${targetAmt.toLocaleString('en-US')}` : '';
+    const est = (b09Active && DVB09.getEstimate) ? DVB09.getEstimate() : null;
+    // 读取本行程关联已付/30分钟待付单据（严禁透他商实付额，仅透品类/城市/日期/份数）
+    const paidItems = [];
+    if (window.DVStore) {
+      const tid = currentTripId();
+      const orders = Object.values(DVStore.get().orders || {});
+      orders.forEach((o) => {
+        if (!o || o.tripId !== tid) return;
+        if (o.st === 'cancelled' || o.st === 'refunded') return;
+        paidItems.push(`${o.cat || o.item || 'Booking'}${o.dates ? ` · ${o.dates}` : ''}`);
+      });
+    }
+    return { liveRec, b09Active, b09St, isNoPax, isFail, isUndated, days, nights, purpose, isBiz, adults, children, rooms, dispCur, sym, targetText, est, paidItems };
+  }
+
+  function calcDrawerDefaultRooms(a, c) {
+    const tot = a + c;
+    if (STATE.nights <= 0 || tot < 1 || tot >= 7) return 0;
+    const raw = STATE.isBiz ? a : Math.ceil(a / 2);
+    return Math.max(1, Math.min(Math.min(tot, 6), raw));
+  }
 
   function currentTripId() {
     const hp = new URLSearchParams((location.hash || '').replace(/^#/, ''));
@@ -75,35 +138,23 @@
   }
 
   function readLiveSnapshot() {
-    const title = ($('#s-top h1')?.textContent || t('当前定制行程', 'Your custom trip')).trim();
+    const ctx = readB09Context();
+    const title = ($('#s-top h1')?.textContent || 'Your custom trip').trim();
     const place = ($('#segplace')?.textContent || '').trim();
     const dates = ($('#segdates')?.textContent || '').trim();
-    const paxTxt = ($('#segpax')?.textContent || '').trim();
-    const paxMatch = paxTxt.match(/\d+/);
-    const pax = paxMatch ? parseInt(paxMatch[0], 10) : 2;
-    const totalTxt = ($('#total')?.textContent || '').trim();
-    const dayCards = $$('#s-days .day-card, #s-days .daysec');
+    const paxTxt = ctx.isNoPax ? '' : ($('#segpax')?.textContent || '').trim();
+    const pax = ctx.isNoPax ? 0 : (ctx.adults + ctx.children);
+    const totalTxt = ctx.isFail ? '' : ($('#total2')?.textContent || $('#total')?.textContent || '').trim();
+    const dayCards = $$('#s-days .daypanel:not([hidden]), #s-days .day-card, #s-days .daysec');
     const stopEls = $$('#s-days .stop');
     const stopNames = stopEls.map(el => ($('h4, .stop-h, .stop-title', el)?.textContent || '').trim()).filter(Boolean);
     const stayName = stopNames.find(n => /stay|hotel|guesthouse|inn|庭院|酒店|民宿|入住|Check in/i.test(n)) || '';
     const imgEl = $('#s-top img, #s-days img');
     const imgSrc = imgEl ? (imgEl.getAttribute('src') || 'img/hero.jpg').replace(/^img\//, '') : 'hero.jpg';
-    const dayCount = Math.max(1, dayCards.length || (window.DVB03_ACTIVE_TRIP && DVB03_ACTIVE_TRIP.days) || 3);
+    const dayCount = Math.max(1, ctx.days || dayCards.length || 3);
     const stopCount = stopNames.length;
-    const sig = `${title}|${dates}|${pax}|${dayCount}|${stopCount}|${stayName}|${stopNames.slice(0, 6).join(',')}`;
+    const sig = `${title}|${dates}|${pax}|${ctx.rooms}|${dayCount}|${stopCount}|${stayName}|${stopNames.slice(0, 6).join(',')}`;
     return { title, place, dates, paxTxt, pax, totalTxt, dayCount, stopCount, stopNames, stayName, img: imgSrc, sig };
-  }
-
-  function buildParts(snap) {
-    const items = [];
-    if (snap.stayName) {
-      items.push({ id: 'stay', label: snap.stayName, sub: t('行程内住宿', 'Stay in plan'), on: true });
-    } else {
-      items.push({ id: 'stay', label: t(`${Math.max(1, snap.dayCount - 1)} 晚精选住宿`, `${Math.max(1, snap.dayCount - 1)} nights accommodation`), sub: t('需服务商报价', 'Needs quote'), on: true });
-    }
-    items.push({ id: 'car', label: t(`${snap.dayCount} 天当地专车与司机`, `${snap.dayCount}-day private car & driver`), sub: t('全程点对点', 'Private transfers'), on: true });
-    items.push({ id: 'guide', label: t('在地双语向导与景点门票', 'Local guide & tickets'), sub: t(`${snap.stopCount || snap.dayCount * 2} 处行程站点`, `${snap.stopCount || snap.dayCount * 2} stops`), on: true });
-    return items;
   }
 
   function findActiveQuoteForTrip() {
@@ -121,7 +172,7 @@
     const nums = (totalTxt || '').replace(/,/g, '').match(/\d+/g);
     if (nums && nums.length >= 2) return Math.round((parseInt(nums[0], 10) + parseInt(nums[1], 10)) / 2);
     if (nums && nums.length === 1) return parseInt(nums[0], 10);
-    return Math.max(380, pax * 260);
+    return Math.max(380, Math.max(1, pax) * 260);
   }
 
   function openQuoteDrawer(preSupId, opts = {}) {
@@ -137,7 +188,7 @@
       return;
     }
     const sups = readLiveSuppliers();
-    const snap = readLiveSnapshot();
+    const ctx = readB09Context();
     const hasPre = !!(preSupId && sups.some(s => s.id === preSupId));
     STATE.open = true;
     STATE.expanded = false;
@@ -145,7 +196,12 @@
     STATE.pickedSup = hasPre ? preSupId : sups[0].id;
     STATE.lockedMode = opts.locked === true || hasPre;
     STATE.pickingSup = !STATE.lockedMode;
-    STATE.parts = buildParts(snap);
+    STATE.needPax = ctx.isNoPax;
+    STATE.isBiz = ctx.isBiz;
+    STATE.nights = ctx.nights;
+    STATE.adults = ctx.isNoPax ? 0 : ctx.adults;
+    STATE.children = ctx.isNoPax ? 0 : ctx.children;
+    STATE.rooms = ctx.isNoPax ? 0 : ctx.rooms;
     renderDrawer();
   }
 
@@ -158,36 +214,108 @@
     if (!STATE.open) { drawerRoot.innerHTML = ''; return; }
     const sups = readLiveSuppliers();
     const snap = readLiveSnapshot();
+    const ctx = readB09Context();
+    const totPax = STATE.adults + STATE.children;
+    const isGrp = totPax >= 7;
+    const showRooms = STATE.nights > 0 && totPax >= 1 && totPax <= 6;
+    const maxRooms = Math.max(1, Math.min(totPax, 6));
+    if (showRooms && (STATE.rooms < 1 || STATE.rooms > maxRooms)) {
+      STATE.rooms = calcDrawerDefaultRooms(STATE.adults, STATE.children);
+    }
+    const paxSub = totPax > 0
+      ? (isZh() ? `${totPax} 人` : (totPax === 1 ? '1 traveller' : `${totPax} travellers`))
+      : (isZh() ? '人数待确认' : 'Travellers to confirm');
     const head = DV.ui.drawerHead({
-      title: t('发送询价', 'Request a quote'),
-      sub: [snap.title, snap.dates, snap.paxTxt].filter(Boolean).join(' · '),
-      closeLabel: t('关闭', 'Close'),
+      title: 'Request a quote',
+      sub: [snap.title, snap.dates, paxSub].filter(Boolean).join(' · '),
+      closeLabel: 'Close',
       headCls: 'b08-td-head',
       expanded: STATE.expanded,
       expandId: 'b08-td-exp'
     });
 
+    // 4 项参考摘要（克制紧凑，绝不堆逻辑说明书；算价失败标暂不可用且绝不阻断发送）
+    let estDisplay = '';
+    let estBoundary = '';
+    if (ctx.isFail) {
+      estDisplay = 'Estimate unavailable';
+    } else if (isGrp) {
+      estDisplay = 'Custom group quote';
+    } else if (STATE.needPax && STATE.adults < 1) {
+      estDisplay = 'Add travellers to calculate';
+    } else if (ctx.est && ctx.est.mode === 'normal') {
+      estDisplay = ctx.est.totalText;
+      estBoundary = ctx.est.subText || '';
+    } else if (snap.totalTxt) {
+      estDisplay = snap.totalTxt;
+      estBoundary = 'Excludes arrival & departure transport';
+    } else {
+      estDisplay = 'Estimate unavailable';
+    }
+
+    const roomsSub = STATE.isBiz ? '1 per adult · business' : 'Default · 2 adults/room';
+    const sendDisabled = (STATE.needPax && STATE.adults < 1) || Boolean(STATE.file && STATE.file.err);
+
     drawerRoot.innerHTML = `
-      <aside class="b04-drawer b08-trip-drawer${STATE.expanded ? ' is-expanded' : ''}" role="dialog" aria-modal="false" aria-label="${t('发送询价', 'Request a quote')}">
+      <aside class="b04-drawer b08-trip-drawer${STATE.expanded ? ' is-expanded' : ''}" role="dialog" aria-modal="false" aria-label="Request a quote">
         ${head}
         <div class="b08-td-body">
-          <div class="b08-scope-bar">
-            <span class="b08-sec-lbl">${t('询价范围', 'Scope')}</span>
-            <div class="seg-pill" role="radiogroup" aria-label="${t('询价范围', 'Quote scope')}">
-              <button type="button" class="${STATE.scope === 'all' ? 'is-on' : ''}" role="radio" aria-checked="${STATE.scope === 'all'}" data-b08-scope="all">${t('整趟行程', 'Entire trip')}</button>
-              <button type="button" class="${STATE.scope === 'part' ? 'is-on' : ''}" role="radio" aria-checked="${STATE.scope === 'part'}" data-b08-scope="part">${t('仅询部分', 'Selected items')}</button>
-            </div>
-          </div>
-          ${STATE.scope === 'part' ? `
-            <div class="b08-part-list">
-              ${STATE.parts.map((p, idx) => `<label class="b08-part-row">${DV.ui.checkbox({ value: p.id, checked: p.on, attrs: `data-b08-part="${idx}"` })}<span>${esc(p.label)}</span></label>`).join('')}
-            </div>
+          ${STATE.needPax ? `
+            <section class="b08-sec" id="b08-needpax-sec">
+              <div class="b08-sec-h"><h3>Travellers</h3><span class="sub">Required</span></div>
+              <div class="b08-step-card">
+                <div class="b08-step-row">
+                  <div class="b08-step-lbl"><strong>Adults</strong><span>At least 1</span></div>
+                  <div class="stepper" role="group" aria-label="Adults">
+                    <button type="button" data-b08-adult="-1"${STATE.adults <= 0 ? ' disabled' : ''} aria-label="Remove one adult">${ic('minus', 'ic ic-16')}</button>
+                    <output class="num" id="b08-pax-adults">${STATE.adults}</output>
+                    <button type="button" data-b08-adult="1"${totPax >= 200 ? ' disabled' : ''} aria-label="Add one adult">${ic('plus', 'ic ic-16')}</button>
+                  </div>
+                </div>
+                <div class="b08-step-row">
+                  <div class="b08-step-lbl"><strong>Children</strong><span>Ages 0–17</span></div>
+                  <div class="stepper" role="group" aria-label="Children">
+                    <button type="button" data-b08-child="-1"${STATE.children <= 0 ? ' disabled' : ''} aria-label="Remove one child">${ic('minus', 'ic ic-16')}</button>
+                    <output class="num" id="b08-pax-children">${STATE.children}</output>
+                    <button type="button" data-b08-child="1"${totPax >= 200 ? ' disabled' : ''} aria-label="Add one child">${ic('plus', 'ic ic-16')}</button>
+                  </div>
+                </div>
+              </div>
+              ${STATE.adults < 1 ? `<p class="sub" id="b08-pax-hint">Add at least 1 adult to send.</p>` : ''}
+            </section>
           ` : ''}
 
+          ${showRooms ? `
+            <section class="b08-sec" id="b08-rooms-sec">
+              <div class="b08-step-card">
+                <div class="b08-step-row">
+                  <div class="b08-step-lbl"><strong>Rooms</strong><span>${roomsSub}</span></div>
+                  <div class="stepper" role="group" aria-label="Rooms">
+                    <button type="button" data-b08-room="-1"${STATE.rooms <= 1 ? ' disabled' : ''} aria-label="Remove one room">${ic('minus', 'ic ic-16')}</button>
+                    <output class="num" id="b08-rooms-val">${STATE.rooms}</output>
+                    <button type="button" data-b08-room="1"${STATE.rooms >= maxRooms ? ' disabled' : ''} aria-label="Add one room">${ic('plus', 'ic ic-16')}</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          ` : ''}
+
+          <section class="b08-sum-box" aria-label="Reference summary">
+            ${ctx.targetText ? `<div class="b08-sum-row"><span>Target budget</span><strong class="num">${esc(ctx.targetText)}</strong></div>` : ''}
+            <div class="b08-sum-row">
+              <span>Trip estimate</span>
+              <div class="b08-sum-val">
+                <strong class="num">${esc(estDisplay)}</strong>
+                ${estBoundary ? `<span class="sub">${esc(estBoundary)}</span>` : ''}
+              </div>
+            </div>
+            ${ctx.paidItems.length ? `<div class="b08-sum-row"><span>Paid bookings</span><span class="sub">${esc(ctx.paidItems.join(' · '))}</span></div>` : ''}
+          </section>
+
           <section class="b08-sec">
-            <div class="b08-sec-h"><h3>${STATE.pickingSup ? t('选择服务商', 'Choose a supplier') : t('发送给', 'Supplier')}</h3></div>
+            <div class="b08-sec-h"><h3>${STATE.pickingSup ? 'Choose a supplier' : 'Supplier'}</h3></div>
             ${STATE.pickingSup ? `
-              <div class="b08-sup-list" role="radiogroup" aria-label="${t('选择服务商', 'Choose a supplier')}">
+              <div class="b08-sup-list" role="radiogroup" aria-label="Choose a supplier">
                 ${sups.map(s => `
                   <button type="button" class="radio-card b08-sup-card${STATE.pickedSup === s.id ? ' is-on' : ''}" role="radio" aria-checked="${STATE.pickedSup === s.id}" data-b08-sup="${esc(s.id)}">
                     ${renderSupAv(s)}
@@ -207,7 +335,7 @@
                     <strong>${esc(curS.name)}</strong>
                     ${curS.base ? `<span class="sub">${esc(curS.base)}</span>` : ''}
                   </div>
-                  ${sups.length > 1 ? `<button type="button" class="u b08-chg-sup" id="b08-chg-sup">${t('更换', 'Change')}</button>` : ''}
+                  ${sups.length > 1 ? `<button type="button" class="u b08-chg-sup" id="b08-chg-sup">Change</button>` : ''}
                 </div>
               `;
             })()}
@@ -215,23 +343,23 @@
 
           <section class="b08-sec">
             ${STATE.showNote || STATE.note || STATE.file ? `
-              <div class="b08-sec-h"><h3>${t('备注或附件', 'Notes or file')}</h3><span class="sub">${t('选填', 'Optional')}</span></div>
-              <textarea class="input ta" id="b08-td-note" rows="2" maxlength="500" placeholder="${t('如：安静房型、目标预算或公司收据', 'e.g. quiet room, target budget or receipt')}">${esc(STATE.note)}</textarea>
+              <div class="b08-sec-h"><h3>Notes or file</h3><span class="sub">Optional</span></div>
+              <textarea class="input ta" id="b08-td-note" rows="2" maxlength="500" placeholder="e.g. quiet room, dietary needs or receipt">${esc(STATE.note)}</textarea>
               <div class="b08-upload-row">
                 <input type="file" id="b08-td-file" hidden accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png">
-                <button type="button" class="btn btn--s btn--line" id="b08-td-file-btn">${ic('clip', 'ic ic-16')}<span>${t('上传文件', 'Attach file')}</span></button>
-                ${STATE.file ? `<span class="b08-file-chip${STATE.file.err ? ' is-err' : ''}">${ic(STATE.file.err ? 'alert' : 'file', 'ic ic-16')}<span>${esc(STATE.file.name)}</span><button type="button" class="u" id="b08-td-file-del">${t('移除', 'Remove')}</button></span>` : ''}
+                <button type="button" class="btn btn--s btn--line" id="b08-td-file-btn">${ic('clip', 'ic ic-16')}<span>Attach file</span></button>
+                ${STATE.file ? `<span class="b08-file-chip${STATE.file.err ? ' is-err' : ''}">${ic(STATE.file.err ? 'alert' : 'file', 'ic ic-16')}<span>${esc(STATE.file.name)}</span><button type="button" class="u" id="b08-td-file-del">Remove</button></span>` : ''}
               </div>
             ` : `
-              <button type="button" class="b08-add-note" id="b08-show-note">${ic('plus', 'ic ic-16')}<span>${t('添加备注或附件（选填）', 'Add notes or file (optional)')}</span></button>
+              <button type="button" class="b08-add-note" id="b08-show-note">${ic('plus', 'ic ic-16')}<span>Add notes or file (optional)</span></button>
             `}
           </section>
 
           ${STATE.err ? `<div class="b08-inline-err">${ic('alert', 'ic ic-18')}<span>${esc(STATE.err)}</span></div>` : ''}
         </div>
         <footer class="b08-td-foot">
-          <p class="sub">${t('询价免费，预计 1–2 个工作日回复', 'Free to request · replies in 1–2 business days')}</p>
-          <button type="button" class="btn btn--l btn--brand btn--block" id="b08-td-send">${t('发送询价', 'Send request')}</button>
+          <p class="sub">Free to request · replies in 1–2 business days</p>
+          <button type="button" class="btn btn--l btn--brand btn--block" id="b08-td-send"${sendDisabled ? ' disabled' : ''}>Send request</button>
         </footer>
       </aside>
     `;
@@ -239,8 +367,25 @@
     $('[data-close]', drawerRoot).onclick = closeDrawer;
     const expBtn = $('#b08-td-exp', drawerRoot);
     if (expBtn) expBtn.onclick = () => { STATE.expanded = !STATE.expanded; renderDrawer(); };
-    $$('[data-b08-scope]', drawerRoot).forEach(b => b.onclick = () => { STATE.scope = b.dataset.b08Scope; renderDrawer(); });
-    $$('[data-b08-part]', drawerRoot).forEach(cb => cb.onchange = () => { STATE.parts[+cb.dataset.b08Part].on = cb.checked; });
+
+    $$('[data-b08-adult]', drawerRoot).forEach(b => b.onclick = () => {
+      STATE.adults = Math.max(0, Math.min(200 - STATE.children, STATE.adults + (+b.dataset.b08Adult)));
+      STATE.rooms = calcDrawerDefaultRooms(STATE.adults, STATE.children);
+      STATE.err = '';
+      renderDrawer();
+    });
+    $$('[data-b08-child]', drawerRoot).forEach(b => b.onclick = () => {
+      STATE.children = Math.max(0, Math.min(200 - STATE.adults, STATE.children + (+b.dataset.b08Child)));
+      STATE.rooms = calcDrawerDefaultRooms(STATE.adults, STATE.children);
+      STATE.err = '';
+      renderDrawer();
+    });
+    $$('[data-b08-room]', drawerRoot).forEach(b => b.onclick = () => {
+      const mR = Math.max(1, Math.min(STATE.adults + STATE.children, 6));
+      STATE.rooms = Math.max(1, Math.min(mR, (STATE.rooms || 1) + (+b.dataset.b08Room)));
+      renderDrawer();
+    });
+
     $$('[data-b08-sup]', drawerRoot).forEach(b => b.onclick = () => {
       STATE.pickedSup = b.dataset.b08Sup;
       if (STATE.lockedMode) STATE.pickingSup = false;
@@ -259,39 +404,59 @@
       const f = e.target.files && e.target.files[0];
       if (!f) return;
       const bad = !/\.(pdf|docx|xlsx|jpe?g|png)$/i.test(f.name) || f.size > 10 * 1024 * 1024;
-      STATE.file = { name: f.name, size: bad ? t('格式或大小超限', 'Unsupported or >10 MB') : `${Math.max(1, Math.round(f.size / 1024))} KB`, err: bad };
+      STATE.file = { name: f.name, size: bad ? 'Unsupported or >10 MB' : `${Math.max(1, Math.round(f.size / 1024))} KB`, err: bad };
       renderDrawer();
     };
     const delF = $('#b08-td-file-del', drawerRoot);
     if (delF) delF.onclick = () => { STATE.file = null; renderDrawer(); };
 
     $('#b08-td-send', drawerRoot).onclick = () => {
-      if (STATE.scope === 'part' && !STATE.parts.some(p => p.on)) {
-        STATE.err = t('请至少勾选一项需要报价的服务。', 'Select at least one service to quote.');
+      if (STATE.needPax && STATE.adults < 1) {
+        STATE.err = 'Add at least 1 adult to send.';
         renderDrawer(); return;
       }
       if (STATE.file && STATE.file.err) {
-        STATE.err = t('请先移除异常附件。', 'Remove the unsupported file first.');
+        STATE.err = 'Remove the unsupported file first.';
         renderDrawer(); return;
       }
-      submitSingleQuote(snap, sups);
+      submitSingleQuote(sups);
     };
   }
 
-  function submitSingleQuote(snap, sups) {
+  function submitSingleQuote(sups) {
+    // 缺人数抽屉补齐人数后，立即同步回写行程人数、房间数与参考估算
+    const effTotPax = Math.max(1, STATE.adults + STATE.children);
+    const effRooms = (STATE.nights > 0 && effTotPax <= 6) ? Math.max(1, Math.min(Math.min(effTotPax, 6), STATE.rooms || calcDrawerDefaultRooms(STATE.adults, STATE.children))) : 0;
+    if (STATE.needPax && STATE.adults >= 1) {
+      if (typeof window.DVB03_ON_PAX === 'function') {
+        window.DVB03_ON_PAX(effTotPax, false, { adults: STATE.adults, children: STATE.children, rooms: effRooms });
+      } else {
+        if (window.DVTRIP && DVTRIP.S) DVTRIP.S.pax = effTotPax;
+        if (window.DVB09 && DVB09.onPaxChanged) DVB09.onPaxChanged(STATE.adults, STATE.children, effRooms > 0 ? effRooms : null);
+        if (window.DVTRIP) { DVTRIP.renderAll(); DVTRIP.renderMoney(true); }
+      }
+    }
+
+    const snap = readLiveSnapshot();
+    const ctx = readB09Context();
     const sup = sups.find(s => s.id === STATE.pickedSup) || sups[0];
     const nowIso = new Date().toISOString();
     const tid = currentTripId();
     const qRef = 'Q-' + String(Math.floor(820000 + Math.random() * 179999));
-    const chosenParts = STATE.scope === 'part' ? STATE.parts.filter(p => p.on).map(p => p.label) : STATE.parts.map(p => p.label);
-    const estBase = parseEstimateBase(snap.totalTxt, snap.pax);
-    const roomsCnt = (window.DVB09 && DVB09.getRooms) ? DVB09.getRooms() : 0;
+    const isGrp = effTotPax >= 7;
+    const estText = ctx.isFail
+      ? 'Estimate unavailable'
+      : (isGrp ? 'Custom group quote' : ((ctx.est && ctx.est.totalText) || snap.totalTxt || 'Estimate unavailable'));
+    const estBoundary = (ctx.est && ctx.est.subText) ? ctx.est.subText : '';
+    const estBase = ctx.isFail ? Math.max(380, effTotPax * 260) : parseEstimateBase(estText, effTotPax);
+    const paxLabel = effTotPax === 1 ? '1 traveller' : `${effTotPax} travellers`;
     const ask = [
-      ['Dates', `${snap.dates || t('待定', 'TBD')} · ${isZh() ? `${snap.dayCount} 天` : `${snap.dayCount} days`}`],
-      ['Travellers', snap.paxTxt || (isZh() ? `${snap.pax} 人` : `${snap.pax} travellers`)],
-      ...(roomsCnt > 0 ? [['Estimated rooms', isZh() ? `${roomsCnt} 间` : `${roomsCnt} ${roomsCnt === 1 ? 'room' : 'rooms'}`]] : []),
-      ['Estimated budget', snap.totalTxt || t('按需报价', 'Custom quote')],
-      ['Plan', `${STATE.scope === 'part' ? t('仅询部分服务：', 'Selected items: ') : ''}${chosenParts.join(' · ')}`]
+      ['Dates', `${snap.dates || 'Flexible'} · ${snap.dayCount} ${snap.dayCount === 1 ? 'day' : 'days'}`],
+      ['Travellers', paxLabel],
+      ...(ctx.targetText ? [['Target budget', ctx.targetText]] : []),
+      ...(effRooms > 0 ? [['Rooms', `${effRooms} ${effRooms === 1 ? 'room' : 'rooms'}`]] : []),
+      ['Reference estimate', estBoundary ? `${estText} · ${estBoundary}` : estText],
+      ...(ctx.paidItems.length ? [['Paid bookings', `${ctx.paidItems.join(' · ')} (deduct from quote)`]] : [])
     ];
     if (snap.stopNames.length) ask.push(['Stops', snap.stopNames.slice(0, 6).join(' → ')]);
     if (STATE.note.trim()) ask.push(['Notes', STATE.note.trim()]);
@@ -304,10 +469,17 @@
       img: snap.img || 'hero.jpg',
       sent: nowIso,
       sentSig: snap.sig,
-      sentSnap: { dates: snap.dates, paxTxt: snap.paxTxt, dayCount: snap.dayCount, stopCount: snap.stopCount, stayName: snap.stayName },
+      sentSnap: { dates: snap.dates, paxTxt: paxLabel, dayCount: snap.dayCount, stopCount: snap.stopCount, stayName: snap.stayName },
       tripDirty: false,
       dirtyDiff: [],
-      sum: [snap.dates, snap.paxTxt, snap.totalTxt].filter(Boolean).join(' · '),
+      sum: [snap.dates, paxLabel, ctx.isFail ? '' : estText].filter(Boolean).join(' · '),
+      handoff: {
+        targetBudget: ctx.targetText || '',
+        referenceEstimate: estText,
+        boundary: estBoundary,
+        rooms: effRooms,
+        paidItems: ctx.paidItems
+      },
       ask,
       sups: [sup.id],
       supInfo: Object.fromEntries(sups.map(s => [s.id, { av: s.av, name: s.name, base: s.base }])),
@@ -315,10 +487,10 @@
       autoQuoteSeed: {
         name: `${snap.title}`,
         total: estBase,
-        pax: snap.pax,
-        dates: `${snap.dates || '2027'} · ${isZh() ? `${snap.dayCount} 天` : `${snap.dayCount} days`}`,
-        incl: chosenParts.length ? chosenParts : [t('行程内住宿与专车接送', 'Accommodation & private transfers'), t('当地双语向导与景点门票', 'Local guide & tickets')],
-        excl: [t('往返出发地大交通', 'Arrival & departure transport'), t('个人额外消费', 'Personal expenses')],
+        pax: effTotPax,
+        dates: `${snap.dates || '2027'} · ${snap.dayCount} ${snap.dayCount === 1 ? 'day' : 'days'}`,
+        incl: ['Accommodation & private transfers', 'Local guide & tickets'],
+        excl: ['Arrival & departure transport', 'Personal expenses'],
         file: `${qRef}-Proposal-v1.pdf · 880 KB`
       },
       msgs: {
@@ -331,28 +503,31 @@
       DVStore.updateTrip(tid, { st: 'quote', sentSups: [sup.id], activeQuoteId: qRef });
     }
     closeDrawer();
+    if (ctx.b09Active && window.DVB09 && DVB09.setQuotesState) {
+      DVB09.setQuotesState({ mode: 'waiting', requests: [{ id: qRef }] });
+    }
     syncBottomBar();
     if (window.DVB06 && DVB06.refresh) DVB06.refresh();
 
     if (window.DV && DV.openLayer) {
       DV.openLayer({
         kind: 'modal',
-        label: t('询价已发出', 'Request sent'),
+        label: 'Request sent',
         html: `
-          <button type="button" class="layer-x" data-close aria-label="${t('关闭', 'Close')}">${ic('x', 'ic ic-18')}</button>
-          <h3>${t('已发送给', 'Sent to')} ${esc(sup.name)}</h3>
-          <p class="sub">${t('已自动附带你当前编辑好的行程快照。预计 1–2 个工作日回复，到价前不产生任何扣款。', 'Your latest edited itinerary was sent. Replies usually arrive in 1–2 business days — nothing is charged until you accept.')}</p>
-          <p class="sub num" style="margin-top:8px">${t('询价单号', 'Reference')} ${esc(qRef)}</p>
+          <button type="button" class="layer-x" data-close aria-label="Close">${ic('x', 'ic ic-18')}</button>
+          <h3>Sent to ${esc(sup.name)}</h3>
+          <p class="sub">Replies usually arrive in 1–2 business days. Nothing is charged until you accept.</p>
+          <p class="sub num" style="margin-top:8px">Reference ${esc(qRef)}</p>
           <div class="layer-foot">
-            <button type="button" class="btn btn--m btn--line" data-close>${t('留在行程页', 'Stay on trip')}</button>
-            <a class="btn btn--m btn--brand" href="quote.html#id=${encodeURIComponent(qRef)}">${t('进入报价会话', 'Open quote workspace')}</a>
+            <button type="button" class="btn btn--m btn--line" data-close>Stay on trip</button>
+            <a class="btn btn--m btn--brand" href="quote.html#id=${encodeURIComponent(qRef)}">Open quote workspace</a>
           </div>
         `
       });
     } else {
       location.href = `quote.html#id=${encodeURIComponent(qRef)}`;
     }
-    toast(t(`已发给 ${sup.name}`, `Sent to ${sup.name}`));
+    toast(`Sent to ${sup.name}`);
   }
 
   function computeDiff(oldSnap, curSnap) {

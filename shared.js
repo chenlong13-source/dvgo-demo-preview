@@ -474,7 +474,7 @@ function openLayer({kind='modal',cls='',label,html,anchor,align='left',opener,wi
   if(anchor)anchor.setAttribute('aria-expanded','true');
   scrim.onclick=()=>closeLayer();
   $$('[data-close]',el).forEach(b=>b.onclick=()=>closeLayer());
-  ($('input[data-focus],textarea[data-focus]',el)||el).focus({preventScroll:true});
+  ($('input[data-focus]:not([disabled]),textarea[data-focus]:not([disabled]),[data-focus]:not([disabled])',el)||el).focus({preventScroll:true});
   return el;
 }
 function place(target){
@@ -486,6 +486,7 @@ function place(target){
   const w=el.offsetWidth,hh=el.offsetHeight;
   let left=align==='right'?r.right-w:r.left;left=Math.max(12,Math.min(left,innerWidth-w-12));
   let top=r.bottom+8;if(top+hh>innerHeight-12)top=Math.max(12,r.top-hh-8);
+  top=Math.max(12,Math.min(top,innerHeight-hh-12));
   el.style.left=left+'px';el.style.top=top+'px';
 }
 function closeLayer(now,keepFocus){
@@ -513,7 +514,7 @@ document.addEventListener('keydown',e=>{
 });
 const X='<button type="button" class="layer-x" data-close aria-label="Close">'+ic('x')+'</button>';
 
-function pickDate({anchor,label,start,end=null,span=0,range:isRange=false,minDays=1,maxDays=14,sum,note='',onOk,nested,allowClear=false,minDate=null,okLabel='Update',onClear}){
+function pickDate({anchor,opener,label,start,end=null,span=0,range:isRange=false,minDays=1,maxDays=14,sum,note='',onOk,nested,allowClear=false,minDate=null,okLabel='Update',onClear}){
   const init=start?new Date(start):addDays(new Date(),7);
   const initStart=new Date(init.getFullYear(),init.getMonth(),init.getDate());
   const initEndRaw=end?new Date(end):addDays(initStart,span);
@@ -525,7 +526,7 @@ function pickDate({anchor,label,start,end=null,span=0,range:isRange=false,minDay
   let view=new Date(cur.getFullYear(),cur.getMonth(),1);
   if(minD&&+cur<+minD)view=new Date(minD.getFullYear(),minD.getMonth(),1);
   const footLeft=allowClear?'<button type="button" class="btn btn--m btn--line" data-clear>Clear</button>':'<button type="button" class="btn btn--m btn--line" data-close>Cancel</button>';
-  const el=openLayer({kind:'pop',label,anchor,nested,html:`<div class="cal"></div><div class="layer-foot">${footLeft}<button type="button" class="btn btn--m btn--brand" data-ok>${esc(okLabel)}</button></div>`});
+  const el=openLayer({kind:'pop',label,anchor,opener,nested,html:`<div class="cal"></div><div class="layer-foot">${footLeft}<button type="button" class="btn btn--m btn--brand" data-ok>${esc(okLabel)}</button></div>`});
   const diffDays=(a,b)=>Math.round((+b-+a)/86400000);
   const renderSummary=(sDate,eDate,picking)=>{
     const effEnd=eDate||sDate;
@@ -1251,39 +1252,39 @@ function mountGlobalFlowMenu(){
       ]}
     ],
     b09:isZh?[
-      {lbl:'B09 v2.0 · 纯只读预算卡与酒店调间数（第 1–6 态）',items:[
+      {lbl:'B09 v2.1 · 纯只读预算卡与人数浮层房间数',items:[
         ['trip.html#b09=default','1. 常规纯只读预算 + 算式展开'],
         ['trip.html#b09=overbudget','2. 超目标预算 1 句轻字（无按钮条）'],
         ['trip.html#b09=undated','3. 未选日期按基础参考价估算'],
         ['trip.html#b09=nopax','4. 缺人数单价（含混单位不硬加）'],
         ['trip.html#b09=group','5. ≥7 人大团定制（10 人）'],
-        ['trip.html#b09=special','6. 随行2天 + 包车扣打车 + 待报价 + 免费'],
-        ['trip.html#b09=business','7. 商务 3 人默认 3 间 + 酒店卡调间数'],
-        ['trip.html#b09=mixed-paid','8. 多城已付/未付混合配房与补房提示']
+        ['trip.html#b09=special','6. 公开参考价 + 暂无参考价 + 随行包车'],
+        ['trip.html#b09=business','7. 商务 3 人默认 3 间 + 人数浮层微调'],
+        ['trip.html#b09=daytrip','8. 1 日游 0 晚（隐藏住宿与房间数）']
       ]},
-      {lbl:'B09 v2.0 · 底栏 6 级互斥与异常隔离（第 7–12 态）',items:[
-        ['trip.html#b09=quotes','9. 整程+局部多报价分池 + 异币种约字'],
+      {lbl:'B09 v2.1 · 底栏 6 级互斥与异常隔离',items:[
+        ['trip.html#b09=quotes','9. 多报价汇总比低 + 异币种约字'],
         ['trip.html#b09=waiting','10. 已发待回复（查看询价）'],
         ['trip.html#b09=accepted','11. 已选整程方案（免过期/失败覆盖）'],
         ['trip.html#b09=expired','12. 未成单过期划线 + 可点「先改日期」'],
         ['trip.html#b09=fail','13. 算价失败兜底（不挡发起询价）'],
-        ['trip.html#b09=stale','14. >7 天老行程刷新失败 + 手动刷新'],
+        ['trip.html#b09=stale','14. >7 天老行程底注 + 原位手动刷新'],
         ['trip.html#b09=aibusy','15. AI 排程中最高优锁定'],
         ['trip.html#b09=readonly','16. 只读分享隐藏预算与价格']
       ]}
     ]:[
-      {lbl:'B09 v2.0 · Read-Only Budget Card & Rooms (States 1–6)',items:[
+      {lbl:'B09 v2.1 · Read-Only Budget Card & Rooms',items:[
         ['trip.html#b09=default','1. Read-only budget + formula expand'],
         ['trip.html#b09=overbudget','2. Over-target quiet line (no buttons)'],
         ['trip.html#b09=undated','3. Undated standard-rate estimate'],
         ['trip.html#b09=nopax','4. Missing pax unit rates (mixed units)'],
         ['trip.html#b09=group','5. 7+ group mode (10 guests)'],
-        ['trip.html#b09=special','6. 2-day services + day car + to-quote'],
-        ['trip.html#b09=business','7. Business 3 pax / 3 rooms + stepper'],
-        ['trip.html#b09=mixed-paid','8. Multi-city paid + unpaid rooms']
+        ['trip.html#b09=special','6. Public ref + unpriced + day car'],
+        ['trip.html#b09=business','7. Business 3 pax / 3 rooms (popover)'],
+        ['trip.html#b09=daytrip','8. 1-day trip (0 nights, rooms hidden)']
       ]},
-      {lbl:'B09 v2.0 · Bottom Bar 6-Level Priority & Guards (States 7–12)',items:[
-        ['trip.html#b09=quotes','9. Full + partial quotes pool (EUR+USD)'],
+      {lbl:'B09 v2.1 · Bottom Bar 6-Level Priority & Guards',items:[
+        ['trip.html#b09=quotes','9. Multi-quote lowest floor (EUR+USD)'],
         ['trip.html#b09=waiting','10. Quote requested (View requests)'],
         ['trip.html#b09=accepted','11. Accepted full plan (immune to expiry)'],
         ['trip.html#b09=expired','12. Expired strike + clickable Update dates'],

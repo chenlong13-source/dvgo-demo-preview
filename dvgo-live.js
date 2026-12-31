@@ -547,7 +547,7 @@ function hydrateLiveTrip(){
     if($('#segbudget')){
       const activeC=window.DVStore?DVStore.getCurrency():'USD';
       const bAmt=rec.budgetCap?((rec.budgetCur||'USD')===activeC?`${rec.budgetCur==='CNY'?'CNY ':'US$'}${Math.round(rec.budgetCap).toLocaleString('en-US')}`:curMoneyStr(rec.budgetCur==='CNY'?Math.round(rec.budgetCap/7.2):rec.budgetCap)):'';
-      $('#segbudget').textContent=bAmt?`${zh?'不超过':'Up to'} ${bAmt}`:(zh?'预算':'Budget');
+      $('#segbudget').textContent=bAmt?`${zh?'目标':'Target'} ${bAmt}`:(zh?'预算':'Budget');
       $('#segbudget').classList.toggle('ph0',!rec.budgetCap);
     }
     if($('.hero-lead')&&rec.lead)$('.hero-lead').textContent=rec.lead;
@@ -567,61 +567,89 @@ function hydrateLiveTrip(){
       $('#live-grp-q')?.addEventListener('click',e=>{if(window.DVTRIP)DVTRIP.requestQuotes(['wh','jh'],e.currentTarget)});
     }
 
-    // 预算 3 态严格分离（缺人数不出总价 / ≥7大团不出散客总价 / 1–6 标准区间）
+    // 预算 3 态严格对齐 B09 v2.1（缺人数底栏保留发起询价 / ≥7大团不出散客总价 / 1–6 标准含早扣 20% 与同源房间数）
     const totalEl=$('#total'),total2El=$('#total2');
+    const expSet=(window.DVB09&&DVB09.getState&&DVB09.getState().expandedRows)||new Set();
+    const isBizLive=['biz','expo','bleisure'].includes(rec.purpose);
+    const liveNights=Math.max(0,daysNum-1);
+    const liveAdults=rec.pax==null?0:Math.max(1,+(rec.adults||rec.pax||1));
+    const liveDefRooms=(rec.pax==null||isGrp||liveNights<=0)?0:Math.max(1,Math.min(Math.min(rec.pax,6),isBizLive?liveAdults:Math.ceil(liveAdults/2)));
+    const liveRooms=(rec.pax==null||isGrp||liveNights<=0)?0:(+rec.rooms>0?Math.max(1,Math.min(Math.min(rec.pax,6),+rec.rooms)):liveDefRooms);
+    const footEl=$('#budget-meta');
+
     if(rec.pax==null){
       if($('#segpax')){$('#segpax').textContent=zh?'人数':'Travellers';$('#segpax').classList.add('ph0')}
-      if($('#it-trav-count'))$('#it-trav-count').textContent=zh?'待补人数':'Travellers TBD';
-      if(totalEl){totalEl.textContent=zh?'仅按单价参考':'Unit rates only';delete totalEl.dataset.usdOrig}
-      if(total2El){total2El.textContent=zh?'补齐人数后估算总价':'Add travellers for total';delete total2El.dataset.usdOrig}
-      if($('#bsub'))$('#bsub').innerHTML=zh?`住宿参考 ${curMoneyStr(unitStay)}/间·晚 · 补齐人数前不合并总价`:`Stay ${curMoneyStr(unitStay)}/room·night · unit rates only until travellers set`;
-      if($('#budgethead'))$('#budgethead').textContent=zh?'补齐同行人数后核算整趟估算':'Confirm traveller count to calculate full total';
-      if($('#budgetsub')){$('#budgetsub').textContent=zh?'以下按单品各自计价单位列示，绝不提前编造整趟总价':'Per-item starting rates shown separately — never summed across units';delete $('#budgetsub').dataset.origSub}
-      if($('#bar'))$('#bar').innerHTML='';
+      if($('#it-trav-count'))$('#it-trav-count').textContent=zh?'人数待确认':'Travellers to confirm';
+      if(totalEl){totalEl.classList.add('is-text-mode');totalEl.textContent=zh?'补充人数后显示总价':'Add travellers to see total';delete totalEl.dataset.usdOrig}
+      if(total2El){
+        total2El.classList.add('is-text-mode');
+        total2El.innerHTML=`<button type="button" class="b09-nopax-link" id="b09-open-pax">${zh?'补充人数后显示总价':'Add travellers to see total'}</button>`;
+        delete total2El.dataset.usdOrig;
+        $('#b09-open-pax',total2El)?.addEventListener('click',e=>{
+          const tr=e.currentTarget;
+          if(window.DVTRIP&&DVTRIP.scrollAnchorAndOpen&&DVTRIP.openPax)DVTRIP.scrollAnchorAndOpen($('#segpax'),tr,DVTRIP.openPax);
+          else $('#segpax')?.click();
+        });
+      }
+      if($('#bsub'))$('#bsub').textContent=zh?'各单项参考单价见预算区 · 询价免费':'See unit rates in Budget · quotes are free';
+      if($('#budgethead'))$('#budgethead').textContent=zh?'人数待确认':'Travellers to confirm';
+      if($('#budgetsub')){$('#budgetsub').textContent=zh?'不同计价单位不直接相加，先参考下方单价':'Different pricing units aren’t summed—see unit rates below';delete $('#budgetsub').dataset.origSub}
+      if($('#bar')){$('#bar').innerHTML='';$('#bar').hidden=true}
       const sampleStop=(rec.daysData||[]).flatMap(d=>d.stops||[]).find(s=>s.kind!=='hotel'&&s.price>0);
       const stayStop0=(rec.daysData||[]).flatMap(d=>d.stops||[]).find(s=>s.kind==='hotel');
       const liveRowsEl=$('#rows');
       if(liveRowsEl){
+        liveRowsEl.hidden=false;
         liveRowsEl.classList.add('b09-rows');
-        const npRows=[
-          {k:'stay',listed:true,name:zh?'住宿':'Stays',note:zh?'每间每晚参考价':'per room · night',val:curMoneyStr(unitStay),orig:`US$${unitStay}`,
-            lines:[{left:`<strong>${esc((stayStop0&&stayStop0.title)||(zh?'精选住宿':'Selected stay'))}</strong>`,formula:zh?`${curMoneyStr(unitStay)} / 间·晚 · 补齐人数后按配房汇总`:`${curMoneyStr(unitStay)} / room·night · totalled after travellers confirmed`,right:curMoneyStr(unitStay),orig:`US$${unitStay}`}]}
-        ];
-        if(sampleStop){
-          npRows.push({k:'tix',listed:true,name:zh?'门票和体验':'Tickets & activities',note:zh?'每位成人参考价':'per adult',val:curMoneyStr(sampleStop.price),orig:`US$${sampleStop.price}`,
-            lines:[{left:`<strong>${esc(sampleStop.title)}</strong>`,formula:zh?`${curMoneyStr(sampleStop.price)} / 人 · 补齐人数后乘以同行人数`:`${curMoneyStr(sampleStop.price)} / person · multiplied by travellers`,right:curMoneyStr(sampleStop.price),orig:`US$${sampleStop.price}`}]});
+        const npRows=[];
+        if(liveNights>0){
+          npRows.push({k:'stay',listed:true,name:zh?'住宿':'Stays',note:zh?`${liveNights} 晚 · 参考单价`:`${liveNights} nights · unit rate`,val:`${curMoneyStr(unitStay)} ${zh?'/ 间·晚':'/ room·night'}`,orig:`US$${unitStay}`,
+            lines:[{left:`<strong>${esc((stayStop0&&stayStop0.title)||(zh?'精选住宿':'Selected stay'))}</strong>`,formula:zh?`${liveNights} 晚 · 补齐人数后按配房汇总`:`${liveNights} nights · totalled after travellers confirmed`,right:`${curMoneyStr(unitStay)} ${zh?'/ 间·晚':'/ room·night'}`,orig:`US$${unitStay}`}]});
         }
-        liveRowsEl.innerHTML=npRows.map(r=>`<li class="b09-row-item" data-k="${r.k}"><button type="button" class="b09-row-btn" data-b09-row="${r.k}" aria-expanded="false"><span class="b09-dot${r.listed?'':' is-est'}" aria-hidden="true"></span><span class="b09-row-main"><span class="b09-row-name">${esc(r.name)}</span><span class="b09-row-note num">${esc(r.note)}</span></span><span class="b09-row-val num" data-usd-orig="${esc(r.orig)}">${esc(r.val)}</span>${ic('i-down','ic b09-row-chev')}</button><div class="b09-row-detail" hidden>${r.lines.map(l=>`<div class="b09-det-line"><div class="b09-det-left">${l.left}<span class="b09-det-formula num">${esc(l.formula)}</span></div><span class="b09-det-right num" data-usd-orig="${esc(l.orig)}">${esc(l.right)}</span></div>`).join('')}</div></li>`).join('');
+        if(sampleStop){
+          npRows.push({k:'tix',listed:true,name:zh?'门票和体验':'Tickets & activities',note:zh?'1 项可订':'1 bookable',val:`${curMoneyStr(sampleStop.price)} ${zh?'/ 人':'/ person'}`,orig:`US$${sampleStop.price}`,
+            lines:[{left:`<strong>${esc(sampleStop.title)}</strong>`,formula:zh?`${curMoneyStr(sampleStop.price)} / 人`:`${curMoneyStr(sampleStop.price)} / person`,right:`${curMoneyStr(sampleStop.price)} ${zh?'/ 人':'/ person'}`,orig:`US$${sampleStop.price}`}]});
+        }
+        liveRowsEl.innerHTML=npRows.map(r=>{
+          const open=expSet.has(r.k);
+          return `<li class="b09-row-item" data-k="${r.k}"><button type="button" class="b09-row-btn" data-b09-row="${r.k}" aria-expanded="${open}" aria-controls="b09-det-${r.k}"><span class="b09-dot${r.listed?'':' is-est'}" aria-hidden="true"></span><span class="b09-row-main"><span class="b09-row-name">${esc(r.name)}</span><span class="b09-row-note num">${esc(r.note)}</span></span><span class="b09-row-val num">${esc(r.val)}</span>${ic('i-down','ic b09-row-chev')}</button><div class="b09-row-detail" id="b09-det-${r.k}"${open?'':' hidden'}>${r.lines.map(l=>`<div class="b09-det-line"><div class="b09-det-left">${l.left}<span class="b09-det-formula num">${esc(l.formula)}</span></div><span class="b09-det-right num">${esc(l.right)}</span></div>`).join('')}</div></li>`;
+        }).join('');
       }
-      if($('#acts'))$('#acts').innerHTML=`<button type="button" class="btn btn--l btn--brand" id="live-need-pax-cta">${zh?'补齐人数看总价':'Set travellers'}</button>`;
-      $('#live-need-pax-cta')?.addEventListener('click',()=>$('#segpax')?.click());
+      if(footEl){footEl.className='budget-meta b09-foot';footEl.innerHTML=`<span>${zh?'在架项按标价算，未上架项查公开参考价（查无则不计），餐饮打车现场自理；自定义安排未计入。':'Listed items use live prices; uncatalogued stops use public reference rates when found; meals and rides are estimated on-ground; custom stops aren’t priced.'}</span>`}
+      if($('#acts'))$('#acts').innerHTML=`<button type="button" class="btn btn--l btn--brand" id="cta" data-b09-act="request">${zh?'发起询价':'Request quotes'}</button>`;
     }else if(isGrp){
       if($('#segpax')){$('#segpax').textContent=zh?`${rec.pax} 人`:DV.paxText(rec.pax);$('#segpax').classList.remove('ph0')}
       if($('#it-trav-count'))$('#it-trav-count').textContent=zh?`${rec.pax} 人`:DV.paxText(rec.pax);
-      if(totalEl){totalEl.textContent=zh?'大团定制询价':'Group quote';delete totalEl.dataset.usdOrig}
-      if(total2El){total2El.textContent=zh?'大团定制询价':'Group quote';delete total2El.dataset.usdOrig}
-      if($('#bsub'))$('#bsub').innerHTML=zh?`7 人及以上（${rec.pax} 人） · 隐藏散客累加总价`:`7+ travellers (${rec.pax}) · custom group quote`;
-      if($('#budgethead'))$('#budgethead').textContent=zh?`大团定制询价 · ${rec.pax} 人`:`Group quote · ${rec.pax} travellers`;
-      if($('#budgetsub')){$('#budgetsub').textContent=zh?'已隐藏散客单品累加总价':'Retail single-item totals hidden.';delete $('#budgetsub').dataset.origSub}
-      if($('#bar'))$('#bar').innerHTML='';if($('#rows'))$('#rows').innerHTML='';
-      if($('#acts'))$('#acts').innerHTML=`<button type="button" class="btn btn--l btn--brand" id="cta">${zh?'发起大团定制询价':'Request group quotes'}</button>`;
+      if(totalEl){totalEl.classList.add('is-text-mode');totalEl.textContent=zh?'大团需定制报价':'Custom group quote';delete totalEl.dataset.usdOrig}
+      if(total2El){total2El.classList.add('is-text-mode');total2El.textContent=zh?'大团需定制报价':'Custom group quote';delete total2El.dataset.usdOrig}
+      if($('#bsub'))$('#bsub').textContent=zh?`${rec.pax} 人大团 · 定制报价`:`Group of ${rec.pax} · custom quote`;
+      if($('#budgethead'))$('#budgethead').textContent=zh?`${rec.pax} 人大团`:`Group of ${rec.pax}`;
+      if($('#budgetsub')){$('#budgetsub').textContent=zh?'7 人及以上享大巴与团队协议价，散客单价不适用':'Groups of 7+ use bus and contract rates rather than retail totals';delete $('#budgetsub').dataset.origSub}
+      if($('#bar')){$('#bar').innerHTML='';$('#bar').hidden=true}
+      if($('#rows')){$('#rows').innerHTML='';$('#rows').hidden=true}
+      if(footEl)footEl.innerHTML='';
+      if($('#acts'))$('#acts').innerHTML=`<button type="button" class="btn btn--l btn--brand" id="cta" data-b09-act="request">${zh?'发起大团询价':'Request group quotes'}</button>`;
     }else{
-      const rooms=Math.ceil(rec.pax/2),nightsCnt=Math.max(1,daysNum-1);
+      const rooms=liveRooms,nightsCnt=liveNights;
       const allStops=(rec.daysData||[]).flatMap((dd,di)=>(dd.stops||[]).map(s=>({...s,day:di+1})));
       const hotelStop=allStops.find(s=>s.kind==='hotel');
       const hotelName=(hotelStop&&hotelStop.title)||(zh?`${rec.dest||'当地'}精选酒店`:`${rec.dest||'Local'} selected stay`);
       const actStops=allStops.filter(s=>s.kind!=='hotel'&&s.kind!=='dining'&&s.kind!=='food');
       const pricedActs=actStops.filter(s=>+s.price>0);
-      const stayTot=unitStay*rooms*nightsCnt;
-      const actTot=pricedActs.length?pricedActs.reduce((s,x)=>s+Math.round((+x.price)*rec.pax),0):Math.round(28*daysNum*rec.pax);
-      const foodMid=Math.round(18*daysNum*rec.pax),foodLo=Math.round(foodMid*0.85),foodHi=Math.round(foodMid*1.15);
-      const locMid=Math.round(20*daysNum),locLo=Math.round(locMid*0.85),locHi=Math.round(locMid*1.15);
+      const stayTot=nightsCnt>0?unitStay*rooms*nightsCnt:0;
+      const actTot=pricedActs.length?pricedActs.reduce((s,x)=>s+Math.max(1,Math.round(+x.price))*rec.pax,0):Math.round(28*daysNum*rec.pax);
+      // 含早自 Day 2 起扣 20%（先汇总再 ±15%，保底 >=1）
+      const bfastDays=nightsCnt>0?Math.min(nightsCnt,Math.max(0,daysNum-1)):0;
+      const mealBase=18;
+      const mealMid=Math.round(((daysNum-bfastDays)*mealBase+bfastDays*Math.round(mealBase*0.8))*rec.pax);
+      const foodLo=Math.max(1,Math.round(mealMid*0.85)),foodHi=Math.max(foodLo,Math.round(mealMid*1.15));
+      const locMid=Math.round(20*daysNum),locLo=Math.max(1,Math.round(locMid*0.85)),locHi=Math.max(locLo,Math.round(locMid*1.15));
       const grandLo=stayTot+actTot+foodLo+locLo,grandHi=stayTot+actTot+foodHi+locHi;
       const estStr=curRangeStr(grandLo,grandHi);
       if($('#segpax')){$('#segpax').textContent=zh?`${rec.pax} 人`:DV.paxText(rec.pax);$('#segpax').classList.remove('ph0')}
       if($('#it-trav-count'))$('#it-trav-count').textContent=zh?`${rec.pax} 人`:DV.paxText(rec.pax);
-      if(totalEl){totalEl.textContent=estStr;tagUsdOrig(totalEl,`US$${grandLo}–${grandHi}`)}
-      if(total2El){total2El.textContent=estStr;tagUsdOrig(total2El,`US$${grandLo}–${grandHi}`)}
+      if(totalEl){totalEl.classList.remove('is-text-mode');totalEl.textContent=estStr;tagUsdOrig(totalEl,`US$${grandLo}–${grandHi}`)}
+      if(total2El){total2El.classList.remove('is-text-mode');total2El.textContent=estStr;tagUsdOrig(total2El,`US$${grandLo}–${grandHi}`)}
       const capUsd=rec.budgetCap>0?((rec.budgetCur||'USD')==='CNY'?Math.round(rec.budgetCap/7.2):Math.round(rec.budgetCap)):0;
       let overTxt='';
       if(capUsd>0&&grandHi-capUsd>=1){
@@ -630,33 +658,44 @@ function hydrateLiveTrip(){
           ?(zh?`超出目标约 ${loD===hiD?curMoneyStr(loD):curRangeStr(loD,hiD)}`:`About ${loD===hiD?curMoneyStr(loD):curRangeStr(loD,hiD)} over target`)
           :(zh?`高估时略超目标约 ${curMoneyStr(hiD)}`:`Up to ${curMoneyStr(hiD)} over target`);
       }
-      const noTransTxt=zh?`不含往返 ${rec.dest||''} 大交通`:`Transport to ${rec.dest||'destination'} not included yet`;
-      if($('#bsub'))$('#bsub').innerHTML=zh?`${rec.pax} 人整趟参考${overTxt?` · ${overTxt}`:''}<span class="x"> · 不含往返大交通</span>`:`Estimate for ${DV.paxText(rec.pax)}${overTxt?` · ${overTxt}`:''}<span class="x"> · transport not included yet</span>`;
-      if($('#budgethead'))$('#budgethead').textContent=zh?`${rec.pax} 人整趟参考`:`Trip estimate for ${DV.paxText(rec.pax)}`;
+      const noTransTxt=zh?'不含往返大交通':'Excludes arrival & departure transport';
+      const headLbl=nightsCnt===0
+        ?(zh?`${rec.pax} 人一日游参考`:`Day-trip estimate for ${rec.pax}`)
+        :(isBizLive?(zh?`${rec.pax} 人整趟参考 · 商务`:`Business trip estimate for ${rec.pax}`):(zh?`${rec.pax} 人整趟参考`:`Trip estimate for ${rec.pax}`));
+      if($('#bsub'))$('#bsub').innerHTML=`${esc(headLbl)}${overTxt?` · ${esc(overTxt)}`:''}<span class="x"> · ${esc(noTransTxt)}</span>`;
+      if($('#budgethead'))$('#budgethead').textContent=headLbl;
       if($('#budgetsub')){$('#budgetsub').textContent=overTxt?`${overTxt} · ${noTransTxt}`:noTransTxt;delete $('#budgetsub').dataset.origSub}
       const listedSum=stayTot+actTot,estSum=Math.round((foodLo+foodHi+locLo+locHi)/2);
-      if($('#bar')){$('#bar').className='bar b09-bar';$('#bar').innerHTML=`<i style="flex:${Math.max(10,listedSum)}"></i><i class="is-est" style="flex:${Math.max(10,estSum)}"></i>`}
+      if($('#bar')){$('#bar').hidden=false;$('#bar').setAttribute('aria-hidden','true');$('#bar').className='bar b09-bar';$('#bar').innerHTML=`<i style="flex:${Math.max(10,listedSum)}"></i><i class="is-est" style="flex:${Math.max(10,estSum)}"></i>`}
       const actLines=pricedActs.length
         ? pricedActs.map(s=>{
-            const lineTot=Math.round((+s.price)*rec.pax);
+            const lineTot=Math.max(1,Math.round(+s.price))*rec.pax;
             return {left:`<strong>${esc(s.title)}</strong>`,formula:zh?`第 ${s.day} 天 · ${curMoneyStr(+s.price)} × ${rec.pax} 人`:`Day ${s.day} · ${curMoneyStr(+s.price)} × ${rec.pax}`,right:curMoneyStr(lineTot),orig:`US$${lineTot}`};
           })
         : [{left:`<strong>${zh?'行程核心景点与体验':'Itinerary tickets & activities'}</strong>`,formula:zh?`${daysNum} 天 × ${rec.pax} 人参考`:`${daysNum} days × ${rec.pax} travellers`,right:curMoneyStr(actTot),orig:`US$${actTot}`}];
-      const liveRows=[
-        {k:'stay',listed:true,name:zh?'住宿':'Stays',note:zh?`${nightsCnt} 晚 · ${rooms} 间`:`${nightsCnt} nights · ${rooms} ${rooms===1?'room':'rooms'}`,val:curMoneyStr(stayTot),orig:`US$${stayTot}`,
-          lines:[{left:`<strong>${esc(hotelName)}</strong>`,formula:zh?`${curMoneyStr(unitStay)} × ${nightsCnt} 晚 × ${rooms} 间`:`${curMoneyStr(unitStay)} × ${nightsCnt} nights × ${rooms} ${rooms===1?'room':'rooms'}`,right:curMoneyStr(stayTot),orig:`US$${stayTot}`}]},
+      const liveRows=[];
+      if(nightsCnt>0){
+        liveRows.push({k:'stay',listed:true,name:zh?'住宿':'Stays',note:zh?`${nightsCnt} 晚 · ${rooms} 间`:`${nightsCnt} ${nightsCnt===1?'night':'nights'} · ${rooms} ${rooms===1?'room':'rooms'}`,val:curMoneyStr(stayTot),orig:`US$${stayTot}`,
+          lines:[{left:`<strong>${esc(hotelName)}</strong>`,formula:zh?`${curMoneyStr(unitStay)} × ${nightsCnt} 晚 × ${rooms} 间`:`${curMoneyStr(unitStay)} × ${nightsCnt} ${nightsCnt===1?'night':'nights'} × ${rooms} ${rooms===1?'room':'rooms'}`,right:curMoneyStr(stayTot),orig:`US$${stayTot}`}]});
+      }
+      liveRows.push(
         {k:'tix',listed:true,name:zh?'门票和体验':'Tickets & activities',note:zh?`${Math.max(1,pricedActs.length||actStops.length)} 项`:`${Math.max(1,pricedActs.length||actStops.length)} items`,val:curMoneyStr(actTot),orig:`US$${actTot}`,lines:actLines},
-        {k:'food',listed:false,name:zh?'餐饮':'Meals',note:zh?'现场自理估算':'estimated on-ground',val:curRangeStr(foodLo,foodHi),orig:`US$${foodLo}–${foodHi}`,
-          lines:[{left:`<strong>${zh?`当地餐饮（${daysNum} 天）`:`Local meals (${daysNum} days)`}</strong>`,formula:zh?`${curMoneyStr(18)} / 人·天 × ${rec.pax} 人 × ${daysNum} 天 · 浮动 ±15%`:`${curMoneyStr(18)} / person·day × ${rec.pax} × ${daysNum} days · ±15%`,right:curRangeStr(foodLo,foodHi),orig:`US$${foodLo}–${foodHi}`}]},
-        {k:'local',listed:false,name:zh?'当地交通':'Local transport',note:zh?'现场自理估算':'estimated on-ground',val:curRangeStr(locLo,locHi),orig:`US$${locLo}–${locHi}`,
-          lines:[{left:`<strong>${zh?'当地打车与短途交通':'Local rides & short transfers'}</strong>`,formula:zh?`第 1–${daysNum} 天 · ${curMoneyStr(20)} / 天 × ${daysNum} 天（±15%）`:`Days 1–${daysNum} · ${curMoneyStr(20)} / day × ${daysNum} days (±15%)`,right:curRangeStr(locLo,locHi),orig:`US$${locLo}–${locHi}`}]}
-      ];
+        {k:'food',listed:false,name:zh?'餐饮':'Meals',note:zh?'现场自理估算':'Estimated on-ground',val:curRangeStr(foodLo,foodHi),orig:`US$${foodLo}–${foodHi}`,
+          lines:[{left:`<strong>${zh?`当地餐饮（${daysNum} 天）`:`Local meals (${daysNum} days)`}</strong>`,formula:bfastDays>0?(zh?`${curMoneyStr(mealBase)} / 人·天 · 含早酒店 ${bfastDays} 早扣减 20% · 浮动 ±15%`:`${curMoneyStr(mealBase)} / person·day · −20% on ${bfastDays} mornings with breakfast · ±15%`):(zh?`${curMoneyStr(mealBase)} / 人·天 × ${rec.pax} 人 · 浮动 ±15%`:`${curMoneyStr(mealBase)} / person·day × ${rec.pax} · ±15%`),right:curRangeStr(foodLo,foodHi),orig:`US$${foodLo}–${foodHi}`,muted:true}]},
+        {k:'local',listed:false,name:zh?'当地交通':'Local transport',note:zh?'现场自理估算':'Estimated on-ground',val:curRangeStr(locLo,locHi),orig:`US$${locLo}–${locHi}`,
+          lines:[{left:`<strong>${zh?'当地打车与短途交通':'Local rides & short transfers'}</strong>`,formula:zh?`第 1–${daysNum} 天 · ${curMoneyStr(20)} / 天 × ${daysNum} 天（±15%）`:`Days 1–${daysNum} · ${curMoneyStr(20)} / day × ${daysNum} days (±15%)`,right:curRangeStr(locLo,locHi),orig:`US$${locLo}–${locHi}`,muted:true}]}
+      );
       const liveRowsEl=$('#rows');
       if(liveRowsEl){
+        liveRowsEl.hidden=false;
         liveRowsEl.classList.add('b09-rows');
-        liveRowsEl.innerHTML=liveRows.map(r=>`<li class="b09-row-item" data-k="${r.k}"><button type="button" class="b09-row-btn" data-b09-row="${r.k}" aria-expanded="false"><span class="b09-dot${r.listed?'':' is-est'}" aria-hidden="true"></span><span class="b09-row-main"><span class="b09-row-name">${esc(r.name)}</span><span class="b09-row-note num">${esc(r.note)}</span></span><span class="b09-row-val num${r.listed?'':' is-est'}" data-usd-orig="${esc(r.orig)}">${esc(r.val)}</span>${ic('i-down','ic b09-row-chev')}</button><div class="b09-row-detail" hidden>${r.lines.map(l=>`<div class="b09-det-line"><div class="b09-det-left">${l.left}<span class="b09-det-formula num">${esc(l.formula)}</span></div><span class="b09-det-right num" data-usd-orig="${esc(l.orig)}">${esc(l.right)}</span></div>`).join('')}</div></li>`).join('');
+        liveRowsEl.innerHTML=liveRows.map(r=>{
+          const open=expSet.has(r.k);
+          return `<li class="b09-row-item" data-k="${r.k}"><button type="button" class="b09-row-btn" data-b09-row="${r.k}" aria-expanded="${open}" aria-controls="b09-det-${r.k}"><span class="b09-dot${r.listed?'':' is-est'}" aria-hidden="true"></span><span class="b09-row-main"><span class="b09-row-name">${esc(r.name)}</span><span class="b09-row-note num">${esc(r.note)}</span></span><span class="b09-row-val num${r.listed?'':' is-est'}" data-usd-orig="${esc(r.orig)}">${esc(r.val)}</span>${ic('i-down','ic b09-row-chev')}</button><div class="b09-row-detail" id="b09-det-${r.k}"${open?'':' hidden'}>${r.lines.map(l=>`<div class="b09-det-line"><div class="b09-det-left">${l.left}<span class="b09-det-formula num">${esc(l.formula)}</span></div><span class="b09-det-right num${l.muted?' is-muted':''}" data-usd-orig="${esc(l.orig)}">${esc(l.right)}</span></div>`).join('')}</div></li>`;
+        }).join('');
       }
-      if($('#acts'))$('#acts').innerHTML=`<button type="button" class="btn btn--l btn--brand" id="cta">${zh?'发起询价':'Request quotes'}</button>`;
+      if(footEl){footEl.className='budget-meta b09-foot';footEl.innerHTML=`<span>${zh?'在架项按标价算，未上架项查公开参考价（查无则不计），餐饮打车现场自理；自定义安排未计入。':'Listed items use live prices; uncatalogued stops use public reference rates when found; meals and rides are estimated on-ground; custom stops aren’t priced.'}</span>`}
+      if($('#acts'))$('#acts').innerHTML=`<button type="button" class="btn btn--l btn--brand" id="cta" data-b09-act="request">${zh?'发起询价':'Request quotes'}</button>`;
     }
 
     // 重建日期标签条 & 每日卡片 + 重新绑定 [data-openmap] 和 .day 地图同步
@@ -686,18 +725,22 @@ function hydrateLiveTrip(){
             :'';
           const stopsHtml=(dd.stops||[]).map((st,si)=>{
             const isHotel=st.kind==='hotel',isMove=st.kind==='move';
-            const prVal=st.price===0?(zh?'免费':'Free'):(st.price?curMoneyStr(st.price):'');
+            const hNights=st.nights||Math.max(1,daysNum-1);
+            const hTot=(isHotel&&rec.pax!=null&&!isGrp&&liveRooms>0)?Math.round((+st.price||unitStay)*hNights*liveRooms):st.price;
+            const prVal=st.price===0?(zh?'免费':'Free'):(hTot?curMoneyStr(hTot):'');
             return DVTRIP.renderStopCard({
               id:st.id||`lt-${idx}-${si}`,
               ic:st.ic||(isHotel?'bed':isMove?'car':'pin'),
               name:st.title,desc:st.sub,time:st.time,img:st.img||'',
-              hotel:isHotel,move:isMove,nights:st.nights||Math.max(1,daysNum-1),
+              hotel:isHotel,move:isMove,nights:hNights,
               pax:rec.pax!=null?rec.pax:1,
-              hotelDates:isHotel?`${dispRng} · ${st.nights||Math.max(1,daysNum-1)}${zh?' 晚':' nights'}`:'',
+              rooms:liveRooms>0?liveRooms:undefined,
+              hotelBadge:isHotel?(liveRooms>0?(zh?`${hNights} 晚 · ${liveRooms} 间`:`${hNights} ${hNights===1?'night':'nights'} · ${liveRooms} ${liveRooms===1?'room':'rooms'}`):(zh?`${hNights} 晚`:`${hNights} ${hNights===1?'night':'nights'}`)):'',
+              hotelDates:isHotel?`${dispRng} · ${hNights}${zh?' 晚':' nights'}`:'',
               hotelRoom:isHotel?st.sub:'',
               hotelPolicy:isHotel?(zh?'入住前 3 天免费取消':'Free cancellation 3 days before check-in'):'',
               price:prVal,
-              priceUnit:isHotel?(zh?'每间每晚参考':'per room / night'):(st.price===0?(zh?'免门票':'No ticket'):(zh?'参考单价':'Est. / person')),
+              priceUnit:isHotel?((rec.pax!=null&&!isGrp&&liveRooms>0)?(zh?`${hNights} 晚总价`:`${hNights} ${hNights===1?'night':'nights'} total`):(zh?'/ 间·晚':'/ room·night')):(st.price===0?(zh?'免门票':'No ticket'):(zh?'参考单价':'Est. / person')),
               isFree:st.price===0,kindLabel:st.tag||''
             });
           }).join('');
@@ -769,20 +812,27 @@ function hydrateLiveTrip(){
     }
   };
 
-  window.DVB03_ON_PAX=(newPax,fromChat)=>{
+  window.DVB03_ON_PAX=(newPax,fromChat,detail)=>{
     const n=Math.max(1,Math.min(200,+newPax||1));
     const isGrp=n>=7;
+    const isBiz=['biz','expo','bleisure'].includes(rec.purpose);
+    const adults=detail&&detail.adults!=null?Math.max(1,+detail.adults):n;
+    const children=detail&&detail.children!=null?Math.max(0,+detail.children):0;
+    const nCnt=Math.max(0,(rec.days||3)-1);
+    const defR=(isGrp||nCnt<=0)?0:Math.max(1,Math.min(Math.min(n,6),isBiz?adults:Math.ceil(adults/2)));
+    const rooms=(isGrp||nCnt<=0)?0:(detail&&detail.rooms>0?Math.max(1,Math.min(Math.min(n,6),+detail.rooms)):defR);
     const calc=DVIntent.calcBudgetForPax(rec.days||3,n,rec.unitStay||118);
     const updatedFacts=zh
       ?`${rec.days||3} 天 · ${Math.max(1,(rec.cityKeys||[]).length)} 城 · ${n} 人${isGrp?' · 大团定制询价':''}`
       :`${rec.days||3} days · ${Math.max(1,(rec.cityKeys||[]).length)} ${((rec.cityKeys||[]).length>1)?'cities':'city'} · ${DV.paxText(n)}${isGrp?' · Group quote':''}`;
-    window.DVB03_SYNC_LIVE({pax:n,isBigGroup:isGrp,budgetLo:calc.budgetLo,budgetHi:calc.budgetHi,facts:updatedFacts});
+    window.DVB03_SYNC_LIVE({pax:n,adults,children,rooms,isBigGroup:isGrp,budgetLo:calc.budgetLo,budgetHi:calc.budgetHi,facts:updatedFacts});
     $('#live-pax-chips')?.remove();
+    const liveTot=$('#total2')?.textContent?.trim()||curRangeStr(calc.budgetLo,calc.budgetHi);
     const msg=isGrp
       ?(zh?`已更新为 ${n} 人大团，切换大团定制询价模式并隐藏散客累加总价。`:`Updated to ${n} guests — switched to group quote mode.`)
-      :(zh?`已更新为 ${n} 人，预算区间已更新为 ${curRangeStr(calc.budgetLo,calc.budgetHi)}。`:`Updated to ${DV.paxText(n)} — estimate unlocked (${curRangeStr(calc.budgetLo,calc.budgetHi)}).`);
+      :(zh?`已更新为 ${n} 人${rooms>0?`（${rooms} 间房）`:''}，参考估算已更新为 ${liveTot}。`:`Updated to ${DV.paxText(n)}${rooms>0?` (${rooms} ${rooms===1?'room':'rooms'})`:''} — estimate updated (${liveTot}).`);
     if(fromChat&&window.DVTRIP)DVTRIP.ai(`<p class="lead">${esc(msg)}</p>${copyRow()}`);
-    toast(zh?`已更新为 ${n} 人`:`Updated to ${DV.paxText(n)}`);
+    toast(zh?`已更新为 ${n} 人${rooms>0?` · ${rooms} 间`:''}`:`Updated to ${DV.paxText(n)}`);
   };
 
   renderAllLive();
@@ -944,6 +994,10 @@ function wrapRouter(){
       const langPick=/(?:改成|换成|切换|翻译成|switch.*to|change.*language.*to|translate.*to)/i.test(low)?LANG_MAP.find(l=>l.re.test(t)):null;
       const parsedPax=window.DVIntent?DVIntent.extractPax(t):null;
       const parsedBud=window.DVIntent?DVIntent.extractBudget(t):null;
+      const wantOwnRoom=/每人一间|一人一间|各住一间|单独住|单人间|1\s*room\s*(?:each|per)|own\s+room|separate\s+rooms?/i.test(t);
+      const wantShareRoom=/合住|拼房|两人一间|2\s*人一间|双人间|share\s+(?:a\s+)?rooms?|2\s*(?:adults?|people|persons?)\s*(?:per|\/)\s*room/i.test(t);
+      const roomNumMatch=t.match(/(?:要|改|换|需要|定|订|调成?|设为?|共|住|给我)?\s*(\d+)\s*间房?|(\d+)\s*rooms?/i);
+      const hasRoomIntent=wantOwnRoom||wantShareRoom||Boolean(roomNumMatch);
       const hasBudgetWord=/budget|预算|多少钱|price|cost/i.test(low);
 
       // 3) 复合/单轮真改单：支持同时执行多个动作 + 记录一次性撤销快照
@@ -1052,6 +1106,19 @@ function wrapRouter(){
         actions.push({
           lbl:zh?`已备注饮食要求：${dietTag}`:`Dining note saved: ${dietTag}`,
           txt:zh?`已将「${dietTag}」写入行程用餐备注，发起询价时会同步给服务商。`:`Noted “${dietTag}” on your dining stops and supplier brief.`
+        });
+      }
+
+      if(hasRoomIntent&&rec.pax!=null&&rec.pax<7&&Math.max(0,(rec.days||3)-1)>0){
+        const effPaxR=parsedPax!=null?parsedPax:rec.pax;
+        const maxR=Math.max(1,Math.min(effPaxR,6));
+        const wanted=roomNumMatch?(parseInt(roomNumMatch[1]||roomNumMatch[2],10)||1):(wantOwnRoom?effPaxR:Math.ceil(effPaxR/2));
+        const nextR=Math.max(1,Math.min(maxR,wanted));
+        patch.rooms=nextR;
+        mutated=true;
+        actions.push({
+          lbl:zh?`房间数已改为 ${nextR} 间`:`Rooms changed to ${nextR}`,
+          txt:zh?`已按 ${nextR} 间房更新住宿与参考估算。`:`Updated stays and estimate to ${nextR} ${nextR===1?'room':'rooms'}.`
         });
       }
 

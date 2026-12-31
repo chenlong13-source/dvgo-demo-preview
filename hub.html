@@ -242,7 +242,7 @@
       <article class="mod-box">
         <div class="mod-head">
           <div class="mod-title">
-            <span class="hub-badge is-live">已合入 · B04 v3.0.3（前后端唯一工作台真源）</span>
+            <span class="hub-badge is-live">已合入 · B04 v3.0.7（前后端唯一工作台真源）</span>
             <h3>双栏规划工作台交互与每日行程重构</h3>
           </div>
           <div class="mod-links">
@@ -251,7 +251,7 @@
             <a class="btn btn--s btn--line" href="trip.html#b04=pdf">单版 A4 PDF</a>
           </div>
         </div>
-        <p class="mod-desc">对齐 PRD-B04 v3.0.3（合并原工作台交互与每日行程，1 篇搞定整页 trip.html）：画布定位为发给服务商定制报价的规划依据，与推荐区套餐彻底解耦；骨架大改归左栏 AI 与顶栏，右侧 100% 零模型秒改；顶栏 3 枚极简浮层（起止日历 1–14 天 / 成人儿童人数 / 目标预算常用档位+直输，取消冗余旅行信息大弹窗）、AI 推荐酒店不做详情（仅命中在架服务商单品酒店点开纯白详情抽屉，入住卡不放手调间数步进器）、两级保护（平台已付硬锁 + 用户项默认保护）、报价变更顶栏 1 条轻提示、三大纯白抽屉、已购整程温和只读提示、单天失败隔离占位卡与游客免登录纯净 3 段式纯白图文 A4 PDF。</p>
+        <p class="mod-desc">对齐 PRD-B04 v3.0.7（合并原工作台交互与每日行程，1 篇搞定整页 trip.html）：画布定位为发给服务商定制报价的规划依据，与推荐区套餐彻底解耦；骨架大改归左栏 AI 与顶栏，右侧 100% 零模型秒改；顶栏 3 枚极简浮层（起止日历 1–14 天 / 成人·儿童·房间数 / 目标预算常用档位+直输，取消冗余旅行信息大弹窗）、酒店大卡区分「可直订 / 参考住宿」（在架直订带入当前房间数，零加减按钮）、过期底栏「先改日期」可点击滚顶弹日历、两级保护（平台已付硬锁 + 用户项默认保护）、报价变更顶栏 1 条轻提示、三大纯白抽屉、已购整程温和只读提示、单天失败隔离占位卡与游客免登录纯净 3 段式纯白图文 A4 PDF。</p>
         <div class="state-grid">
           <a class="st-link" href="trip.html#b04=cards"><b>1. 一卡一天（去天气与日历切换）</b><span>常规随行默认留空、连住续住轻条、顶部唯一地图视角入口</span></a>
           <a class="st-link" href="trip.html#b03=brief"><b>2. 顶栏轻浮层（日期 / 成人儿童 / 目标预算）</b><span>自动跟随顶栏币种、删空即取消目标，零重复重表单弹窗</span></a>
@@ -263,7 +263,7 @@
           <a class="st-link" href="trip.html#b04=overload"><b>8. 全人数段车型超载拦截</b><span>超载橙红禁直订并区分未付换车与已付加车</span></a>
           <a class="st-link" href="trip.html#b04=gaps"><b>9. 零供给 / 满房 / 下架 / 变价</b><span>下架剔除待付、涨价重确认、零供给纳入询价</span></a>
           <a class="st-link" href="trip.html#b04=dayfail"><b>10. 单天失败隔离占位卡 + 单天重试</b><span>仅隔离失败天，单天重试走单航道不扣日 50 次额度</span></a>
-          <a class="st-link" href="trip.html#b03=expired"><b>11. 过期改期 / 昨日只读 / 删单红警</b><span>北京时间自然日判定 · 过期底栏置灰「先改日期」防按旧价发单</span></a>
+          <a class="st-link" href="trip.html#b03=expired"><b>11. 过期改期 / 昨日只读 / 删单红警</b><span>北京时间自然日判定 · 过期底栏可点「先改日期」滚顶弹日历</span></a>
           <a class="st-link" href="trip.html#b04=pdf"><b>12. 游客免登录纯净 3 段式 A4 PDF</b><span>单枚「包含参考价格」开关 · 预览打印纯净 3 段式图文（#b04=pdf-preview）</span></a>
         </div>
       </article>
@@ -300,26 +300,26 @@
       <article class="mod-box">
         <div class="mod-head">
           <div class="mod-title">
-            <span class="hub-badge is-live">已合入 · B09 v2.0.1（3 层取数纯只读预算 + 2 条配房 + 底栏单池互斥）</span>
-            <h3>轻量预算、默认配房口径与全站金额核平重构</h3>
+            <span class="hub-badge is-live">已合入 · B09 v2.1（纯只读预算 + 人数浮层第 3 行房间数 + 整程询价单源闭环）</span>
+            <h3>轻量预算、房间数微调与全站金额核平重构</h3>
           </div>
           <div class="mod-links">
             <a class="btn btn--s btn--line" href="trip.html#b09=default">纯只读预算卡</a>
-            <a class="btn btn--s btn--line" href="trip.html#b09=business">商务默认配房</a>
-            <a class="btn btn--s btn--line" href="trip.html#b09=quotes">底栏多报价单池</a>
+            <a class="btn btn--s btn--line" href="trip.html#b09=business">商务配房与浮层</a>
+            <a class="btn btn--s btn--line" href="trip.html#b09=quotes">底栏多报价汇总</a>
           </div>
         </div>
-        <p class="mod-desc">完整对齐 PRD-B09 v2.0.1 与 B04 v3.0.4：预算回归纯粹的「当前规划行程参考总估价单」（零编辑弹窗、零已付/订单区、零报价列表与旺季提示），按「在架含税真价 &gt; 高德 POI 与平台缓存公开联网参考价 &gt; 搜不到标暂无参考价不计入」3 层取数并保留城市日均餐饮/打车自理估算，跨币种按统一每日汇率单向先单价取整再汇总零尾差；确立 2 条极简自动默认配房规则（商务/商旅或对话提单人间按成人数间，其余每 2 成人 1 间；入住卡零步进器污染，实际间数在直订或询价发前微调确认），概览「目标预算」直开轻浮层（4 枚常用档位 + 自定义输入，自动跟随顶栏币种、无清空键）；一期底栏单池 6 级互斥承接 AI 排程、已选方案、未成单过期可点「先改日期」、多币种整程最低报价、待回复估算随改程刷新与算价失败不挡发起询价。</p>
+        <p class="mod-desc">完整对齐 PRD-B09 v2.1 与 B04 v3.0.7：预算回归纯粹的「当前规划行程参考总估价单」（零编辑弹窗、零已付/订单区、零报价列表与旺季提示），按「在架含税真价 &gt; 高德地点与平台缓存公开参考价 &gt; 查无标暂无参考价不计入」3 层取数并保留城市日均餐饮/打车自理估算，收费小项折算保底 ≥1 且先原币汇总再折算零漂移；升级顶栏「人数」浮层第 3 行「房间数」（商务=成人数、休闲=2 成人 1 间，改人数自动重置，支持 1–min(总人数,6) 手调及左栏对话直接改写，0 晚一日游与 7+ 大团自动隐藏），酒店大卡零按钮清晰区分「可直订 / 参考住宿」并在直订抽屉默认带入当前房间数；一期询价抽屉去局部开关、缺人数必填成人 ≥1 并回写行程；底栏 6 级互斥精确渲染同/异币与单/多报价文案且滚顶锚定浮层聚焦闭环。</p>
         <div class="state-grid">
-          <a class="st-link" href="trip.html#b09=default"><b>1. 常规纯只读预算 + 展开算式</b><span>深点在架单值 vs 浅点现场自理 ±15%、含早扣次日 20%、点行看精确算式</span></a>
-          <a class="st-link" href="trip.html#b09=overbudget"><b>2. 超目标预算 1 句轻字</b><span>大数下仅 1 句轻提示、不复读目标额、零按钮条；点概览目标预算直开轻浮层（4 档+直输）</span></a>
-          <a class="st-link" href="trip.html#b09=undated"><b>3. 未选日期按基础参考价估算</b><span>照常出参考总价与副文说明，与导出含价 A4 PDF 同源一致</span></a>
-          <a class="st-link" href="trip.html#b09=nopax"><b>4. 缺人数单价（含混单位不硬加）</b><span>隐比例条、点大数直开人数浮层；同单位求和、混单位展「按单品计」</span></a>
-          <a class="st-link" href="trip.html#b09=group"><b>5. ≥7 人大团定制态（10 人）</b><span>隐散客 4 行，底栏切「发起大团询价」，回显目标预算</span></a>
-          <a class="st-link" href="trip.html#b09=special"><b>6. 公开参考价 + 暂无参考价 + 随行包车</b><span>示范高德/缓存公开参考价、搜不到标暂无参考价不计入、包车扣打车、单趟接送不扣</span></a>
-          <a class="st-link" href="trip.html#b09=business"><b>7. 商务 3 人默认 3 间（纯自动配房）</b><span>入住酒店卡保持纯净布局（右上静展 2 晚 · 3 间、无内联加减步进器），预算卡同步按 3 间算</span></a>
-          <a class="st-link" href="trip.html#b09=quotes"><b>8. 底栏多报价单池与跨币种约字</b><span>EUR 420 与 USD 490 单池比最低价并加「约」字披露原币种，预算卡保持纯粹</span></a>
-          <a class="st-link" href="trip.html#b09=expired"><b>9. 过期可点先改日期 &amp; 失败不挡询价</b><span>#b09=expired 可点先改日期 · #b09=accepted 免疫过期 · #b09=fail 不锁发询价</span></a>
+          <a class="st-link" href="trip.html#b09=default"><b>1. 常规纯只读预算 + 展开算式</b><span>首进全折多行同开、深色固定项 vs 浅色自理 ±15%、切币改程保展开零漂移</span></a>
+          <a class="st-link" href="trip.html#b09=overbudget"><b>2. 超目标预算 1 句轻字</b><span>大数下 1 句轻提示零按钮条；顶栏胶囊统一「目标 US$X」，左栏单源不弹双钮卡</span></a>
+          <a class="st-link" href="trip.html#b09=undated"><b>3. 未选日期按基础参考价估算</b><span>照常出参考总价与副文说明，与导出含价 A4 PDF 同源披露</span></a>
+          <a class="st-link" href="trip.html#b09=nopax"><b>4. 缺人数单价与滚顶弹浮层</b><span>点大字滚顶贴胶囊弹人数浮层并聚焦；询价抽屉补成人 ≥1 回写行程</span></a>
+          <a class="st-link" href="trip.html#b09=group"><b>5. ≥7 人大团 &amp; 1 日游 0 晚</b><span>大团与 #b09=daytrip 0 晚自动隐藏房间数行；大团切「发起大团询价」</span></a>
+          <a class="st-link" href="trip.html#b09=special"><b>6. 公开参考价 + 暂无参考价 + 随行包车</b><span>示范高德公开参考价、暂无参考价不计入、包车扣打车、单趟接送不扣</span></a>
+          <a class="st-link" href="trip.html#b09=business"><b>7. 商务 3 人 3 间 + 人数浮层第 3 行</b><span>酒店卡零按钮区分「可直订/参考住宿」，点在架酒店默认带入 3 间直订</span></a>
+          <a class="st-link" href="trip.html#b09=quotes"><b>8. 底栏多报价比低与跨币种约字</b><span>M=1 无「起」、同币无「约」无括号；不误改第 3 家未报价服务商按钮</span></a>
+          <a class="st-link" href="trip.html#b09=expired"><b>9. 过期滚顶改日期 &amp; 失败不挡询价</b><span>#b09=expired 滚顶弹日历 · #b09=accepted 免疫过期 · #b09=fail 原位加载中</span></a>
         </div>
       </article>
 

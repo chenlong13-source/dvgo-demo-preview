@@ -48,6 +48,13 @@
     const raw = pre + fmtRaw(val, disp) + suf;
     return `<span class="b06-pnum b06-pnum--${tier}">${DV.ui.price(raw, { tier })}</span>`;
   }
+  function fmtCardPriceStacked(origUnit, origCur, tier = 'card', suf = '') {
+    const { val, cross, disp } = unitInDisplay(origUnit, origCur);
+    const pre = cross ? txt('约 ', 'Approx. ') : '';
+    const numHtml = `<span class="b06-pnum b06-pnum--${tier}">${DV.ui.price(pre + fmtRaw(val, disp), { tier })}</span>`;
+    const unit = String(suf || '').trim();
+    return unit ? `${numHtml}<span class="b06-punit">${esc(unit)}</span>` : numHtml;
+  }
   function fmtTotalDisplay(origTotal, origCur, tier = 'bar') {
     const disp = curCode();
     if (disp === origCur) {
@@ -580,14 +587,18 @@
       st.sDateUnpicked = isExpiredMode();
       st.sDateConflict = !st.sDateUnpicked && (!!s.unavail || B06 === 'conflict');
       st.sCheckIn = st.sDateUnpicked ? '' : baseStart;
-      st.sNights = 2;
+      const tDays = (window.DVTRIP && DVTRIP.S && +DVTRIP.S.days) || 3;
+      st.sNights = Math.max(1, tDays - 1);
       st.sCheckOut = st.sDateUnpicked ? '' : DV.toISO(DV.addDays(DV.toDate(baseStart), st.sNights));
       st.sDays = 1;
       st.sHalfQty = 1;
       st.sAddons = new Set((s.addons || []).filter((a) => a.mandatory).map((a) => a.id));
       if (s.cat === 'hotel') {
         st.sSpecId = s.specs[0].id;
-        st.sQty = pax > 0 ? Math.min(10, Math.max(1, Math.ceil(pax / 2))) : 1;
+        const b09Rooms = (window.DVB09 && typeof DVB09.getRooms === 'function' && !(DVB09.isYielding && DVB09.isYielding())) ? DVB09.getRooms() : 0;
+        const liveRooms = (window.DVB03_ACTIVE_TRIP && +window.DVB03_ACTIVE_TRIP.rooms) || 0;
+        const defRooms = b09Rooms > 0 ? b09Rooms : (liveRooms > 0 ? liveRooms : (pax > 0 ? Math.ceil(pax / 2) : 1));
+        st.sQty = Math.min(10, Math.max(1, defRooms));
       } else if (s.cat === 'activity') {
         st.sTicketCounts = {};
         const defT = s.tickets.find((t) => t.role === 'adult') || s.tickets.find((t) => t.role === 'general') || s.tickets[0];
@@ -1124,7 +1135,7 @@
               <p class="b06-card-meta">${esc(isEn() ? s.metaEn : s.metaZh)}</p>
               ${tags.length ? `<div class="b06-card-tags">${tags.join('')}</div>` : ''}
               <div class="b06-card-foot">
-                <div class="b06-card-price">${fmtCardPrice(s.unitPrice, s.origCur, 'card', isEn() ? s.sufEn : s.sufZh)}</div>
+                <div class="b06-card-price">${fmtCardPriceStacked(s.unitPrice, s.origCur, 'card', isEn() ? s.sufEn : s.sufZh)}</div>
                 <button type="button" class="btn btn--s ${btnCls}" data-b06-buy="${s.id}" ${aiLocked && !booked && !pending ? 'disabled' : ''}>${esc(btnTxt)}</button>
               </div>
             </div>

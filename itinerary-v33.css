@@ -414,9 +414,9 @@
 #s-days .dc-hotel-badge{
   display:inline-flex;
   align-items:center;
-  gap:5px;
-  padding:3px 9px;
-  border-radius:8px;
+  gap:4px;
+  padding:4px 8px;
+  border-radius:var(--r-xs);
   background:var(--fill);
   color:var(--ink-2);
   font-size:12px;
@@ -425,6 +425,36 @@
   white-space:nowrap;
   flex:none;
 }
+#s-days .stop.stop--hotel .stop-meta-row{
+  display:flex;
+  align-items:center;
+  flex-wrap:nowrap;
+  gap:8px;
+  min-width:0;
+}
+#s-days .dc-stay-tag{
+  display:inline-flex;
+  align-items:center;
+  height:20px;
+  padding:0 8px;
+  border-radius:var(--r-xs);
+  font-size:12px;
+  line-height:16px;
+  font-weight:600;
+  white-space:nowrap;
+  flex:none;
+}
+#s-days .dc-stay-tag.is-bookable{
+  background:var(--brand-soft);
+  color:var(--brand-text);
+}
+#s-days .dc-stay-tag.is-ref{
+  background:var(--fill);
+  color:var(--ink-3);
+  font-weight:400;
+}
+#s-days .stop.stop--hotel[data-listed-stay]{cursor:pointer}
+#s-days .stop.stop--hotel .stop-more{position:relative;z-index:2}
 #s-days .dc-hotel-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 #s-days .dc-hotel-room{font-size:13px;line-height:18px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #s-days .stop.stop--hotel .end{display:flex;align-items:center;gap:8px;flex:none}
