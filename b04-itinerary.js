@@ -522,7 +522,7 @@ function openAddDrawer(day=2,initTab='items'){
   renderTab(initTab);
 }
 
-/* ───────── 3. 右侧纯白无遮罩「换同城酒店」抽屉（含 3 项诚实履约属性标 · 缺属性标「待确认」· 零假评分） ───────── */
+/* ───────── 3. 右侧纯白无遮罩「换同城酒店」抽屉（对齐 B04 v3.0.6 · 仅展后台真实房型/亮点，零空壳待确认标与假评分） ───────── */
 const STAY_KEY={lakeside:'lakeside',courtyard:'inn',hillview:'hillview'};
 function ensureHillview(){
   if(window.DV&&DV.STAYS&&!DV.STAYS.hillview)DV.STAYS.hillview={name:'Huangling Terrace Boutique Hotel',img:'pool-room-forest',href:'detail.html',rooms:[{n:'Valley-view room',p:118}]};
@@ -550,16 +550,16 @@ function openHotelSwapDrawer(){
   if(rec){
     const dest=rec.dest||rec.name,base=rec.unitStay||118,nightsCnt=Math.max(1,(rec.days||3)-1);
     const options=[
-      {id:'std',name:`${dest} Quiet Courtyard Inn`,nightly:Math.max(68,base-24),img:'img/pool-room-wood.jpg',meta:`Central ${dest} · Breakfast included`,attrs:[['Foreign guests accepted',1],['Family room · To confirm',0],['10 min to main square',1]]},
-      {id:'cur',name:`${dest} Boutique Courtyard Stay`,nightly:base,img:'img/pool-pond-house.jpg',meta:`Matched stay · Quiet rooms`,attrs:[['Foreign guests accepted',1],['Elevator & family room',1],['8 min to main square',1]]},
-      {id:'up',name:`${dest} Heritage Sanctuary Hotel`,nightly:base+42,img:'img/pool-room-forest.jpg',meta:`Upgraded stay · Lounge & late check-out`,attrs:[['Foreign guests accepted',1],['Elevator & family room',1],['Distance · To confirm',0]]}
+      {id:'std',name:`${dest} Quiet Courtyard Inn`,nightly:Math.max(68,base-24),img:'img/pool-room-wood.jpg',meta:`Central ${dest} · Sleeps 2 · Breakfast included`,attrs:[['Breakfast included',1],['Free Wi-Fi',1]]},
+      {id:'cur',name:`${dest} Boutique Courtyard Stay`,nightly:base,img:'img/pool-pond-house.jpg',meta:`Matched stay · Sleeps 2 · Breakfast included`,attrs:[['4-star · Breakfast',1],['English & Chinese desk',1]]},
+      {id:'up',name:`${dest} Heritage Sanctuary Hotel`,nightly:base+42,img:'img/pool-room-forest.jpg',meta:`Upgraded stay · Sleeps 2–4 · Breakfast included`,attrs:[['5-star · Breakfast',1],['Late check-out',1]]}
     ];
     const np=rec.pax==null;
     const d=openB04Drawer({
       title:`Change stay in ${dest}`,
       sub:np?'Travellers not set · Per-night rates only':`Updates all ${nightsCnt} nights in ${dest} together`,
       ctxLabel:`${dest} stay`,
-      bodyHtml:`<div class="b04-swap-list" id="b04-hs-list"></div>`
+      bodyHtml:`<div class="b04-swap-list" id="b04-hs-list"></div><p class="sub" style="margin-top:16px">Foreign-guest &amp; accessibility details are confirmed on booking.</p>`
     });
     const list=$('#b04-hs-list',d);
     list.innerHTML=options.map(h=>{
@@ -579,9 +579,9 @@ function openHotelSwapDrawer(){
     syncCur();return;
   }
   const options=[
-    {id:'lakeside',name:'Lakeside Guesthouse',nightly:86,img:'img/stay.jpg',meta:'Old town · Breakfast included · Free cancel 3d ahead',attrs:[['Foreign guests accepted',1],['Elevator & step-free',0],['6 min walk to Old Street',0]]},
-    {id:'courtyard',name:'Old Street Courtyard Inn',nightly:72,img:'img/pool-room-wood.jpg',meta:'Old town lane · Quiet garden rooms',attrs:[['Foreign guests accepted',1],['Elevator · To confirm',0],['4 min walk to Old Street',0]]},
-    {id:'hillview',name:'Huangling Terrace Boutique Hotel',nightly:118,img:'img/pool-room-forest.jpg',meta:'Valley view · Shuttle to Huangling gate',attrs:[['Foreign guests · To confirm',0],['Elevator & family room',0],['5 min drive to Huangling',0]]}
+    {id:'lakeside',name:'Lakeside Guesthouse',nightly:86,img:'img/stay.jpg',meta:'Old town · Sleeps 2 · Breakfast · EN / ZH',attrs:[['4-star · Breakfast',1],['Free Wi-Fi & restaurant',1]]},
+    {id:'courtyard',name:'Old Street Courtyard Inn',nightly:72,img:'img/pool-room-wood.jpg',meta:'Old town lane · Sleeps 2 · Breakfast',attrs:[['Boutique · Breakfast',1],['Quiet garden rooms',1]]},
+    {id:'hillview',name:'Huangling Terrace Boutique Hotel',nightly:118,img:'img/pool-room-forest.jpg',meta:'Valley view · Sleeps 2–4 · Breakfast',attrs:[['4-star · Valley view',1],['Shuttle to Huangling gate',1]]}
   ];
   const np=B04_STATE.noPax;
   const effRooms=(window.DVB09&&DVB09.getRooms&&DVB09.getRooms())||1;
@@ -589,7 +589,7 @@ function openHotelSwapDrawer(){
     title:'Change stay in Wuyuan',
     sub:np?'Travellers not set · Per-night difference only':`Updates all ${B04_STATE.curStay.nights} nights · ${effRooms} ${effRooms===1?'room':'rooms'} together`,
     ctxLabel:'Wuyuan stay',
-    bodyHtml:`<div class="b04-swap-list" id="b04-hs-list"></div>`
+    bodyHtml:`<div class="b04-swap-list" id="b04-hs-list"></div><p class="sub" style="margin-top:16px">Foreign-guest &amp; accessibility details are confirmed on booking.</p>`
   });
   const list=$('#b04-hs-list',d);
   list.innerHTML=options.map(h=>{

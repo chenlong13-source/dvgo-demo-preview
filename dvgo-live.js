@@ -446,7 +446,7 @@ function syncLiveContextSections({dest,cities,purpose,pax,days,zh,img,noGuide}){
         const nm=zh?h.zh:h.en,ds=zh?h.descZh:h.descEn;
         const pOrig=h.price?`US$${h.price}`:'';
         const pr=h.price?`<span class="num" data-usd-orig="${pOrig}">${esc(curMoneyStr(h.price))}<small>${zh?'/ 人':'per person'}</small></span>`:`<span class="num">${zh?'免费':'Free'}<small>${zh?'免门票':'No ticket'}</small></span>`;
-        return `<article class="card b06-card" data-live-card="${i}"><div class="ph"><img src="img/${h.img}" alt=""></div><h4>${esc(nm)}</h4><p>${esc(ds)}</p><div class="card-foot">${pr}<button type="button" class="btn btn--s ${h.price?'btn--brand-soft':'btn--line'}" data-live-book="${i}">${h.price?(zh?'立即预订':'Book now'):(zh?'加入行程':'Add to trip')}</button></div></article>`;
+        return `<article class="card b06-card" data-live-card="${i}"><div class="ph"><img src="img/${h.img}" alt=""></div><h4>${esc(nm)}</h4><p>${esc(ds)}</p><div class="card-foot">${pr}<button type="button" class="btn btn--s ${h.price?'btn--brand-soft':'btn--line'}" data-live-book="${i}">${h.price?(zh?'立即预订':'Book now'):(zh?'查看详情':'View details')}</button></div></article>`;
       }).join('');
       const openLiveSingle=(i)=>{
         const h=hls[i];if(!h)return;
@@ -459,11 +459,7 @@ function syncLiveContextSections({dest,cities,purpose,pax,days,zh,img,noGuide}){
       });
       $$('[data-live-book]',cards).forEach(b=>b.onclick=e=>{
         e.stopPropagation();
-        const i=+b.dataset.liveBook;
-        const h=hls[i];
-        if(h&&h.price){openLiveSingle(i);return}
-        b.className='btn btn--s btn--added';b.innerHTML=`<i>${ic('i-check')}</i>${zh?'已加入':'In your trip'}`;b.disabled=true;
-        toast(zh?'已加入行程':'Added to trip');
+        openLiveSingle(+b.dataset.liveBook);
       });
     }else{
       cards.innerHTML=`<div class="pkg-empty">${ic('i-info')}<span>${zh?`当前「${dest}」暂无直订附加项，可直接向下方认证服务商发起定制询价。`:`No direct add-ons listed for ${dest} yet — request custom quotes from local suppliers below.`}</span></div>`;

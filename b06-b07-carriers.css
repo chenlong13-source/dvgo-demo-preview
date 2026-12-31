@@ -1,27 +1,63 @@
-/* B06（六类商品外露卡与纯白无卡片详情抽屉）+ B07（服务商三层净简卡与企业档案抽屉）+ Mindtrip×Layla 整程路线详情（严格遵循 DVGO v4.0 令牌与 4px 栅格） */
+/* B06（v2.0.2 六类纯独立直订货架、冷启动分层、纯白无卡片六类预选抽屉、7 态核价与老链接纯展示）
+   + B07（v2.0 服务商三层净简卡、企业档案抽屉与 1 层返栈）
+   严格复用 base.css 官方原子与 4px 栅格，零私造弹窗/按钮/输入框/复选框/黑底提示，零 transition:all、零斜体。 */
 
-/* ───────── 1. 整程路线外露宽卡（极简 4 层 · 100% 对齐后台真实上架字段） ───────── */
-.b06-routes{display:grid;gap:16px}
+/* ───────── 1. 货架顶条（过期改期 / 排斥品类温和条 / 多城筛选 / 加载与失败） ───────── */
+.b06-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 16px;margin-bottom:16px;border-radius:var(--r-card);
+  background:var(--bg);box-shadow:var(--sh);font-size:14px;line-height:20px;color:var(--ink-2);
+}
+.b06-banner--warn{background:var(--warn-soft);box-shadow:none;color:var(--warn)}
+.b06-banner--danger{background:var(--danger-soft);box-shadow:none;color:var(--danger)}
+.b06-banner-l{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 220px}
+.b06-banner-l svg{flex:none}
+.b06-banner-acts{display:flex;align-items:center;gap:8px;flex:none;flex-wrap:wrap}
+
+.b06-city-bar{
+  display:flex;align-items:center;gap:8px;margin-bottom:16px;
+  overflow-x:auto;scrollbar-width:none;padding-bottom:2px;
+}
+.b06-city-bar::-webkit-scrollbar{display:none}
+.b06-city-lbl{font-size:13px;line-height:18px;color:var(--ink-3);white-space:nowrap;flex:none}
+.b06-cat-wrap{position:relative;margin-bottom:16px}
+.b06-cat-wrap .cat-pills{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;padding-right:24px;margin-bottom:0}
+.b06-cat-wrap .cat-pills::-webkit-scrollbar{display:none}
+.b06-cat-wrap::after{
+  content:"";position:absolute;top:0;right:0;bottom:0;width:28px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(247,250,248,0),rgba(247,250,248,.96));
+}
+
+.b06-sec-foot{display:flex;align-items:center;justify-content:center;margin-top:16px}
+.b06-is-updating{opacity:.56;pointer-events:none;transition:opacity 180ms cubic-bezier(.22,1,.36,1)}
+.b06-upd-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:var(--r-xs);
+  background:var(--fill);font-size:12px;line-height:16px;font-weight:600;color:var(--ink-2);
+}
+
+/* ───────── 2. 整程路线外露宽卡（极简 4 层 · 仅 DVGO 在架有效价） ───────── */
+.b06-routes{display:grid;gap:12px}
 .b06-route{
-  display:grid;grid-template-columns:228px minmax(0,1fr);gap:20px;
-  padding:12px 20px 12px 12px;border-radius:var(--r-m);
+  display:grid;grid-template-columns:188px minmax(0,1fr);gap:16px;
+  padding:12px 16px 12px 12px;border-radius:var(--r-m);
   background:var(--bg);box-shadow:var(--sh);cursor:pointer;
   transition:box-shadow 200ms cubic-bezier(.22,1,.36,1),transform 200ms cubic-bezier(.22,1,.36,1);
 }
 .b06-route:hover{box-shadow:var(--sh-2);transform:translateY(-2px)}
-.b06-route-ph{height:152px;border-radius:var(--r-card);overflow:hidden;background:var(--fill)}
+.b06-route-ph{height:124px;border-radius:var(--r-card);overflow:hidden;background:var(--fill)}
 .b06-route-ph img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 480ms cubic-bezier(.22,1,.36,1)}
 .b06-route:hover .b06-route-ph img{transform:scale(1.03)}
-.b06-route-body{display:flex;flex-direction:column;gap:8px;padding:4px 0;min-width:0}
-.b06-route-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.b06-route-body{display:flex;flex-direction:column;gap:4px;padding:0;min-width:0}
+.b06-route-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .b06-route-eyebrow{font-size:13px;line-height:18px;color:var(--ink-3)}
-.b06-route-title{font-size:18px;line-height:24px;font-weight:600;color:var(--ink);text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.b06-route-meta{font-size:13px;line-height:20px;color:var(--ink-2)}
-.b06-route-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:auto;padding-top:12px}
+.b06-route-title{font-size:16px;line-height:22px;font-weight:600;color:var(--ink);text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.b06-route-meta{font-size:13px;line-height:18px;color:var(--ink-2)}
+.b06-route-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:auto;padding-top:8px}
 .b06-route-sub{font-size:12px;line-height:16px;color:var(--ink-3)}
 .tag--upd.b06-tag-warn{background:var(--warn-soft);color:var(--warn)}
+.tag--upd.b06-tag-muted{background:var(--fill);color:var(--ink-2)}
 
-/* ───────── 2. 单品服务外露自适应网格（窄分栏自动 2 列、宽分栏 3 列、手机 1 列 · 价格绝不换行折断） ───────── */
+/* ───────── 3. 单品服务外露自适应网格（窄分栏 2 列、宽分栏 3 列、手机 1 列 · 无加入行程控件） ───────── */
 #item-group{container-type:inline-size;container-name:b06grid}
 .b06-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
 @container b06grid (max-width:759px){
@@ -36,31 +72,30 @@
   transition:box-shadow 200ms cubic-bezier(.22,1,.36,1),transform 200ms cubic-bezier(.22,1,.36,1);
 }
 .b06-card:hover{box-shadow:var(--sh-2);transform:translateY(-2px)}
-.b06-card-ph{position:relative;height:0;padding-top:62.5%;border-radius:var(--r-card);overflow:hidden;background:var(--fill)}
+.b06-card.is-unavail .b06-card-ph img{filter:saturate(.68);opacity:.88}
+.b06-card-ph{position:relative;height:0;padding-top:56.25%;border-radius:var(--r-card);overflow:hidden;background:var(--fill)}
 .b06-card-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 480ms cubic-bezier(.22,1,.36,1)}
 .b06-card:hover .b06-card-ph img{transform:scale(1.04)}
 .b06-card-body{padding:12px 8px 0;display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
 .b06-card-eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;line-height:16px;color:var(--ink-3)}
-.b06-tripbtn{
-  display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 6px;margin:-4px -6px -4px 0;
-  border-radius:var(--r-xs);font-size:12px;line-height:16px;color:var(--ink-2);
-  transition:background-color 140ms cubic-bezier(.22,1,.36,1),color 140ms cubic-bezier(.22,1,.36,1);
-}
-.b06-tripbtn:hover{background:var(--fill);color:var(--ink)}
-.b06-tripbtn.is-in{color:var(--brand-text);font-weight:600}
-.b06-tripbtn svg{width:14px;height:14px}
 .b06-card-title{font-size:16px;line-height:22px;font-weight:600;color:var(--ink);text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.b06-card-meta{font-size:13px;line-height:19px;color:var(--ink-2)}
-.b06-card-ok{display:inline-flex;align-items:flex-start;gap:4px;font-size:12px;line-height:17px;color:var(--ink-2);margin-top:4px}
-.b06-card-ok svg{width:14px;height:14px;color:var(--ok);flex:none;margin-top:1px}
+.b06-card-meta{font-size:13px;line-height:20px;color:var(--ink-2)}
+.b06-card-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .b06-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:16px}
 .b06-card-foot .btn{white-space:nowrap;flex:none}
 .b06-card-price{display:grid;gap:2px;min-width:0}
 .b06-pnum{display:inline-flex;align-items:baseline;white-space:nowrap}
-.b06-group-note{display:flex;align-items:center;gap:12px;padding:16px 20px;border-radius:var(--r-card);background:var(--bg);box-shadow:var(--sh);font-size:14px;line-height:20px;color:var(--ink-2)}
-.b06-group-note svg{color:var(--brand-text);flex:none}
 
-/* ───────── 3. 服务商三层净简外露卡（100% 对齐企业档案公开项 · 单商直发询价） ───────── */
+/* 诚实零供给缺口卡（纯阴影无边框 · 1 步拉定制询价） */
+.b06-gap{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:20px 24px;border-radius:var(--r-m);background:var(--bg);box-shadow:var(--sh);
+}
+.b06-gap-copy{display:grid;gap:4px;min-width:0;flex:1 1 260px}
+.b06-gap-copy strong{font-size:16px;line-height:22px;color:var(--ink)}
+.b06-gap-copy p{font-size:14px;line-height:20px;color:var(--ink-3)}
+
+/* ───────── 4. 服务商三层净简外露卡（B07 v2.0 一期单商直发） ───────── */
 .b07-sups{display:grid;gap:12px}
 .b07-sup{
   display:grid;gap:12px;padding:16px 20px;border-radius:var(--r-m);
@@ -79,7 +114,7 @@
 .b07-sup-sub{font-size:13px;line-height:18px;color:var(--ink-3)}
 .b07-sup-mid{display:grid;gap:8px;min-width:0}
 .b07-sup-desc{font-size:14px;line-height:20px;color:var(--ink-2)}
-.b07-sup-fits{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;line-height:18px;color:var(--ink-2)}
+.b07-sup-fits{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;line-height:18px;color:var(--ink-2)}
 .b07-sup-fits li{display:inline-flex;align-items:center;gap:4px}
 .b07-sup-fits svg.is-ok{color:var(--ok)}
 .b07-sup-fits li.is-todo{color:var(--ink-3)}
@@ -99,7 +134,7 @@
 .b07-sup-mini > div strong{display:block;font-size:14px;line-height:20px;color:var(--ink)}
 .b07-sup-mini > div span{display:block;font-size:12px;line-height:16px;color:var(--ink-3)}
 
-/* ───────── 4. 右侧纯白无卡片详情弹层（挂载于官方 .b04-drawer，层级置于 #dv-flow-host 之上、模态框 .scrim/.layer 之下） ───────── */
+/* ───────── 5. 右侧纯白贴边无遮罩详情抽屉（挂载官方 .b04-drawer · 无分享/收藏钮） ───────── */
 .b04-drawer.b06-drawer{z-index:38}
 .b06-drawer-top{
   flex:none;height:60px;padding:0 24px;border-bottom:1px solid var(--line);
@@ -109,32 +144,72 @@
 .b06-drawer-tabs::-webkit-scrollbar{display:none}
 .b06-drawer-tabs .tab{padding:18px 0;white-space:nowrap}
 .b06-drawer-top-acts{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
-.b06-drawer-scroll{flex:1;min-height:0;overflow-y:auto}
-.b06-drawer-wrap{width:100%;max-width:860px;margin:0 auto;padding:20px 28px 116px}
+.b06-drawer-scroll{flex:1;min-height:0;overflow-y:auto;line-break:strict}
+.b06-drawer-wrap{width:100%;max-width:860px;margin:0 auto;padding:20px 28px 124px}
 .b04-drawer.is-expanded .b06-drawer-wrap{max-width:960px}
-.b06-drawer-bottom{
-  position:sticky;bottom:16px;margin:0 20px 16px;padding:12px 16px 12px 20px;
-  border-radius:var(--r-l);background:var(--bg);box-shadow:var(--sh-float);
-  display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:20;
+.b06-drawer-bottom-wrap{position:sticky;bottom:16px;margin:0 20px 16px;z-index:20;display:grid;gap:8px}
+.b06-reprice-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 16px;border-radius:var(--r-card);background:var(--warn-soft);color:var(--warn);
+  font-size:13px;line-height:18px;
 }
-.b06-drawer-bottom-l{display:grid;gap:2px;text-align:left}
+.b06-reprice-bar strong{color:var(--ink)}
+.b06-reprice-was{text-decoration:line-through;color:var(--ink-3);margin-right:6px}
+.b06-drawer-bottom{
+  padding:12px 16px 12px 20px;border-radius:var(--r-l);background:var(--bg);box-shadow:var(--sh-float);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.b06-drawer-bottom-l{display:grid;gap:2px;text-align:left;min-width:0}
 .b06-drawer-bottom-acts{display:flex;align-items:center;gap:8px;flex:none}
 
 /* 弹层内部扁平排版（纯白底 + 1px 细线，无灰盒无卡影） */
-.b06-sec{margin-top:32px;padding-top:28px;border-top:1px solid var(--line)}
+.b06-sec{margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
 .b06-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-.b06-sec-head h2{font-size:20px;line-height:26px;color:var(--ink)}
+.b06-sec-head h2{font-size:20px;line-height:26px;color:var(--ink);text-wrap:balance}
 .b06-sec-head span{font-size:13px;line-height:18px;color:var(--ink-3)}
-.b06-prov-row{display:flex;align-items:center;margin-top:8px}
+.b06-prov-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
 .b06-prov-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 0;font-size:14px;line-height:20px;color:var(--ink-2)}
 .b06-prov-btn:hover{color:var(--ink)}
 .b06-prov-btn strong{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
 .b06-prov-btn svg.is-ok{color:var(--ok)}
-.b06-ai-ask{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--bg);font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2);white-space:nowrap;flex:none}
-.b06-ai-ask:hover{background:var(--fill);color:var(--ink)}
-.b06-ai-ask svg{width:16px;height:16px;fill:var(--ink);flex:none}
+.b06-ai-ask{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--bg);font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2);white-space:nowrap;flex:none;transition:background-color 140ms cubic-bezier(.22,1,.36,1),color 140ms cubic-bezier(.22,1,.36,1)}
+.b06-ai-ask:hover:not(:disabled){background:var(--fill);color:var(--ink)}
+.b06-ai-ask:disabled{background:var(--fill);color:var(--off);cursor:not-allowed}
+.b06-ai-ask svg{width:16px;height:16px;fill:currentColor;flex:none}
 
-/* Mindtrip × Layla 整程详情：无框纯信息摘要行（与行程规划线框交互栏彻底区隔）+ 上导语下通栏真实地图 */
+/* 抽屉内预选日期、规格、数量加减与撞期提示 */
+.b06-book-box{margin-top:20px;padding-top:20px;border-top:1px solid var(--line);display:grid;gap:16px}
+.b06-ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.b06-ctrl-lbl{display:grid;gap:2px;min-width:0}
+.b06-ctrl-lbl strong{font-size:14px;line-height:20px;color:var(--ink)}
+.b06-ctrl-lbl span{font-size:13px;line-height:18px;color:var(--ink-3)}
+.b06-date-ctrl{min-width:220px;max-width:320px;flex:0 1 280px}
+.b06-conflict-box{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 16px;border-radius:var(--r-row);background:var(--warn-soft);color:var(--warn);font-size:13px;line-height:20px;
+}
+.b06-conflict-box-l{display:flex;align-items:flex-start;gap:8px;min-width:0;flex:1 1 220px}
+.b06-conflict-box-l svg{flex:none;margin-top:2px}
+.b06-inline-note{font-size:13px;line-height:18px;color:var(--ink-3)}
+.b06-inline-note--warn{color:var(--warn)}
+.b06-plans{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.b06-qty-list{display:grid;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.b06-qty-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.b06-qty-row + .b06-qty-row{border-top:1px solid var(--line)}
+.b06-qty-copy{display:grid;gap:2px;min-width:0}
+.b06-qty-copy strong{font-size:14px;line-height:20px;color:var(--ink)}
+.b06-qty-copy span{font-size:13px;line-height:18px;color:var(--ink-3)}
+.b06-qty-end{display:flex;align-items:center;gap:16px;flex:none}
+.b06-addon-list{display:grid;margin-top:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.b06-addon-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.b06-addon-item + .b06-addon-item{border-top:1px solid var(--line)}
+.b06-addon-l{display:flex;align-items:flex-start;gap:12px;min-width:0;cursor:pointer}
+.b06-addon-l.is-lock{cursor:default}
+.b06-addon-l strong{display:block;font-size:14px;line-height:20px;color:var(--ink)}
+.b06-addon-l span{display:block;font-size:13px;line-height:18px;color:var(--ink-3)}
+.b06-pol-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;line-height:18px;color:var(--ink-3)}
+
+/* 整程详情：信息摘要行 + 通栏交互地图 + 城市章节时间轴 */
 .b06-rmeta-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px 0;margin-top:8px;font-size:13px;line-height:20px;color:var(--ink-2)}
 .b06-rmeta-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .b06-rmeta-item strong{font-weight:600;color:var(--ink)}
@@ -163,11 +238,11 @@
 .b06-rdstrip-day.is-on b{color:var(--brand-text)}
 
 .b06-rflow{position:relative;display:grid;gap:20px;margin-top:24px;padding-left:44px}
-.b06-rflow::before{content:"";position:absolute;left:15px;top:16px;bottom:16px;width:1.5px;background:var(--line)}
+.b06-rflow::before{content:"";position:absolute;left:16px;top:16px;bottom:16px;width:1.5px;background:var(--line)}
 .b06-rleg-row{position:relative;display:flex;align-items:center}
 .b06-rrail-ic{position:absolute;left:-44px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-2)}
 .b06-rrail-ic svg{width:16px;height:16px}
-.b06-rleg-pill{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 16px;border-radius:12px;background:var(--fill);font-size:13px;line-height:18px;color:var(--ink-2)}
+.b06-rleg-pill{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:12px;background:var(--fill);font-size:13px;line-height:18px;color:var(--ink-2)}
 .b06-rleg-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .b06-rleg-main strong{font-size:14px;line-height:20px;font-weight:600;color:var(--ink)}
 .b06-rleg-dur{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:600;color:var(--ink-2);flex:none}
@@ -183,7 +258,7 @@
 .b06-rbento-i img{width:100%;height:100%;object-fit:cover;display:block}
 .b06-rcity-hd{display:grid;gap:4px}
 .b06-rcity-hd-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.b06-rcity-hd h3{font-size:22px;line-height:28px;font-weight:600;color:var(--ink)}
+.b06-rcity-hd h3{font-size:22px;line-height:28px;font-weight:600;color:var(--ink);text-wrap:balance}
 .b06-rcity-nights{font-size:13px;line-height:18px;color:var(--ink-3)}
 .b06-rcity-desc{font-size:14px;line-height:22px;color:var(--ink-2)}
 .b06-rstay{position:relative;display:grid;grid-template-columns:136px minmax(0,1fr);gap:16px;align-items:center;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -213,43 +288,35 @@
 .b06-rstop-copy small{font-size:12px;line-height:16px;color:var(--ink-3)}
 .b06-rstop-copy p{font-size:13px;line-height:19px;color:var(--ink-2)}
 
-/* 班期 + 房型 + 包含/不含 + 取消线 + 档案表（全扁平直铺纯白） */
+/* 班期 + 规格行 + 包含/不含 + 取消线 + 档案表 */
 .b06-deps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.b06-dep{text-align:left;padding:14px 16px;border-radius:16px;background:var(--bg);border:1px solid var(--line);display:grid;gap:4px}
+.b06-dep{text-align:left;padding:12px 16px;border-radius:16px;background:var(--bg);border:1px solid var(--line);display:grid;gap:4px;transition:background-color 140ms cubic-bezier(.22,1,.36,1),border-color 140ms cubic-bezier(.22,1,.36,1)}
 .b06-dep:hover:not(:disabled){background:var(--fill)}
 .b06-dep.is-on{border-color:var(--brand);box-shadow:inset 0 0 0 .5px var(--brand)}
 .b06-dep:disabled{background:var(--fill);border-color:transparent;color:var(--ink-3);cursor:not-allowed}
 .b06-dep-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;line-height:20px;font-weight:600;color:var(--ink)}
-.b06-addon-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.b06-addon-row strong{display:block;font-size:14px;line-height:20px;color:var(--ink)}
-.b06-addon-row span{display:block;font-size:13px;line-height:18px;color:var(--ink-3)}
-.b06-addon-end{display:flex;align-items:center;gap:12px;flex:none}
 .b06-inc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px}
-.b06-inc h3{font-size:15px;line-height:20px;color:var(--ink);margin-bottom:10px}
+.b06-inc h3{font-size:15px;line-height:20px;color:var(--ink);margin-bottom:8px}
 .b06-inc ul{display:grid;gap:8px;font-size:14px;line-height:20px;color:var(--ink-2)}
 .b06-inc li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start}
 .b06-inc li svg.y{color:var(--ok)}
 .b06-inc li svg.n{color:var(--ink-3)}
-.b06-cxl{margin-top:24px;padding-top:24px;border-top:1px solid var(--line);display:grid;gap:12px}
+.b06-cxl{margin-top:20px;padding-top:20px;border-top:1px solid var(--line);display:grid;gap:12px}
 .b06-cxl-line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .b06-cxl-line--2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.b06-cxl-line li{display:grid;gap:2px;padding-top:10px;border-top:3px solid var(--line-2)}
+.b06-cxl-line li{display:grid;gap:2px;padding-top:8px;border-top:3px solid var(--line-2)}
 .b06-cxl-line li.is-ok{border-top-color:var(--brand)}
 .b06-cxl-line b{font-size:14px;line-height:20px;color:var(--ink)}
 .b06-cxl-line span{font-size:12px;line-height:16px;color:var(--ink-3)}
 
-/* 单品详情画廊 + 2x2 事实 + 房型细线行 + 服务商档案 D3 无盒列表 */
+/* 单品详情画廊 + 2x2 事实 + 规格细线行 + 服务商档案 */
 .b06-gal{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,132px);gap:8px;border-radius:16px;overflow:hidden;margin-bottom:16px}
 .b06-gal--single{grid-template-columns:minmax(0,1fr);grid-template-rows:248px}
 .b06-gal-i{overflow:hidden;background:var(--fill)}
 .b06-gal-i:first-child{grid-row:1 / -1}
 .b06-gal--single .b06-gal-i:first-child{grid-row:auto}
 .b06-gal-i img{width:100%;height:100%;object-fit:cover;display:block}
-.b06-why{margin-top:20px;padding:4px 0 4px 16px;border-left:2.5px solid var(--brand);display:grid;gap:6px}
-.b06-why h3{font-size:14px;line-height:20px;color:var(--ink)}
-.b06-why li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;font-size:14px;line-height:20px;color:var(--ink-2)}
-.b06-why svg{color:var(--ok);margin-top:2px}
-.b06-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.b06-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
 .b06-fact{display:grid;grid-template-columns:20px minmax(0,1fr);gap:12px;align-items:start}
 .b06-fact svg{color:var(--ink-2);margin-top:2px}
 .b06-fact.is-ok svg{color:var(--ok)}
@@ -257,7 +324,10 @@
 .b06-fact span{display:block;font-size:13px;line-height:18px;color:var(--ink-3);margin-top:2px}
 .b06-opts{display:grid;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .b06-opt{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 0}
+.b06-opt--compact{grid-template-columns:minmax(0,1fr) auto}
 .b06-opt + .b06-opt{border-top:1px solid var(--line)}
+.b06-opt.is-sel{box-shadow:inset 0 0 0 1.5px var(--brand);border-radius:12px;padding:12px;margin:4px -12px;border-top:0}
+.b06-opt.is-sel + .b06-opt{border-top:0}
 .b06-opt-ph{width:96px;height:68px;border-radius:10px;overflow:hidden;background:var(--fill)}
 .b06-opt-ph img{width:100%;height:100%;object-fit:cover;display:block}
 .b06-opt-copy{display:grid;gap:2px;min-width:0}
@@ -265,8 +335,9 @@
 .b06-opt-copy span{font-size:13px;line-height:18px;color:var(--ink-3)}
 .b06-opt-end{display:flex;align-items:center;gap:12px;flex:none}
 .b06-opt-price{text-align:right;display:grid;gap:2px}
-.b06-opt-picked{display:inline-flex;align-items:center;gap:4px;font-size:13px;line-height:18px;font-weight:600;color:var(--brand-text)}
-.b06-opt-picked svg{color:var(--ok)}
+.b06-opt-picked{display:inline-flex;align-items:center;gap:4px;font-size:13px;line-height:18px;font-weight:600;color:var(--ink)}
+.b06-opt-picked svg{color:var(--brand)}
+
 .b07-prof-hero{display:grid;grid-template-columns:56px minmax(0,1fr);gap:16px;align-items:start}
 .b07-prof-av{width:56px;height:56px;border-radius:50%;overflow:hidden;background:var(--fill)}
 .b07-prof-av img{width:100%;height:100%;object-fit:cover;display:block}
@@ -279,26 +350,62 @@
 .b07-dl-row dt{color:var(--ink-3)}
 .b07-dl-row dd{color:var(--ink);min-width:0}
 .b07-dl-sub{display:block;font-size:12px;line-height:16px;color:var(--ink-3);margin-top:2px}
-.b07-safety{display:flex;align-items:flex-start;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;line-height:18px;color:var(--ink-3)}
-.b07-safety svg{color:var(--ok);margin-top:1px;flex:none}
+.b07-safety{display:flex;align-items:flex-start;gap:12px;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;line-height:18px;color:var(--ink-3)}
+.b07-safety svg{color:var(--ok);margin-top:2px;flex:none}
 .b06-co-summary{display:grid;gap:8px;margin-top:16px;padding:16px;border-radius:16px;background:var(--fill);font-size:14px;line-height:20px}
 .b06-co-row{display:flex;justify-content:space-between;gap:12px;color:var(--ink-2)}
 .b06-co-row strong{color:var(--ink)}
 .b06-co-total{padding-top:8px;border-top:1px solid var(--line);font-size:16px;line-height:22px;color:var(--ink)}
+
+/* 历史单品直达老链接 · 纯白居中纯展示单列页（≤960px，无购买/询价/问 AI） */
+.b06-legacy-page{
+  position:fixed;inset:0;z-index:39;background:var(--bg);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.b06-legacy-top{
+  flex:none;height:60px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 24px;
+}
+.b06-legacy-brand{display:inline-flex;align-items:center;gap:8px;font-size:15px;line-height:20px;font-weight:600;color:var(--ink)}
+.b06-legacy-brand svg{width:24px;height:24px;fill:var(--brand)}
+.b06-legacy-scroll{flex:1;min-height:0;overflow-y:auto;line-break:strict}
+.b06-legacy-wrap{width:100%;max-width:960px;margin:0 auto;padding:24px 28px 116px}
+.b06-legacy-foot{
+  position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);
+  padding:16px 24px;
+}
+.b06-legacy-foot-in{
+  max-width:960px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+}
+
+/* 信息有误反馈弹窗内的原因标签与计数 */
+.b06-fb-reasons{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.b06-fb-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;line-height:16px;color:var(--ink-3)}
 
 @media (max-width:1023px){
   .b06-route{grid-template-columns:minmax(0,1fr);padding:12px 12px 16px}
   .b06-cards{grid-template-columns:minmax(0,1fr)}
   .b06-deps,.b06-inc,.b06-cxl-line,.b06-facts{grid-template-columns:minmax(0,1fr)}
   .b06-rmap-host{height:240px}
-  .b06-drawer-top{padding:0 16px}
+  .b06-drawer-top,.b06-legacy-top{padding:0 12px;gap:8px}
+  .b06-d-exp{display:none}
+  .b06-drawer-tabs{gap:12px;margin-left:4px}
+  .b06-drawer-tabs .tab{font-size:14px}
+  .b06-drawer-wrap,.b06-legacy-wrap{padding:16px 16px 120px}
   .b06-rflow{padding-left:0}
   .b06-rflow::before,.b06-rrail-ic,.b06-rcity-badge,.b06-rstay-rail,.b06-rstop-rail{display:none}
   .b06-gal{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,120px)}
   .b06-gal-i:first-child{grid-row:auto;grid-column:1 / -1}
   .b06-opt{grid-template-columns:76px minmax(0,1fr);gap:12px}
+  .b06-opt--compact{grid-template-columns:minmax(0,1fr)}
   .b06-opt-end{grid-column:1 / -1;justify-content:space-between}
   .b07-sup-head{grid-template-columns:44px minmax(0,1fr)}
   .b07-sup-acts{grid-column:1 / -1;justify-content:flex-end}
-  .b06-tripbtn,.b06-ai-ask,.b07-svtoggle,.b06-rdstrip-day{min-height:40px}
+  .b06-ai-ask,.b07-svtoggle,.b06-rdstrip-day{min-height:44px}
+}
+@media (max-width:520px){
+  .b06-drawer-bottom-wrap{margin:0 12px 12px;bottom:12px}
+  .b06-drawer-bottom{flex-direction:column;align-items:stretch;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+  .b06-drawer-bottom-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;width:100%}
+  .b06-drawer-bottom-acts .btn{width:100%;min-height:44px;padding:0 12px;font-size:14px}
 }

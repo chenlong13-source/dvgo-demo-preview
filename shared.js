@@ -999,6 +999,7 @@ function mountGlobalFlowMenu(){
   const defaultTab=(()=>{
     if(curFile==='auth.html')return 'b02';
     if(curFile==='inbox.html'||HASH_P.get('inbox')||HASH_P.get('live'))return 'b12';
+    if(curFile==='trip.html'&&(HASH_P.get('b06')||HASH_P.get('at')==='s-products'))return 'b06';
     if(curFile==='trip.html'&&HASH_P.get('b09'))return 'b09';
     if(curFile==='trip.html'&&HASH_P.get('b04'))return 'b04';
     if(curFile==='trip.html')return 'b03';
@@ -1012,6 +1013,7 @@ function mountGlobalFlowMenu(){
     ['b02','B02 登录安全'],
     ['b03','B03 AI对话'],
     ['b04','B04 每日行程'],
+    ['b06','B06 商品与详情'],
     ['b09','B09 轻量预算'],
     ['b12','B12 通知中心'],
     ['trade','交易与详情']
@@ -1021,6 +1023,7 @@ function mountGlobalFlowMenu(){
     ['b02','B02 Auth'],
     ['b03','B03 AI Chat'],
     ['b04','B04 Itinerary'],
+    ['b06','B06 Products'],
     ['b09','B09 Budget'],
     ['b12','B12 Inbox'],
     ['trade','Commerce']
@@ -1178,7 +1181,7 @@ function mountGlobalFlowMenu(){
     b04:isZh?[
       {lbl:'B04 v3.0.3 · 顶栏轻浮层、日卡与三大纯白抽屉',items:[
         ['trip.html#b04=cards','1. 一卡一天 (无天气/无日历切换)'],['trip.html#b03=brief','2. 顶栏目标预算轻浮层 (去旅行信息弹窗)'],
-        ['trip.html#b04=add','3. 三合一抽屉 (含显式唤起 AI)'],['trip.html#b04=hotelswap','4. 换同城酒店 (3 履约标/待确认)'],
+        ['trip.html#b04=add','3. 三合一抽屉 (含显式唤起 AI)'],['trip.html#b04=hotelswap','4. 换同城酒店 (v3.0.6 真实房型)'],
         ['trip.html#b04=railswap','5. 换城际交通抽屉 (仅改本段时刻)'],['trip.html#b04=nodes','6. 同天微调与极简节点菜单'],
         ['trip.html#b03=rfqsync','7. 报价变更顶栏 1 条温和提示']
       ]},
@@ -1192,7 +1195,7 @@ function mountGlobalFlowMenu(){
     ]:[
       {lbl:'B04 v3.0.3 · Top Popovers, Day Cards & Drawers',items:[
         ['trip.html#b04=cards','1. Clean day cards (no calendar)'],['trip.html#b03=brief','2. Top target budget popover (no brief modal)'],
-        ['trip.html#b04=add','3. 3-in-1 drawer (Adjust with AI)'],['trip.html#b04=hotelswap','4. Change stay (3 attributes)'],
+        ['trip.html#b04=add','3. 3-in-1 drawer (Adjust with AI)'],['trip.html#b04=hotelswap','4. Change stay (v3.0.6 real rooms)'],
         ['trip.html#b04=railswap','5. Change rail drawer (leg only)'],['trip.html#b04=nodes','6. Same-day edits & lean menus'],
         ['trip.html#b03=rfqsync','7. Quote changed top banner']
       ]},
@@ -1202,6 +1205,49 @@ function mountGlobalFlowMenu(){
         ['trip.html#b03=expired','12. Expired trip redate & CTA lock'],['trip.html#b04=lifecycle','13. Past / expired / session veil'],
         ['trip.html#b04=pdf','14a. A4 PDF export modal'],['trip.html#b04=pdf-preview','14b. 3-section A4 PDF preview'],
         ['trip.html#b03=readonly','15. View-only share']
+      ]}
+    ],
+    b06:isZh?[
+      {lbl:'B06 v2.0.2 · 独立货架、冷启动分层与边界态',items:[
+        ['trip.html#at=s-products','1. 常规独立货架（整程折叠+7胶囊）'],
+        ['trip.html#b06=multicity','2. 多城筛选（婺源+景德镇）+ 上浮标'],
+        ['trip.html#b06=group','3. 10人大团真实容量过滤（无一刀切）'],
+        ['trip.html#b06=expired','4. 过期行程探索态（更新日期）'],
+        ['trip.html#b06=ai-busy','5. AI 排程中只读锁态'],
+        ['trip.html#b06=legacy','6. 历史老链接纯展示单列页']
+      ]},
+      {lbl:'B06 v2.0.2 · 六类纯白抽屉与二次核价 7 态',items:[
+        ['trip.html#b06=route-detail','7. 整程有班期（多方案+单房差+地图）'],
+        ['trip.html#b06=route-nodate','8. 整程无班期（唯一服务商定向询价）'],
+        ['trip.html#b06=nopax','9. 整程缺人数防 0 元置灰态'],
+        ['trip.html#b06=single-detail','10. 单品酒店（必选附加+选日+反馈）'],
+        ['trip.html#b06=conflict','11. 撞期换日与按原日期询价'],
+        ['trip.html#b06=reprice','12. 二次校验 · 变价原地接管单绿钮'],
+        ['trip.html#b06=offshelf','13. 二次校验 · 已下架与换同类'],
+        ['trip.html#b06=capfail','14. 二次校验 · 容量不足拦截'],
+        ['trip.html#b06=feedback','15. 信息有误反馈弹窗（5–200字校验）'],
+        ['trip.html#b07=drawer','16. 服务商档案 → 1 层返栈开商品']
+      ]}
+    ]:[
+      {lbl:'B06 v2.0.2 · Standalone Shelf & Cold-Start States',items:[
+        ['trip.html#at=s-products','1. Standalone shelf (routes + 7 pills)'],
+        ['trip.html#b06=multicity','2. Multi-city filter + regional uplift'],
+        ['trip.html#b06=group','3. 10-pax capacity filter (no 7+ hide)'],
+        ['trip.html#b06=expired','4. Expired trip reference rates'],
+        ['trip.html#b06=ai-busy','5. AI updating read-only lock'],
+        ['trip.html#b06=legacy','6. Legacy single-item view-only page']
+      ]},
+      {lbl:'B06 v2.0.2 · Pure-White Drawers & Pre-Checkout Checks',items:[
+        ['trip.html#b06=route-detail','7. Dated route (plans + single room + map)'],
+        ['trip.html#b06=route-nodate','8. Undated route (ask supplier only)'],
+        ['trip.html#b06=nopax','9. Missing pax lock (no $0 total)'],
+        ['trip.html#b06=single-detail','10. Hotel drawer (required add-on + date)'],
+        ['trip.html#b06=conflict','11. Date unavailable (change date / quote)'],
+        ['trip.html#b06=reprice','12. Price changed (single primary bar)'],
+        ['trip.html#b06=offshelf','13. Item off-shelf & similar switch'],
+        ['trip.html#b06=capfail','14. Capacity unavailable intercept'],
+        ['trip.html#b06=feedback','15. Report issue modal (5–200 chars)'],
+        ['trip.html#b07=drawer','16. Supplier profile → 1-layer back stack']
       ]}
     ],
     b09:isZh?[

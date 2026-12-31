@@ -2820,7 +2820,25 @@ R.unshift(
  [/^Adults$/,'成人'],[/^At least 1$/,'至少 1 人'],
  [/^Children$/,'儿童'],[/^Ages 0–17$/,'0–17 岁'],
  [/^(\d+) guests · group quote mode$/,m=>`${m[1]} 人 · 大团定制模式`],
- [/^Updates all (\d+) nights · (\d+) rooms? together$/,m=>`同步更新全部 ${m[1]} 晚 · ${m[2]} 间住宿`]
+ [/^Updates all (\d+) nights · (\d+) rooms? together$/,m=>`同步更新全部 ${m[1]} 晚 · ${m[2]} 间住宿`],
+ [/^Book as-is or tailor to your trip$/,'可直订，也可按你的行程微调'],
+ [/^Foreign-guest & accessibility details are confirmed on booking\.$/,'外宾接待与无障碍设施以预订确认为准。'],
+ [/^4-star · Breakfast$/,'四星 · 含早餐'],
+ [/^Free Wi-Fi & restaurant$/,'免费 Wi-Fi 与餐厅'],
+ [/^Boutique · Breakfast$/,'精品民宿 · 含早餐'],
+ [/^Quiet garden rooms$/,'静谧庭院客房'],
+ [/^4-star · Valley view$/,'四星 · 山谷景观'],
+ [/^Shuttle to Huangling gate$/,'含篁岭景区接驳'],
+ [/^Breakfast included$/,'含每日早餐'],
+ [/^Free Wi-Fi$/,'免费 Wi-Fi'],
+ [/^English & Chinese desk$/,'中英双语前台'],
+ [/^5-star · Breakfast$/,'五星 · 含早餐'],
+ [/^Late check-out$/,'支持延迟退房'],
+ [/^Old town · Sleeps 2 · Breakfast · EN \/ ZH$/,'古城内 · 可住 2 人 · 含早 · 中英双语'],
+ [/^Old town lane · Sleeps 2 · Breakfast$/,'老街巷内 · 可住 2 人 · 含早'],
+ [/^Valley view · Sleeps 2–4 · Breakfast$/,'山谷景观 · 可住 2–4 人 · 含早'],
+ [/^US\$(\d+)\/night · US\$(\d+) for (\d+)N × (\d+)R$/,m=>`US$${m[1]} / 晚 · ${m[3]} 晚 ${m[4]} 间共 US$${m[2]}`],
+ [/^US\$(\d+)\/night · per room$/,m=>`US$${m[1]} / 晚 · 每间`]
 );
 // 一个片段里只剩这些英文时算翻完了（检查用）：品牌、币种代码、时区、文件、订单号、邮箱、卡组织、语言自己的名字
 const KEEP=/\S+\.(?:pdf|docx|xlsx|jpg|png)|\b(DVGO|Terra Tempo|LEYO|leyo|KL|US\$|USD|CNY|EUR|GBP|JPY|GMT|UTC|PDF|DOCX|XLSX|JPG|PNG|Word|Excel|MB|KB|AF116|PVG|T2|Visa|Apple|Google|Facebook|Stripe|English|Français|Kai|Lin|L\.|QR|AI|Cookie|EN|Alt)\b|[\w.*-]+@[\w.-]+|US\$[\d,.–]+|\bB-\d+|\bQ-\d+|\bDVG-[\w-]+|GMT[+-]\d+|\b(?:[A-Z]{1,3}[SD]T|[A-Z]{2,4}T)(?:[+-]\d{1,2}(?::\d{2})?)?\b|⌘|Ctrl/g;   // 时区缩写（PST、CET、AEDT…）原样保留
