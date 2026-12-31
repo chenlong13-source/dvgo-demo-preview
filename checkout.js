@@ -9,10 +9,12 @@ const H=new URLSearchParams(location.hash.slice(1));
 const KIND=H.get('kind')||'stay';
 const MODE=H.get('mode')||'';
 const DEMO=H.get('demo')||'';
+const B08=H.get('b08')||'';
 const QID=H.get('id')||'Q-530914';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ic=(n,c='ic ic-16')=>`<svg class="${c}" aria-hidden="true"><use href="#${n}"/></svg>`;
 const {usd,STAYS,toDate,toISO,addDays,md,range,paxText}=DV;
+const fmtMoney=(n,cur)=>(cur&&cur!=='USD')?`${cur} ${Math.round(n).toLocaleString('en-US')}`:usd(n);
 const CC_LIST=[
   ['+1','United States / Canada'],['+44','United Kingdom'],['+33','France'],['+49','Germany'],
   ['+81','Japan'],['+86','China'],['+852','Hong Kong'],['+886','Taiwan']
@@ -78,20 +80,31 @@ const S={
 function currentMeta(){
   if(S.kind==='quote'){
     const q=D.quotes[QID]||D.quotes['Q-530914'];
-    const p=q.quote.qilu||Object.values(q.quote)[0];
+    const supId=(q.sups&&q.sups[0])||Object.keys(q.quote||{})[0];
+    const p=(supId&&q.quote&&q.quote[supId])||Object.values(q.quote||{})[0];
+    const isUrgent=B08==='urgent';
+    const origCur=(p&&p.currency)||'USD';
+    const approxUsd=(p&&p.approxUsd)||0;
+    const datesText=isUrgent?D.fmtFullRange(1,2,'day'):(p?p.dates:q.sum);
+    const pol=isUrgent
+      ?['Short-notice departure: non-refundable once confirmed by the supplier']
+      :(p?p.policy.map(D.pol):[]);
     return {
       backHref:`quote.html#id=${encodeURIComponent(QID)}`,
       backLabel:'Quote request',
       typeLabel:`Custom plan · ${QID}`,
       title:p?p.name:q.trip,
-      sub:p?p.dates:q.sum,
+      sub:datesText,
       img:q.img,
       file:p?p.file:'',
+      currency:origCur,
+      approxUsd,
+      urgent:isUrgent,
       lines:[{k:p?`${p.name} · ${p.pax} travellers`:'Custom plan',v:p?p.total:2860}],
       incl:p?p.incl:[],
       excl:p?p.excl:[],
-      policy:p?p.policy.map(D.pol):[],
-      ro:[['Quote request',QID],['Service dates',p?p.dates:q.sum],['Travellers',p?`${p.pax} travellers`:'4 travellers'],['Payment','Pay in full once · 30 min window']]
+      policy:pol,
+      ro:[['Quote request',QID],['Service dates',datesText],['Travellers',p?`${p.pax} travellers`:'4 travellers'],['Payment','Pay in full once · 30 min window']]
     };
   }
   if(S.kind==='tour'){
@@ -182,7 +195,7 @@ function errRow(k){
 
 function renderBanner(m){
   if(S.soldout){
-    return `<div class="co-notice is-bad" role="alert" data-state="soldout">${ic('i-alert','ic ic-20')}<div><strong>This option is no longer available</strong><p>Your trip and saved details are safe. Pick another option or ask local suppliers to quote similar stays.</p></div><div class="co-notice-acts"><a class="btn btn--m btn--line" href="${m.backHref}">Back to options</a><a class="btn btn--m btn--line" href="trip.html#at=s-sups">Ask local suppliers</a></div></div>`;
+    return `<div class="co-notice is-bad" role="alert" data-state="soldout">${ic('i-alert','ic ic-20')}<div><strong>This option is no longer available</strong><p>Your trip and saved details are safe. Pick another option or ask local suppliers to quote similar stays.</p></div><div class="co-notice-acts"><a class="btn btn--m btn--line" href="${m.backHref}">Back to options</a><a class="btn btn--m btn--line" href="trip.html#b08=drawer-full">Ask local suppliers</a></div></div>`;
   }
   if(S.repriced&&!S.repriceAck){
     const prev=calcTotal(m)-12;
@@ -296,13 +309,15 @@ ${renderBanner(m)}
       ${m.ro?`<dl class="co-side-meta">${m.ro.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd class="num">${esc(v)}</dd></div>`).join('')}</dl>`:''}
       ${m.file?`<div class="co-file"><button type="button" class="qq-file" data-pdf>${ic('i-clip','ic ic-18')}<span>${esc(m.file.split(' · ')[0])}</span><span class="sub">${esc(m.file.split(' · ')[1]||'')}</span></button></div>`:''}
       <h2>Price summary</h2>
-      <ul class="co-lines num">${m.lines.map(l=>`<li><span>${esc(l.k)}</span><span>${usd(l.v)}</span></li>`).join('')}<li><span>Taxes and service charges</span><span>Included in total</span></li></ul>
-      <div class="co-total"><b>Total</b><strong class="num">${usd(tot)}</strong></div>
+      <ul class="co-lines num">${m.lines.map(l=>`<li><span>${esc(l.k)}</span><span>${fmtMoney(l.v,m.currency)}</span></li>`).join('')}<li><span>Taxes and service charges</span><span>Included in total</span></li></ul>
+      <div class="co-total"><b>Total</b><strong class="num">${fmtMoney(tot,m.currency)}</strong></div>
+      ${m.currency&&m.currency!=='USD'?`<p class="tax co-tax num">${m.approxUsd?`Approx. ${usd(m.approxUsd)} · `:''}Charged in ${fmtMoney(tot,m.currency)}; card issuer rate applies</p>`:''}
       <p class="tax co-tax">Taxes included · pay within 30 minutes.</p>
-      ${m.policy&&m.policy[0]?`<div class="co-cancel-box"><strong>${esc(m.policy[0])}</strong><span>Supplier confirms within 24 hours or full refund</span></div>`:''}
-      <button type="button" class="btn btn--l btn--brand co-pay-btn${S.paying?' is-loading':''}" id="pay-btn"${blocked&&!S.paying?' disabled':''}${S.paying?' aria-busy="true" disabled':''}>${S.paying?'<i class="spin"></i>Opening payment…':`Pay ${usd(tot)}`}</button>
+      ${m.policy&&m.policy[0]?`<div class="co-cancel-box"><strong>${esc(m.policy[0])}</strong><span>${m.urgent?'Supplier confirms before 00:00 UTC+8 on departure day or full refund':'Supplier confirms within 24 hours or full refund'}</span></div>`:''}
+      ${m.urgent?`<div class="co-urgent-box" role="status" id="co-b08-urgent">${ic('i-clock','ic ic-16')}<span>Short-notice booking: supplier must confirm before 00:00 Beijing Time (UTC+8) on departure day, or you receive a full refund.</span></div>`:''}
+      <button type="button" class="btn btn--l btn--brand co-pay-btn${S.paying?' is-loading':''}" id="pay-btn"${blocked&&!S.paying?' disabled':''}${S.paying?' aria-busy="true" disabled':''}>${S.paying?'<i class="spin"></i>Opening payment…':`Pay ${fmtMoney(tot,m.currency)}`}</button>
       <ul class="co-trust">
-        <li>${ic('i-shield')}<span>Supplier confirms within 24 hours or full refund</span></li>
+        <li>${ic('i-shield')}<span>${m.urgent?'Supplier confirms before 00:00 UTC+8 on departure day or full refund':'Supplier confirms within 24 hours or full refund'}</span></li>
         <li>${ic('i-lock')}<span>Card details encrypted via Stripe checkout</span></li>
         <li>${ic('i-ok')}<span>Cancel online before start under cancellation terms</span></li>
       </ul>
@@ -313,7 +328,8 @@ ${renderBanner(m)}
 
   const mbar=$('#mbar');
   mbar.hidden=false;
-  mbar.innerHTML=`<div class="co-mbar-p"><b class="num">${usd(tot)}</b><span>Taxes included · ${curCode()}</span></div><button type="button" class="btn btn--l btn--brand${S.paying?' is-loading':''}" id="pay-mbtn"${blocked&&!S.paying?' disabled':''}${S.paying?' aria-busy="true" disabled':''}>${S.paying?'<i class="spin"></i>Opening…':`Pay ${usd(tot)}`}</button>`;
+  const effCode=(m.currency&&m.currency!=='USD')?m.currency:curCode();
+  mbar.innerHTML=`<div class="co-mbar-p"><b class="num">${fmtMoney(tot,m.currency)}</b><span>Taxes included · ${effCode}</span></div><button type="button" class="btn btn--l btn--brand${S.paying?' is-loading':''}" id="pay-mbtn"${blocked&&!S.paying?' disabled':''}${S.paying?' aria-busy="true" disabled':''}>${S.paying?'<i class="spin"></i>Opening…':`Pay ${fmtMoney(tot,m.currency)}`}</button>`;
   bindEvents();
 }
 
@@ -342,14 +358,31 @@ function createLiveOrder(m,tot){
       ...(S.note?[['Special requests',S.note]]:[])
     ],
     price:m.lines.map(l=>[l.k,l.v]),
+    currency:m.currency||'USD',
     policy:m.policy.length?m.policy:['Free cancellation until 48 hours before arrival'],
     refundNow:tot
   };
-  if(window.DVStore)DVStore.addOrder(ord);
+  if(window.DVStore){
+    DVStore.addOrder(ord);
+    // 防线 4：报价付款成功自动礼貌关闭同行程另一活跃询价单
+    if(S.kind==='quote'&&D&&D.quotes){
+      const paidQ=D.quotes[QID];
+      const tid=paidQ&&paidQ.tripId;
+      if(tid){
+        for(const [otherId,oq] of Object.entries(D.quotes)){
+          if(otherId!==QID&&oq&&oq.tripId===tid&&!oq.closed&&!oq.confirmed){
+            DVStore.patchQuote(otherId,{closed:true,closeReason:'Traveler chose another plan',updatedAt:nowIso});
+            const osup=(oq.sups&&oq.sups[0])||'';
+            if(osup)DVStore.addQuoteMsg(otherId,osup,{who:'sys',at:nowIso,text:'Closed · traveler chose another plan'});
+          }
+        }
+      }
+    }
+  }
   if(window.DVInbox&&DVInbox.push){
     DVInbox.push({g:'book',icon:'i-wait',tone:'warn',ref:oid,
       title:'Payment received · awaiting confirmation',
-      body:`${m.title} (${usd(tot)}). We’ll notify you as soon as the supplier confirms.`,
+      body:`${m.title} (${fmtMoney(tot,m.currency)}). We’ll notify you as soon as the supplier confirms.`,
       href:`order.html#id=${oid}`,act:'View order'});
   }
   return oid;
@@ -358,9 +391,10 @@ function createLiveOrder(m,tot){
 function openPaymentSheet(opener){
   const m=currentMeta(),tot=calcTotal(m);
   const isZh=window.DVLang&&DVLang.zh;
+  const payDisp=fmtMoney(tot,m.currency);
   const el=DV.openLayer({kind:'modal',label:isZh?'安全付款':'Secure payment',opener,html:`${DV.X}
     <h3>${isZh?'安全支付':'Secure payment'}</h3>
-    <p class="sub">${esc(m.title)} · <strong class="num" style="color:var(--ink)">${usd(tot)}</strong></p>
+    <p class="sub">${esc(m.title)} · <strong class="num" style="color:var(--ink)">${payDisp}</strong></p>
     <div class="dv-pay-tabs" role="tablist">
       <button type="button" class="chip is-on" role="tab" aria-selected="true" data-pm="card">${isZh?'银行卡（Visa / Mastercard）':'Card (Visa / Mastercard)'}</button>
       <button type="button" class="chip" role="tab" aria-selected="false" data-pm="apple">Apple Pay</button>
@@ -375,7 +409,7 @@ function openPaymentSheet(opener){
     </div>
     <div id="pay-apple-box" class="dv-doc-note" hidden>${isZh?'使用本机面容 ID 或触控 ID 确认支付，无额外手续费。':'Confirm with Touch ID or Face ID on this device. No extra fees.'}</div>
     <p class="field-err" id="p-err" role="alert" hidden>${ic('i-alert')}<span></span></p>
-    <div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>${isZh?'取消':'Cancel'}</button><button type="button" class="btn btn--m btn--brand" id="p-go">${isZh?`确认支付 ${usd(tot)}`:`Pay ${usd(tot)}`}</button></div>`});
+    <div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>${isZh?'取消':'Cancel'}</button><button type="button" class="btn btn--m btn--brand" id="p-go">${isZh?`确认支付 ${payDisp}`:`Pay ${payDisp}`}</button></div>`});
   let pm='card';
   $$('[data-pm]',el).forEach(b=>b.onclick=()=>{
     pm=b.dataset.pm;
@@ -474,7 +508,7 @@ function bindEvents(){
   $('#pay-mbtn')?.addEventListener('click',e=>submitPay(e.currentTarget));
   $('[data-pdf]')?.addEventListener('click',e=>{
     const m=currentMeta();
-    DV.openDocModal({title:m.title,subtitle:m.sub,code:QID,rows:m.ro||[],priceLines:m.lines.map(l=>[l.k,usd(l.v)]),total:usd(calcTotal(m)),policy:m.policy,opener:e.currentTarget});
+    DV.openDocModal({title:m.title,subtitle:m.sub,code:QID,rows:m.ro||[],priceLines:m.lines.map(l=>[l.k,fmtMoney(l.v,m.currency)]),total:fmtMoney(calcTotal(m),m.currency),policy:m.policy,opener:e.currentTarget});
   });
   $('[data-terms]')?.addEventListener('click',e=>{e.preventDefault();DV.openTermsModal(e.currentTarget)});
 }

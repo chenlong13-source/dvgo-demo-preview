@@ -757,6 +757,10 @@ const CUSTOM_SUPPLIERS=[
 ];
 
 window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
+  if(window.DVB08QuoteFlow&&typeof DVB08QuoteFlow.openBriefDrawer==='function'){
+    DVB08QuoteFlow.openBriefDrawer(opts);
+    return;
+  }
   if(!window.DV||!DV.openLayer)return;
   const isZh=window.DVLang&&(DVLang.lang==='zh'||DVLang.lang==='zh-Hant');
   const tr=(s)=>(window.DVLang&&typeof DVLang.word==='function'&&DVLang.lang&&DVLang.lang!=='en')?DVLang.word(s):s;

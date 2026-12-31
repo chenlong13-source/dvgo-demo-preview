@@ -512,30 +512,207 @@ function trips(){
   setSeg(filter);
 }
 
-/* ================= 订单列表（直连 DVStore + DVORD 实时单据与支付跳链） ================= */
+/* ================= 订单列表（直连 DVStore + DVORD 实时单据 + B08 v2.0「询价单」分页签） ================= */
 function bookings(){
   const ST={pay:['i-wait','st--warn','Waiting for payment'],wait:['i-wait','st--warn','Awaiting confirmation'],ok:['i-ok','st--ok','Confirmed'],done:['i-check','','Completed'],off:['i-cancelled','','Cancelled']};
   const D=DVORD,topay=DEMO==='topay';
+  const B08=H.get('b08')||'';
+  const initTab=(H.get('tab')==='quotes'||location.hash==='#quotes'||/^quotes/.test(B08))?'quotes':'up';
   const u=window.DVStore?DVStore.getUser():{signedIn:true};
   const liveOrders=D.list;
   const hasPaidQuote=liveOrders.some(o=>o.id===D.quoteOrder.id);
-  const orders=[...(topay&&!hasPaidQuote?[D.quoteOrder]:[]),...liveOrders].map(o=>({...o,amt:o.refund?`${DV.usd(o.refund.amt)} refunded`:DV.usd(D.total(o))}));
-  const qMap=D.quotes;
-  const stStore=window.DVStore?DVStore.get():{acceptedQuotes:{}};
-  const quotes=Object.entries(qMap).map(([ref,q])=>{
-    const repCnt=Object.keys(q.quote||{}).length;
-    const waitCnt=Math.max(0,(q.sups||[]).length-repCnt);
-    const acc=!!stStore.acceptedQuotes[ref]||(topay&&ref==='Q-530914');
-    return {name:q.trip,ref,n:(q.sups||[]).length,reply:acc?'Quote accepted':repCnt?`${repCnt} quote${repCnt>1?'s':''}${waitCnt?` · ${waitCnt} waiting`:''}`:'No replies yet',img:q.img||'hero.jpg'};
-  });
-  if(T.sent.length&&!qMap[DV.REF]){
-    quotes.unshift({name:T.name,ref:DV.REF,n:T.sent.length,reply:'No replies yet',img:'hero.jpg'});
+  const fmtOrdAmt=(o,v)=>(o.currency&&o.currency!=='USD')?`${o.currency} ${Math.round(v).toLocaleString('en-US')}`:DV.usd(v);
+  const orders=[...(topay&&!hasPaidQuote?[D.quoteOrder]:[]),...liveOrders].map(o=>({...o,amt:o.refund?`${fmtOrdAmt(o,o.refund.amt)} refunded`:fmtOrdAmt(o,D.total(o))}));
+
+  const PKG_LABELS={full:'Custom trip',brief:'Custom brief',route:'Route tweak'};
+  const QST_META={
+    awaiting:{cls:'qtag',label:'Awaiting quote'},
+    withdrawn:{cls:'qtag qtag--warn',label:'Withdrawn'},
+    quoted:{cls:'qtag qtag--brand',label:'Quoted'},
+    confirmed:{cls:'qtag qtag--ok',label:'Confirmed'},
+    closed:{cls:'qtag',label:'Closed'}
+  };
+
+  function buildQuoteList(){
+    if(B08==='quotes-empty')return [];
+    const qMap=D.quotes;
+    const list=[];
+    for(const [ref,q] of Object.entries(qMap)){
+      if(!q||!q.sups||!q.sups.length)continue;
+      const supId=q.sups[0];
+      const supObj=(q.supInfo&&q.supInfo[supId])||D.SUPS[supId]||{name:supId,base:''};
+      const status=D.quoteStatusOf(ref,q);
+      const bucket=D.quoteFilterBucket(status);
+      const offer=q.quote&&q.quote[supId];
+      const hasValidOffer=Boolean(offer&&!offer.withdrawn&&offer.total>0);
+      const over7d=hasValidOffer&&offer.at&&(Date.now()-new Date(offer.at).getTime()>7*86400e3);
+      let priceStr='';
+      if(hasValidOffer){
+        priceStr=offer.currency&&offer.currency!=='USD'?`${offer.currency} ${offer.total.toLocaleString('en-US')}`:DV.usd(offer.total);
+      }
+      const updatedIso=q.updatedAt||(offer&&offer.at)||q.sent||D.NOW;
+      list.push({
+        ref,q,supId,supName:supObj.name,
+        title:q.trip||'Custom request',
+        dest:q.dest||'',
+        sum:q.sum||'',
+        img:q.img||'hero.jpg',
+        pkg:q.packageType||'full',
+        status,bucket,
+        unread:Boolean(q.unread),
+        tripDirty:Boolean(q.tripDirty&&!q.closed&&!q.tripDeleted),
+        tripDeleted:Boolean(q.tripDeleted),
+        expired:Boolean(q.expired),
+        over7d,
+        priceStr,
+        updatedIso,
+        ts:new Date(updatedIso).getTime()||0
+      });
+    }
+    return list.sort((a,b)=>b.ts-a.ts);
   }
-  let filter='up',mode={loading:'loading',loadfail:'loadfail',empty:'empty',login:'login'}[DEMO]||(u.signedIn===false?'login':'ready');
+
+  let filter=initTab;
+  let qFilter='all';
+  let qQuery='';
+  let qFail=B08==='quotes-fail';
+  let qDebounce=0;
+  let mode={loading:'loading',loadfail:'loadfail',empty:'empty',login:'login'}[DEMO]||(u.signedIn===false?'login':'ready');
   const area=$('#area'),segEl=$('#seg'),h1=$('h1');
-  seg(segEl,f=>{filter=f;render()});
+  const setSeg=seg(segEl,f=>{filter=f;render()});
+
   const row=o=>{const s=ST[o.status]||ST.ok;return `<li><a class="stop brow${o.status==='off'?' is-off':''}" href="order.html#id=${o.id}"><div class="ph"><img src="img/${o.img}" alt=""></div><div><h4>${esc(o.name)}</h4><p class="time num"><span class="st ${s[1]}">${ic(s[0])}${s[2]}</span><span class="when">${o.type} · ${o.short}</span></p><p class="of">${esc(o.trip)}</p></div><div class="end"><span class="num">${o.amt}</span></div></a></li>`};
   const due=()=>{const o=D.quoteOrder,t=D.payDue();return `<div class="due" data-state="due"><div class="due-main"><p class="due-h">${ic('i-wait')}<b>Finish paying for your Shandong plan</b></p><p class="sub num">${DV.usd(D.total(o))} · <span id="due-left">${D.left(t)}</span> left to pay. Nothing has been charged yet.</p></div><div class="due-acts"><a class="btn btn--m btn--line" href="order.html#id=${o.id}">View order</a><a class="btn btn--m btn--brand" href="checkout.html#kind=quote&id=Q-530914&oid=${o.id}">Pay ${DV.usd(D.total(o))}</a></div></div>`};
+
+  function quoteRow(item){
+    const sm=QST_META[item.status]||QST_META.awaiting;
+    const pkgLbl=PKG_LABELS[item.pkg]||'Custom trip';
+    const priceHtml=item.priceStr?(window.DV&&DV.ui&&DV.ui.price?DV.ui.price(item.priceStr,{tier:'card'}):`<b class="num">${esc(item.priceStr)}</b>`):'';
+    const showAgain=item.status==='closed'&&!item.expired;
+    return `<li class="qcard${item.status==='closed'?' is-closed':''}" data-qref="${esc(item.ref)}">
+      <div class="ph"><img src="img/${esc(item.img)}" alt=""></div>
+      <div class="qcard-main">
+        <div class="qcard-tags">
+          ${DV.ui.tag({text:pkgLbl,cls:'qtag'})}
+          ${item.tripDirty?DV.ui.tag({text:'Trip updated',cls:'qtag qtag--warn'}):''}
+          ${item.tripDeleted?DV.ui.tag({text:'Original trip deleted',cls:'qtag'}):''}
+        </div>
+        <h4 class="qcard-title"><a class="qcard-link" href="quote.html#id=${encodeURIComponent(item.ref)}">${esc(item.title)}</a><span class="qcard-ref num">${esc(item.ref)}</span></h4>
+        <p class="qcard-sub">${esc(item.supName)}${item.sum?` · ${esc(item.sum)}`:''}</p>
+        <p class="qcard-foot num">${esc(D.rel(item.updatedIso))}</p>
+      </div>
+      <div class="qcard-end">
+        <span class="${sm.cls}">${item.unread?'<i class="qdot" aria-hidden="true"></i>':''}${esc(sm.label)}</span>
+        ${priceHtml?`<div class="qcard-price">${priceHtml}${item.over7d?'<span class="qcard-stale">Sent over 7 days ago</span>':''}</div>`:''}
+        ${showAgain?`<button type="button" class="btn btn--s btn--brand-soft" data-q-again="${esc(item.ref)}">Request again</button>`:''}
+      </div>
+    </li>`;
+  }
+
+  function renderQuotesTab(){
+    const allQ=buildQuoteList();
+    const pills=[
+      ['all','All'],
+      ['awaiting','Awaiting quote'],
+      ['quoted','Quoted'],
+      ['confirmed','Confirmed'],
+      ['closed','Closed']
+    ];
+    const qLow=qQuery.trim().toLowerCase();
+    const shown=allQ.filter(it=>{
+      if(qFilter!=='all'&&it.bucket!==qFilter)return false;
+      if(qLow){
+        const hay=`${it.title} ${it.dest} ${it.ref} ${it.supName} ${it.sum}`.toLowerCase();
+        if(!hay.includes(qLow))return false;
+      }
+      return true;
+    });
+
+    const barHtml=`<div class="qbar">
+      <div class="chips" role="tablist" aria-label="Filter quotes">
+        ${pills.map(([k,lbl])=>`<button type="button" class="chip chip--s${qFilter===k?' is-on':''}" role="tab" aria-selected="${qFilter===k}" data-qf="${k}">${lbl}</button>`).join('')}
+      </div>
+      <div class="input-group qsearch">
+        <input type="text" class="input" id="q-search" value="${esc(qQuery)}" placeholder="Search destination, ref or supplier" aria-label="Search quotes">
+        ${qQuery?'<button type="button" class="input-group-act" id="q-search-clr">Clear</button>':''}
+      </div>
+    </div>`;
+
+    let bodyHtml='';
+    if(qFail){
+      bodyHtml=`<div class="state state--cat" data-state="loadfail" role="alert">${cat('offline','md')}<h2>Couldn’t load quotes</h2><p>Your quote requests are safe. Try loading again.</p><div class="state-act"><button type="button" class="btn btn--m btn--line" id="q-retry">Try again</button></div></div>`;
+    }else if(!allQ.length){
+      bodyHtml=`<div class="state state--cat" data-state="empty">${cat('quote','lg')}<h2>No quote requests yet</h2><p>Request free quotes from local suppliers inside any trip.</p><div class="state-act"><a class="btn btn--m btn--brand" href="trips.html">Go to Trips</a></div></div>`;
+    }else if(!shown.length){
+      bodyHtml=`<div class="state state--cat" data-state="filtered">${cat('search','md')}<h2>No matching requests</h2><p>Try clearing your filter or search terms.</p><div class="state-act"><button type="button" class="btn btn--s btn--brand-soft" id="q-clear-all">Show all quotes</button></div></div>`;
+    }else{
+      bodyHtml=`<ul class="blist" data-state="quotes-list">${shown.map(quoteRow).join('')}</ul>`;
+    }
+
+    area.innerHTML=barHtml+bodyHtml;
+    $$('[data-qf]',area).forEach(b=>b.onclick=()=>{qFilter=b.dataset.qf;renderQuotesTab()});
+    const sin=$('#q-search',area);
+    if(sin){
+      sin.oninput=e=>{
+        qQuery=e.target.value;
+        clearTimeout(qDebounce);
+        qDebounce=setTimeout(()=>{
+          const pos=sin.selectionStart;
+          renderQuotesTab();
+          const s2=$('#q-search',area);
+          if(s2){s2.focus();try{s2.setSelectionRange(pos,pos)}catch(_){}}
+        },300);
+      };
+    }
+    const clr=$('#q-search-clr',area);
+    if(clr)clr.onclick=()=>{qQuery='';renderQuotesTab();$('#q-search',area)?.focus()};
+    const clrAll=$('#q-clear-all',area);
+    if(clrAll)clrAll.onclick=()=>{qFilter='all';qQuery='';renderQuotesTab()};
+    const rty=$('#q-retry',area);
+    if(rty)rty.onclick=()=>{qFail=false;renderQuotesTab()};
+
+    $$('[data-q-again]',area).forEach(btn=>btn.onclick=e=>{
+      e.preventDefault();e.stopPropagation();
+      const ref=btn.dataset.qAgain;
+      const item=allQ.find(x=>x.ref===ref);
+      if(!item||!window.DVB08QuoteFlow)return;
+      const ask=item.q.ask||[];
+      const findAsk=re=>{const row=ask.find(([k])=>re.test(String(k||'')));return row?String(row[1]||''):''};
+      const paxRaw=findAsk(/traveller|people|guest|人数|出行人/i)||item.sum;
+      const adM=paxRaw.match(/(\d+)\s*(?:adult|成人)/i);
+      const chM=paxRaw.match(/(\d+)\s*(?:child|儿童)/i);
+      const totM=paxRaw.match(/(\d+)/);
+      const adults=adM?Math.max(1,+adM[1]):(totM?Math.max(1,+totM[1]):2);
+      const children=chM?Math.max(0,+chM[1]):0;
+      const origNote=findAsk(/^notes?|补充|备注/i);
+      const origWhen=findAsk(/length|date|日期/i)||item.sum.split(' · ')[0]||'';
+      if(item.pkg==='brief'){
+        DVB08QuoteFlow.openBriefDrawer({
+          dest:item.dest||item.title.split(' · ')[0],
+          whenText:origWhen,
+          adults,children,
+          note:origNote,showNote:Boolean(origNote),
+          excludeSupIds:[item.supId],
+          opener:btn
+        });
+      }else{
+        DVB08QuoteFlow.openQuoteDrawer('',{
+          packageType:'full',
+          excludeSupIds:[item.supId],
+          note:origNote,showNote:Boolean(origNote),
+          customSnap:{
+            title:item.title,dest:item.dest,place:item.dest,
+            dates:item.sum.split(' · ')[0]||'',
+            pax:adults+children,adults,children,
+            dayCount:(item.q.sentSnap&&item.q.sentSnap.dayCount)||4,
+            img:item.img,tripId:item.tripDeleted?'':(item.q.tripId||''),stopNames:[]
+          },
+          opener:btn
+        });
+      }
+    });
+  }
+
   function render(){
     segEl.hidden=mode==='empty'||mode==='login';
     area.setAttribute('aria-busy',mode==='loading');
@@ -546,11 +723,15 @@ function bookings(){
       return}
     if(mode==='empty'){
       area.innerHTML=`<div class="state state--cat" data-state="empty">${cat('bookings','lg')}<h2>Your bookings will show up here</h2><p>Once you book something from a trip, you’ll find the order, its voucher and the receipt on this page.</p><div class="state-act"><a class="btn btn--m btn--brand" href="trips.html">Go to Trips</a></div></div>`;return}
+    if(filter==='quotes'){
+      renderQuotesTab();
+      return;
+    }
     const shown=orders.filter(o=>o.tab===filter);
-    area.innerHTML=(topay&&!hasPaidQuote&&filter==='up'?due():'')+`<ul class="blist" data-state="list">${shown.map(row).join('')}</ul>`+(filter==='up'?`<section class="sec" id="quotes"><div class="sec-head"><h2>Quote requests</h2><span class="sub">Free · you only pay after you accept one</span></div><ul class="blist">${quotes.map(q=>`<li><a class="stop brow" href="quote.html#id=${q.ref}"><div class="ph"><img src="img/${q.img}" alt=""></div><div><h4>${esc(q.name)}</h4><p class="time num"><span>Ref. ${nw(q.ref)} · ${q.n===1?'1 supplier':q.n+' suppliers'}</span></p></div><div class="end"><span class="num">${q.reply}</span></div></a></li>`).join('')}</ul></section>`:'');
+    area.innerHTML=(topay&&!hasPaidQuote&&filter==='up'?due():'')+`<ul class="blist" data-state="list">${shown.map(row).join('')}</ul>`;
   }
   if(mode==='login')signedOutRail();
-  render();
+  setSeg(initTab);
   if(topay&&!hasPaidQuote){const tick=setInterval(()=>{const el=$('#due-left');if(!el)return;const t=DVORD.payDue();el.textContent=DVORD.left(t);
     if(DVORD.leftS(t)<=0){clearInterval(tick);const c=$('.due');c.querySelector('.due-h b').textContent='Your Shandong order closed';c.querySelector('.sub').textContent='It wasn’t paid in time, so nothing was charged. The quote is still there if you want to start again.';c.querySelector('.due-acts').innerHTML=`<a class="btn btn--m btn--line" href="quote.html#id=Q-530914">Go back to the quote</a>`;c.dataset.state='closed'}},1000)}
 }

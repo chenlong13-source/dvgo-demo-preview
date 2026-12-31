@@ -1,18 +1,12 @@
-// 订单详情（order.html）和询价详情（quote.html），v0.13，2026-12-15。排在 pages.js 后面，用它的轻提示、确认弹层。
-// 订单详情按 PRD-55 M3「统一订单详情与申请取消」和技能 dvgo.md「订单详情」「付款后等服务商确认」：
-//   首屏三件事：状态、一句下一步、关键时刻；四步进度 Paid → Supplier confirms → Confirmed → Completed；
-//   已确认把凭证提到最上面；取消政策区里放 Request cancellation 文字按钮，红色实心按钮只在确认弹层里；联系只有 Contact DVGO support。
-//   直达：order.html#id=订单号，另可加 &demo=paying（付款确认中）/ declined（服务商拒单）/ creq（取消申请中）/ cancel（打开取消弹层）/
-//   cancelfail（提交取消第一次失败）/ started（已经开始，不能自己取消）/ expired（待付款超时关闭）。id 不存在 → 找不到。
-// 询价详情按 PRD-53 / 55：每家服务商一个分页，有报价时先给报价卡（总价、日期、含什么、退改、附件、Accept and book），下面是和这家的消息。
-//   直达：quote.html#id=Q-530914，另可加 &sup=taishan、&at=quote|chat、&demo=accepted（已接受、待付款）/ accept（打开接受弹层）。
+// 订单详情（order.html）与 B08 v2.0 纯白左右双栏议价工作台（quote.html）
+// 严守 DVGO B08 v2.0：删除要求调整弹窗/多商顶栏/3步进度条/48h与有效期倒计时；落地 56px 单行顶栏、左双语聊天(1000字不截断+单文件+译文)、右必填5项+超7天轻提醒+极简底栏双键+结账4防线。
 (function(){
 const page=document.body.dataset.page;if(page!=='order'&&page!=='quote')return;
-const D=DVORD,usd=DV.usd,wrap=$('#main'),T0=Date.now();
-// 演示里的「现在」：DVORD.NOW 加上页面打开以来过了多久（取消申请、发消息的时刻都用它，和通知、订单上的时刻是同一条时间线）
+const D=DVORD,usd=DV.usd,wrap=$('#main');
+const B08=H.get('b08')||'';
 const demoNow=()=>new Date().toISOString();
 
-/* ================= 订单详情 ================= */
+/* ================= 订单详情（含 B08 防线 4：payfail / paypending） ================= */
 function order(){
   const u=window.DVStore?DVStore.getUser():{signedIn:true};
   if(u.signedIn===false&&!DEMO){
@@ -23,7 +17,7 @@ function order(){
   const rawId=H.get('id');
   const id=DEMO==='notfound'?'__missing__':(rawId||'B-204518');
   const base=[...D.list,D.quoteOrder].find(o=>o.id===id);
-  if(!base){   // 找不到或没有权限：不露任何订单内容，给回订单列表的路
+  if(!base){
     wrap.innerHTML=`${back('bookings.html','Bookings')}<div class="state od-none" data-state="notfound"><h1 tabindex="-1">We can’t find this booking</h1><p>The link may be wrong, or the booking belongs to another account.</p><div class="state-act"><a class="btn btn--m btn--brand" href="bookings.html">Back to Bookings</a></div></div>`;
     document.title='DVGO · Booking not found';return}
   const o=JSON.parse(JSON.stringify(base));
@@ -32,17 +26,20 @@ function order(){
   if(DEMO==='started'&&o.status==='ok')o.started=true;
   if(DEMO==='expired'&&o.status==='pay'){o.status='off';o.why='expired'}
   let paying=DEMO==='paying'&&o.status==='wait';
+  let payFail=DEMO==='payfail';
+  let payPending=DEMO==='paypending';
   let failOnce=DEMO==='cancelfail';
   document.title=`DVGO · ${o.name}`;
+  const fmtOrd=n=>(o.currency&&o.currency!=='USD')?`${o.currency} ${Math.round(n).toLocaleString('en-US')}`:usd(n);
 
   const W=(iso,wd)=>D.when(iso,{wd});
-  const canCancel=()=>(o.status==='wait'||o.status==='ok')&&!o.creq&&!o.started;
-  // 四步进度（PRD-55）：每个状态各自画，进度条上只写发生过的事。做完的写时刻；正在等的写截止；停在哪一步就在那一步打叉
-  //   （v0.13 评审：没付款的单打了 Paid 的勾、拒单的单打了 Supplier confirmed 的勾，付款状态写错，用户就不信这一页了）
+  const canCancel=()=>(o.status==='wait'||o.status==='ok')&&!o.creq&&!o.started&&!payFail&&!payPending;
+
   function steps(){
     const S=o.status,done=(l,t)=>({l,t,s:'done'}),now=(l,t)=>({l,t,s:'now'}),todo=l=>({l,s:'todo'}),off=l=>({l,s:'off'}),x=(l,t)=>({l,t,s:'x'});
     let st;
-    if(paying)st=[now('Checking payment','Usually under a minute'),todo('Supplier confirms'),todo('Ready to go'),todo('Completed')];
+    if(payFail)st=[x('Payment incomplete','Not charged'),off('Supplier confirms'),off('Ready to go'),off('Completed')];
+    else if(payPending||paying)st=[now('Confirming payment','Checking with bank'),todo('Supplier confirms'),todo('Ready to go'),todo('Completed')];
     else if(S==='pay')st=[now('Pay','Not paid yet'),todo('Supplier confirms'),todo('Ready to go'),todo('Completed')];
     else if(S==='wait')st=[done('Paid',W(o.booked)),now('Supplier confirms',`By ${W(o.confirmBy)}`),todo('Ready to go'),todo('Completed')];
     else if(S==='ok')st=[done('Paid',W(o.booked)),done('Supplier confirmed',W(o.confirmed)),o.started?now('Under way',`Started ${D.day(o.start)}`):now('Ready to go',`Starts ${D.day(o.start)}`),todo('Completed')];
@@ -53,14 +50,22 @@ function order(){
     const say={now:' (current step)',x:' (stopped here)',todo:' (not yet)',off:' (won’t happen)',done:''};
     return `<ol class="steps" aria-label="Progress">${st.map(z=>`<li class="step is-${z.s}"><span class="step-dot" aria-hidden="true">${z.s==='done'?ic('i-check','ic-16'):z.s==='x'?ic('i-x','ic-16'):''}</span><span class="step-l">${z.l}<span class="vh">${say[z.s]}</span></span>${z.t?`<span class="step-t num">${z.t}</span>`:''}</li>`).join('')}</ol>`;
   }
-  // 状态区：图标加标题，不铺整块彩色底（dvgo.md）。图标带状态色，字是深灰
+
   function status(){
-    const S=o.status,amt=usd(o.refund?o.refund.amt:D.total(o));
+    const S=o.status,amt=fmtOrd(o.refund?o.refund.amt:D.total(o));
     let icn,cls,h,p='',more='';
-    if(paying){icn='<i class="spin" aria-hidden="true"></i>';cls='busy';h='Confirming your payment';p='This usually takes under a minute. Please don’t pay again.'}
+    if(payFail){
+      icn=ic('i-alert');cls='bad';h='Payment incomplete';
+      p='Your card wasn’t charged. You can retry with the same order.';
+      more=`<div class="od-pay"><button type="button" class="btn btn--l btn--brand" data-pay>Pay again</button></div>`;
+    }else if(payPending){
+      icn=ic('i-wait');cls='warn';h='Still confirming payment';
+      p='Do not pay again. Refresh shortly to check status.';
+      more=`<div class="od-pay"><button type="button" class="btn btn--m btn--line" data-refresh-pay>Refresh status</button></div>`;
+    }else if(paying){icn='<i class="spin" aria-hidden="true"></i>';cls='busy';h='Confirming your payment';p='This usually takes under a minute. Please don’t pay again.'}
     else if(S==='pay'){icn=ic('i-wait');cls='warn';h='Waiting for payment';
       p=`Pay within <b class="num" id="left">${D.left(D.payDue())}</b> to keep this booking. If time runs out, the order closes and nothing is charged.`;
-      more=`<div class="od-pay"><button type="button" class="btn btn--l btn--brand" data-pay>Pay ${usd(D.total(o))}</button><p class="sub">You’ll pay on a secure card page. The supplier then has 24 hours to confirm.</p></div>`}
+      more=`<div class="od-pay"><button type="button" class="btn btn--l btn--brand" data-pay>Pay ${fmtOrd(D.total(o))}</button><p class="sub">You’ll pay on a secure card page. The supplier then has 24 hours to confirm.</p></div>`}
     else if(S==='wait'){icn=ic('i-wait');cls='warn';h='Payment received. We’re confirming with the supplier.';
       p=`The supplier has until <b>${W(o.confirmBy,1)}</b> to confirm. If they don’t, you get a full refund of ${amt}.`;
       more='<p class="od-calm">You don’t need to do anything. We’ll let you know in your Inbox and by email.</p>'}
@@ -73,17 +78,17 @@ function order(){
       more=`<div class="od-alt"><a class="btn btn--m btn--line" href="quote.html#id=${o.quote}">Go back to the quote</a></div>`}
     else{icn=ic('i-cancelled');cls='done';h='Cancelled';p=`You cancelled this booking on ${D.day(o.closed)}.`;more=refund()}
     if(o.creq&&(S==='wait'||S==='ok'))more+=creqCard();
-    return `<section class="od-status" aria-labelledby="st-h" data-status="${paying?'paying':S}${o.why?'-'+o.why:''}${o.creq&&S!=='off'?'-creq':''}">
+    return `<section class="od-status" aria-labelledby="st-h" data-status="${payFail?'payfail':payPending?'paypending':paying?'paying':S}${o.why?'-'+o.why:''}${o.creq&&S!=='off'?'-creq':''}">
 <div class="od-st"><span class="od-st-ic is-${cls}">${icn}</span><div><h2 id="st-h" tabindex="-1">${h}</h2><p>${p}</p></div></div>${more}${steps()}</section>`;
   }
   function refund(){const r=o.refund;if(!r)return'';
     return `<div class="od-refund">${ic(r.state==='done'?'i-okfill':'i-wait','ic-18')}<p>${r.state==='done'
-      ?`<b>${usd(r.amt)} refunded</b> to your Visa ending 4242 on ${D.day(r.at)}.`
-      :`<b>Refund of ${usd(r.amt)} on its way</b> to your Visa ending 4242. DVGO starts it within 1 business day; most banks show it within 5–10 business days.`}</p></div>`}
+      ?`<b>${fmtOrd(r.amt)} refunded</b> to your Visa ending 4242 on ${D.day(r.at)}.`
+      :`<b>Refund of ${fmtOrd(r.amt)} on its way</b> to your Visa ending 4242. DVGO starts it within 1 business day; most banks show it within 3–10 business days.`}</p></div>`}
   function creqCard(){const c=o.creq,until=new Date(new Date(c.at).getTime()+24*3600e3).toISOString();
     return `<div class="od-creq" data-state="creq"><p><b>You asked to cancel</b> on ${W(c.at)} · ${esc(c.reason)}</p><p class="sub">The supplier has until ${W(until)} to reply. If they don’t, DVGO support takes over.${o.status==='wait'?` If they don’t confirm the booking by ${W(o.confirmBy)}, you get a full refund anyway.`:''}</p></div>`}
   const fieldRow=(k,v,act='')=>`<div class="field${act?' has-act':''}"><span class="field-name">${k}</span><span class="field-val">${v}</span>${act}</div>`;
-  function voucher(){if(o.status!=='ok')return'';
+  function voucher(){if(o.status!=='ok'||payFail||payPending)return'';
     return `<section class="sec od-sec" id="voucher" aria-labelledby="v-h"><div class="sec-head"><h2 id="v-h">Your voucher</h2></div>
 <div class="vch"><div><p class="sub">Show this code when you arrive</p><p class="vch-code num">${o.voucher}</p><p class="vch-meet">${esc(o.meet)}</p></div><button type="button" class="btn btn--m btn--line" data-pdf>Download PDF</button></div></section>`}
   function details(){
@@ -91,20 +96,19 @@ function order(){
     if(o.quote)rows.push(fieldRow('Proposal',`<span class="file">${ic('i-clip','ic-16')}${esc(o.file)}</span>`,'<button type="button" class="btn btn--s btn--line field-act" data-pdf>Open</button>'),fieldRow('Messages',`<a class="u" href="quote.html#id=${o.quote}&demo=accepted">View the quote conversation</a>`));
     return `<section class="sec od-sec" aria-labelledby="d-h"><div class="sec-head"><h2 id="d-h">${o.type==='Hotel'?'Your stay':o.type==='Activity'?'Your booking':'Your trip'}</h2></div><div class="fields">${rows.join('')}</div></section>`}
   function price(){
-    const tot=usd(D.total(o)),paid=o.status!=='pay'&&!(o.why==='expired');
+    const tot=fmtOrd(D.total(o)),paid=!payFail&&!payPending&&o.status!=='pay'&&!(o.why==='expired');
     return `<section class="sec od-sec" aria-labelledby="p-h"><div class="sec-head"><h2 id="p-h">Price</h2></div><div class="fields">
-${fieldRow(paid?'Total paid':'Total',`<b class="num">${tot}</b>${paid?'':`<span class="sub"> · ${o.why==='expired'?'not charged':'not paid yet'}</span>`}`,'<button type="button" class="u field-act" data-pd aria-expanded="false" aria-controls="pd">Price details</button>')}
-<div class="pd" id="pd" hidden>${o.price.map(([k,v])=>`<p><span>${esc(k)}</span><span class="num">${usd(v)}</span></p>`).join('')}<p class="pd-t"><span>Total</span><span class="num">${tot}</span></p></div>
+${fieldRow(paid?'Total paid':'Total',`<b class="num">${tot}</b>${paid?'':`<span class="sub"> · ${o.why==='expired'?'not charged':payPending?'confirming':'not paid yet'}</span>`}`,'<button type="button" class="u field-act" data-pd aria-expanded="false" aria-controls="pd">Price details</button>')}
+<div class="pd" id="pd" hidden>${o.price.map(([k,v])=>`<p><span>${esc(k)}</span><span class="num">${fmtOrd(v)}</span></p>`).join('')}<p class="pd-t"><span>Total</span><span class="num">${tot}</span></p></div>
 ${paid?fieldRow('Paid with',`Visa ending 4242 · ${W(o.booked)}`):''}
-${o.refund?fieldRow('Refund',`${usd(o.refund.amt)} · ${o.refund.state==='done'?'refunded '+D.day(o.refund.at):'on its way'}`):''}
+${o.refund?fieldRow('Refund',`${fmtOrd(o.refund.amt)} · ${o.refund.state==='done'?'refunded '+D.day(o.refund.at):'on its way'}`):''}
 ${fieldRow('Order number',`<span class="num">${o.id}</span>`)}</div></section>`}
-  // 取消：待确认、已确认、开始前、没申请过 → 文字按钮；开始了 → 说为什么不能并给客服；关了或完成了不放这一节
   function cancel(){
-    if(o.status==='pay'||o.status==='off'||o.status==='done'||paying)return'';
+    if(payFail||payPending||o.status==='pay'||o.status==='off'||o.status==='done'||paying)return'';
     let act;
     if(o.creq)act='<p class="sub">You’ve asked to cancel. The supplier’s answer will show at the top of this page.</p>';
     else if(o.started)act='<p class="sub">This has started, so it can’t be cancelled here. If something’s wrong, contact DVGO support below.</p>';
-    else act=`<p class="od-now">If you cancel now, the policy gives you <b class="num">${usd(o.refundNow)}</b> back. The supplier confirms the amount.</p><button type="button" class="u od-cancel" data-cancel>Request cancellation</button>`;
+    else act=`<p class="od-now">If you cancel now, the policy gives you <b class="num">${fmtOrd(o.refundNow)}</b> back. The supplier confirms the amount.</p><button type="button" class="u od-cancel" data-cancel>Request cancellation</button>`;
     return `<section class="sec od-sec" id="cancel" aria-labelledby="c-h"><div class="sec-head"><h2 id="c-h">Cancellation</h2></div><div class="od-pol"><ul class="pol">${o.policy.map(x=>`<li>${esc(D.pol(x))}</li>`).join('')}</ul>${act}</div></section>`}
   const help=()=>`<section class="sec od-sec od-help" aria-labelledby="h-h"><div class="sec-head"><h2 id="h-h">Need help?</h2></div><p>DVGO support can help with changes, problems on the day or anything else about this booking. Your order number goes with your message.</p><button type="button" class="btn btn--m btn--line" data-support>Contact DVGO support</button></section>`;
   function render(focus){
@@ -115,24 +119,20 @@ ${status()}${voucher()}${details()}${price()}${cancel()}${help()}`;
   wrap.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t)return;
     if(t.hasAttribute('data-pay')){location.href=`checkout.html#kind=quote&id=${encodeURIComponent(o.quote||'Q-530914')}&oid=${encodeURIComponent(o.id)}`}
+    else if(t.hasAttribute('data-refresh-pay')){
+      t.disabled=true;t.classList.add('is-loading');t.innerHTML='<i class="spin"></i>Checking…';
+      setTimeout(()=>{payPending=false;o.status='wait';render('#st-h');toast('Payment confirmed')},800);
+    }
     else if(t.hasAttribute('data-pdf')){
       DV.openDocModal({
-        title:o.name,
-        subtitle:`${o.type} · ${o.id}`,
-        code:o.voucher||o.id,
-        rows:o.rows||[],
-        meet:o.meet||'',
-        priceLines:(o.price||[]).map(([k,v])=>[k,usd(v)]),
-        total:usd(D.total(o)),
-        policy:(o.policy||[]).map(D.pol),
-        opener:t
+        title:o.name,subtitle:`${o.type} · ${o.id}`,code:o.voucher||o.id,rows:o.rows||[],meet:o.meet||'',
+        priceLines:(o.price||[]).map(([k,v])=>[k,fmtOrd(v)]),total:fmtOrd(D.total(o)),policy:(o.policy||[]).map(D.pol),opener:t
       });
     }
     else if(t.hasAttribute('data-support')){DV.openSupportModal({ref:o.id,opener:t})}
     else if(t.hasAttribute('data-pd')){const p=$('#pd'),on=p.hidden;p.hidden=!on;t.setAttribute('aria-expanded',on);t.textContent=on?'Hide details':'Price details'}
     else if(t.hasAttribute('data-cancel'))askCancel(t);
   });
-  // 申请取消：单选原因（选 Other 要写 1–100 字），给出本单政策，说清不能撤回、每单一次。提交失败弹层不关、已选的不丢
   const REASONS=['My plans changed','I booked by mistake','I found something else','Other reason'];
   function askCancel(opener){
     const s=dialog({title:'Request cancellation?',cancel:'Keep booking',opener,ok:'Request cancellation',danger:true,
@@ -150,10 +150,8 @@ ${status()}${voucher()}${details()}${price()}${cancel()}${help()}`;
         o.creq={at:demoNow(),reason:pick.value==='Other reason'?ta.value.trim():pick.value};
         if(window.DVStore)DVStore.patchOrder(o.id,{creq:o.creq});
         if(window.DVInbox&&DVInbox.push){
-          DVInbox.push({g:'book',icon:'i-wait',tone:'warn',ref:o.id,
-            title:'Cancellation requested',
-            body:`${o.name} · Supplier has 24 hours to confirm your ${usd(o.refundNow)} refund.`,
-            href:`order.html#id=${o.id}`,act:'View order'});
+          DVInbox.push({g:'book',icon:'i-wait',tone:'warn',ref:o.id,title:'Cancellation requested',
+            body:`${o.name} · Supplier has 24 hours to confirm your ${usd(o.refundNow)} refund.`,href:`order.html#id=${o.id}`,act:'View order'});
         }
         render();toast('Cancellation requested');return $('#st-h');
       }});
@@ -161,399 +159,752 @@ ${status()}${voucher()}${details()}${price()}${cancel()}${help()}`;
     $('#why-other',s).oninput=()=>{$('#why-err',s).hidden=true};
   }
   render();
-  if(o.status==='pay'){const tick=setInterval(()=>{const t=D.payDue(),el=$('#left');if(el)el.textContent=D.left(t);
+  if(o.status==='pay'&&!payFail&&!payPending){const tick=setInterval(()=>{const t=D.payDue(),el=$('#left');if(el)el.textContent=D.left(t);
     if(D.leftS(t)<=0){clearInterval(tick);o.status='off';o.why='expired';render('#st-h');$('#say').textContent='This order closed. Nothing was charged.'}},1000)}
-  if(window.DVInbox)DVInbox.seen(o.id);   // 看到了这一单：关于它的通知算已读
-  // 付款确认中：每 5 秒问一次是否到账（演示 3 秒后到账），到账后换成「等服务商确认」
+  if(window.DVInbox)DVInbox.seen(o.id);
   if(paying)setTimeout(()=>{paying=false;render('#st-h');$('#say').textContent='Payment received. We’re confirming with the supplier.'},3000);
   if(DEMO==='cancel'&&canCancel())$('[data-cancel]').click();
   else if(DEMO==='cancelfail'&&canCancel())$('[data-cancel]').click();
 }
 
-/* ================= 询价详情 ================= */
+/* ================= B08 v2.0 纯白左右双栏议价工作台 ================= */
 function quote(){
   const u=window.DVStore?DVStore.getUser():{signedIn:true};
-  if(u.signedIn===false&&!DEMO){
+  if(u.signedIn===false&&!DEMO&&!B08){
     if(window.DVNav)DVNav.account(false);
-    wrap.innerHTML=`${back('bookings.html#quotes','Bookings')}<div class="state od-none" data-state="login"><h1 tabindex="-1">Sign in to view this quote request</h1><p>Supplier quotes and messages are visible only after you sign in.</p><div class="state-act"><a class="btn btn--m btn--brand" href="auth.html?return=${encodeURIComponent('quote.html'+(location.hash||''))}#entry">Sign in</a></div></div>`;
+    wrap.innerHTML=`${back('bookings.html#tab=quotes','Quotes')}<div class="state od-none" data-state="login"><h1 tabindex="-1">Sign in to view this quote</h1><p>Supplier quotes and messages are visible after you sign in.</p><div class="state-act"><a class="btn btn--m btn--brand" href="auth.html?return=${encodeURIComponent('quote.html'+(location.hash||''))}#entry">Sign in</a></div></div>`;
     return;
   }
-  const rawId=H.get('id');
-  const id=DEMO==='notfound'?'__missing__':(rawId||'Q-530914'),T2=DV.load()||DV.fresh();
-  let q=D.quotes[id];
-  // 婺源那份：对话加行程页里发出去的询价，服务商来自那一页（还没有人回）
-  if(!q&&id===DV.REF&&T2.sent.length){const s=DV.toDate(T2.start);
-    q={trip:T2.name,img:'hero.jpg',sent:D.NOW,sum:`${DV.range(s)}, ${s.getFullYear()} · ${DV.paxText(T2.pax)}`,ask:[['Dates',`${DV.range(s)}, ${s.getFullYear()} · 3 days`],['Travellers',DV.paxText(T2.pax)],['Plan','Your day-by-day plan from the chat']],
-      sups:T2.sent,quote:{},msgs:Object.fromEntries(T2.sent.map(k=>[k,[{who:'sys',at:D.NOW,text:`You sent your request to ${D.SUPS[k].name}`}]]))}}
-  if(!q){wrap.innerHTML=`${back('bookings.html#quotes','Bookings')}<div class="state od-none" data-state="notfound"><h1 tabindex="-1">We can’t find this quote request</h1><p>The link may be wrong, or the request belongs to another account.</p><div class="state-act"><a class="btn btn--m btn--line" href="bookings.html">Back to Bookings</a></div></div>`;return}
-  q=JSON.parse(JSON.stringify(q));
-  let accepted=DEMO==='accepted'||!!(window.DVStore&&DVStore.get().acceptedQuotes[id]);
-  let cur=q.sups.includes(H.get('sup'))?H.get('sup'):q.sups[0];
-  const unseen={};
-  // 别的页面上来过的消息（实时提醒里的那几条）也在这里（支持任意服务商线程）
-  if(window.DVInbox)DVInbox.extras.filter(x=>x.thread&&x.thread.startsWith(`${id}:`)).reverse().forEach(x=>{
-    const tk=x.thread.split(':')[1];
-    if(!tk)return;
-    q.msgs[tk]=q.msgs[tk]||[];
-    (x.msgs||[]).forEach(m=>q.msgs[tk].push({who:'sup',at:x.at,text:m,fresh:1}));
-  });
-  const nQuotes=Object.keys(q.quote).length;
-  document.title=`DVGO · Quote request ${id}`;
-  const sup=k=>{
-    if(q.supInfo&&q.supInfo[k])return q.supInfo[k];
-    const firstSys=(q.msgs[k]||[]).find(m=>m.who==='sys'&&m.text);
-    const m=firstSys&&firstSys.text.match(/^You sent your request to (.+)$/);
-    const fallback=D.SUPS[k];
-    if(m&&m[1]&&(!fallback||m[1].trim()!==fallback.name)){
-      const nm=m[1].trim();
-      return {av:nm.slice(0,1).toUpperCase(),name:nm,base:''};
-    }
-    return fallback||{av:'SP',name:k,base:''};
-  };
-  // 仅发给多家服务商时显示顶栏切换标签；单商直连不挂多余胶囊
-  let rightTab='quote',mobTab='quote',morePop=null;
-  const closeMorePop=()=>{if(morePop){morePop.remove();morePop=null;const mb=$('#q-more');mb&&mb.setAttribute('aria-expanded','false')}};
-  function tabs(){
-    if(q.sups.length<=1)return '';
-    return `<div class="days filter" id="sups" role="tablist" aria-label="Suppliers">${q.sups.map(k=>`<button type="button" class="day${k===cur?' is-on':''}" role="tab" aria-selected="${k===cur}" aria-controls="sup-panel" data-k="${k}">${q.quote[k]?ic('i-check','ic-16 tab-q'):''}${esc(sup(k).name)}${q.quote[k]?'<span class="vh"> · sent a quote</span>':''}${unseen[k]?`<span class="cnt num">${unseen[k]}</span><span class="vh"> new</span>`:''}</button>`).join('')}</div>`;
+  if(B08==='loadfail'){
+    wrap.innerHTML=`${back('bookings.html#tab=quotes','Quotes')}<div class="state state--cat od-none" data-state="loadfail" role="alert">${DV.ui.emptyCat('offline',{size:'md'})}<h1>Couldn’t load quote chat—your records are safe</h1><p>Try loading again.</p><div class="state-act"><button type="button" class="btn btn--m btn--brand" id="q-reload-btn">Reload</button> <a class="btn btn--m btn--line" href="bookings.html#tab=quotes">Back to Quotes</a></div></div>`;
+    $('#q-reload-btn')?.addEventListener('click',()=>{location.hash='#id=Q-530914'});
+    return;
   }
-  function briefCard(){
-    return `<section class="qs-brief" aria-labelledby="a-h"><h2 id="a-h">What you asked for</h2><div class="fields">${q.ask.map(([k,v])=>`<div class="field"><span class="field-name">${esc(k)}</span><span class="field-val">${esc(v)}</span></div>`).join('')}</div></section>`;
+  if(B08==='noaccess'||DEMO==='notfound'){
+    wrap.innerHTML=`${back('bookings.html#tab=quotes','Quotes')}<div class="state od-none" data-state="notfound"><h1 tabindex="-1">You don’t have access to this request</h1><p>The link may be wrong, or it belongs to another account.</p><div class="state-act"><a class="btn btn--m btn--line" href="bookings.html#tab=quotes">Back to Quotes</a></div></div>`;
+    return;
   }
-  function card(k){
-    if(q.closed){
-      return `<article class="qs-closed-card">${window.DV&&DV.ui&&DV.ui.tag?DV.ui.tag({text:'Closed',cls:'dv-tag qs-tag--muted'}):'<span class="dv-tag qs-tag--muted">Closed</span>'}<h3>This quote request is closed</h3><p class="sub">Your messages on the left stay readable. Reopen anytime or switch to another supplier.</p><div class="qs-closed-acts"><button type="button" class="btn btn--m btn--brand-soft" data-reopen>Reopen quote</button><button type="button" class="btn btn--m btn--line" data-switch-sup>Switch supplier</button></div></article>${briefCard()}`;
-    }
-    const p=q.quote[k];
-    if(!p){const qCat=(window.DV&&DV.ui&&DV.ui.emptyCat)?DV.ui.emptyCat('quote',{size:'sm'}):ic('i-clock','ic-18');
-      return `<div class="qwait">${qCat}<div class="qwait-copy"><strong>No quote yet</strong><p>Usually within 1–2 business days. Updates show here and in Inbox.</p></div></div>${briefCard()}`;}
-    const each=Math.round(p.total/Math.max(1,p.pax));
-    const oldP=q.oldQuote&&q.oldQuote[k];
-    const diffAmt=oldP?(oldP.total-p.total):0;
-    const isV2=p.ver==='v2'||!!oldP;
-    const tagText=accepted?'Accepted':(isV2?'Updated quote v2':'Quote v1');
-    const isZh=window.DVLang&&DVLang.lang==='zh';
-    const diffLine=isZh?`较 v1 下调 ${usd(diffAmt)} · 已按你的调整要求更新`:`Reduced by ${usd(diffAmt)} vs v1 · Updated per your change request`;
-    const quotedCnt=q.sups.filter(sk=>!!q.quote[sk]).length;
-    const stepMid=q.sups.length>1?`Compare quotes (${quotedCnt} of ${q.sups.length} ready)`:'Quote received';
-    const [fileName,fileSize='']=(p.file||'').split(' · ');
-    const durShort=(p.dates||'').split(' · ').slice(-1)[0]||p.dates||'';
-    const stepBar=`<div class="qs-steps" aria-label="Quote progress">
-  <span class="qs-step-item is-done"><span class="qs-step-dot" aria-hidden="true"></span><span>Request sent</span></span>
-  <span class="qs-step-sep" aria-hidden="true">›</span>
-  <span class="qs-step-item ${accepted?'is-done':'is-now'}"><span class="qs-step-dot" aria-hidden="true"></span><span>${esc(stepMid)}</span></span>
-  <span class="qs-step-sep" aria-hidden="true">›</span>
-  <span class="qs-step-item ${accepted?'is-now':''}"><span class="qs-step-dot" aria-hidden="true"></span><span>Confirm &amp; pay</span></span>
-</div>`;
-    return `${stepBar}<article class="qq${accepted?' is-accepted':''}" id="quote" aria-labelledby="qq-h" tabindex="-1">
-<div class="qq-top"><div><p class="eyebrow">${window.DV&&DV.ui&&DV.ui.tag?DV.ui.tag({text:tagText,cls:'dv-tag'}):`<span class="dv-tag">${tagText}</span>`}</p><h3 id="qq-h">${esc(p.name)}</h3><p class="sub">${esc(p.dates)}</p></div>
-<div class="qq-price"><b class="num">${usd(p.total)}</b><span class="sub num">for ${p.pax} travellers · about ${usd(each)} each</span></div></div>
-${isV2&&diffAmt>0?`<div class="qs-diff-bar">${ic('i-check','ic-16')}<span>${esc(diffLine)}</span></div>`:''}
-<div class="qq-facts">
-  <div><span>Duration</span><strong class="num">${esc(durShort)}</strong></div>
-  <div><span>Travellers</span><strong class="num">${p.pax} travellers</strong></div>
-  <div><span>Est. per person</span><strong class="num">~${usd(each)}</strong></div>
-  <div><span>Version</span><strong>${esc(tagText)}</strong></div>
-</div>
-<div class="qq-cols"><div><h4>Included</h4><ul class="ticks">${p.incl.map(x=>`<li>${ic('i-check','ic-16')}<span>${esc(x)}</span></li>`).join('')}</ul></div>
-<div><h4>Not included</h4><ul class="dots">${p.excl.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ul><h4 class="qq-pol-h">If you cancel</h4><ul class="dots">${p.policy.map(x=>`<li><span>${esc(D.pol(x))}</span></li>`).join('')}</ul></div></div>
-${fileName?`<div class="qq-file-bar"><div class="qq-file-info">${ic('i-clip','ic-18')}<strong>${esc(fileName)}</strong><span class="sub">Day-by-day itinerary${fileSize?` · ${esc(fileSize)}`:''}</span></div><div class="qq-file-acts"><button type="button" class="btn btn--s btn--line" data-pdf>Preview</button><button type="button" class="btn btn--s btn--line" data-pdf-dl>Download</button></div></div>`:''}</article>
-${oldP?`<div class="qs-old-quote"><div><strong>${esc(oldP.name)} · ${usd(oldP.total)}</strong><p class="sub">Quote v1 · Superseded by v2, locked</p></div>${window.DV&&DV.ui&&DV.ui.tag?DV.ui.tag({text:'Superseded',cls:'dv-tag qs-tag--muted'}):'<span class="dv-tag qs-tag--muted">Superseded</span>'}</div>`:''}`}
-  const showOrig={};
-  function thread(k){const ms=q.msgs[k]||[];let newShown=false;const isZh=window.DVLang&&DVLang.lang==='zh';
-    return `<ol class="thread" id="thread" aria-label="Messages with ${esc(sup(k).name)}">${ms.map((m,idx)=>{
-      const div=m.fresh&&!newShown?(newShown=true,'<li class="m-new" aria-hidden="true"><span>New</span></li>'):'';
-      if(m.who==='sys')return div+`<li class="m-sys">${m.quote?ic('i-clip','ic-16'):''}<span>${esc(D.clock(m.at))} · ${esc(m.text)}</span></li>`;
-      if(m.adj){
-        return div+`<li class="m m--me"><div><div class="qs-adj-card"><strong>Change request sent</strong><span>${esc(m.adj.reasons.join(' · '))}</span>${m.adj.target?`<small>${isZh?'期望目标价：':'Target: '}${esc(m.adj.target)}</small>`:''}${m.adj.note?`<small>${esc(m.adj.note)}</small>`:''}</div><span class="m-t num">${esc(D.clock(m.at))}</span></div></li>`;
-      }
-      const showTrans=!isZh&&m.who==='sup'&&!!m.orig;
-      const showingAlt=showTrans&&!!showOrig[`${k}:${idx}`];
-      const bodyTxt=isZh&&m.orig?m.orig:(showingAlt?m.orig:m.text);
-      const metaLine=showTrans
-        ?`<span class="m-meta num">${esc(D.clock(m.at))} · ${showingAlt?'Original':'Translated'} · <button type="button" class="u" data-orig-key="${k}:${idx}">${showingAlt?'Show translation':'Show original'}</button></span>`
-        :`<span class="m-t num">${esc(D.clock(m.at))}</span>`;
-      return div+`<li class="m m--${m.who}">${m.who==='sup'?`<span class="sup-av sup-av--s" aria-hidden="true">${esc(sup(k).av)}</span>`:''}<div><p class="m-b${showingAlt?' is-orig':''}"${showingAlt?' translate="no" lang="zh-CN"':''}><span class="vh">${m.who==='me'?'You':esc(sup(k).name)}: </span>${esc(bodyTxt)}</p>${metaLine}</div></li>`}).join('')}</ol>`}
 
-  function openAdjustModal(opener){
-    const p=q.quote[cur];if(!p)return;
-    const isZh=window.DVLang&&DVLang.lang==='zh';
-    const reasons=isZh
-      ?['超出预算','更换酒店或房型','调整用车或导游','修改日期或天数','增减体验项目','其他需求']
-      :['Over budget','Change hotel or room','Adjust car or guide','Change dates or days','Add or remove activities','Other'];
-    const sug=Math.max(100,Math.round(p.total*0.86));
-    const el=DV.openLayer({
-      kind:'modal',label:'Request changes',opener,
-      html:`<button type="button" class="layer-x" data-close aria-label="Close">${ic('i-x','ic-18')}</button>
-<h3>Request changes</h3>
-<p class="sub">Tell the supplier what to adjust. Their updated quote will replace this one automatically.</p>
-<div class="qs-modal-body">
-  <div class="qs-field"><label>What to adjust</label><div class="qs-reason-grid">${reasons.map((r,i)=>`<label class="qs-reason-item">${DV.ui.checkbox({value:r,checked:i===0})}<span>${esc(r)}</span></label>`).join('')}</div></div>
-  <div class="qs-field"><label for="qs-target-p">Target total (optional)</label><div class="input-group"><span class="qs-cur-pre num">US$</span><input class="input num" id="qs-target-p" value="${sug}" inputmode="numeric"></div></div>
-  <div class="qs-field"><label for="qs-adj-note">Details (optional)</label><textarea class="input ta" id="qs-adj-note" rows="2" placeholder="${isZh?'如：保留专车与向导，酒店换轻一档即可':'e.g. keep private car and guide, simpler room tier'}"></textarea></div>
-</div>
-<div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="qs-send-adj">Send request</button></div>`
+  const rawId=H.get('id');
+  const defaultId=B08==='deleted-trip'?'Q-704219':(B08==='withdrawn'?'Q-682105':(B08==='waiting'?'Q-616382':(B08==='closed'?'Q-651908':'Q-530914')));
+  const id=rawId||defaultId;
+  let qBase=D.quotes[id];
+  if(!qBase){
+    wrap.innerHTML=`${back('bookings.html#tab=quotes','Quotes')}<div class="state od-none" data-state="notfound"><h1 tabindex="-1">We can’t find this quote request</h1><p>The link may be wrong, or the request belongs to another account.</p><div class="state-act"><a class="btn btn--m btn--line" href="bookings.html#tab=quotes">Back to Quotes</a></div></div>`;
+    return;
+  }
+
+  const q=JSON.parse(JSON.stringify(qBase));
+  const cur=(q.sups&&q.sups[0])||'qilu';
+  q.sups=[cur];
+  q.msgs=q.msgs||{};
+  q.msgs[cur]=q.msgs[cur]||[];
+  q.quote=q.quote||{};
+
+  /* 注入 B08 演示场景覆盖态 */
+  const isOffline=B08==='offline';
+  const transFail=B08==='trans-fail';
+  let guardScenario=B08; // superseded / withdrawn / past-start / incomplete / overlap / changed / over7d / v2 / eur / dirty / msg-fail / expired-file
+  if(B08==='dirty')q.tripDirty=true;
+  if(B08==='closed'){q.closed=true;q.closeReason='Closed by you'}
+  if(B08==='deleted-trip'){q.tripDeleted=true;q.tripHref=''}
+  if(B08==='withdrawn'){
+    const old=q.quote[cur]||{ver:'v1',name:q.trip,total:1180,currency:'USD',pax:2,dates:q.sum,incl:['Stays & private car'],excl:['Flights'],policy:[]};
+    q.quote[cur]={...old,withdrawn:true,withdrawnAt:demoNow()};
+  }
+  if(B08==='over7d'&&q.quote[cur]){
+    q.quote[cur].at=D.relBJ(-9,10,0);
+  }
+  if(B08==='past-start'&&q.quote[cur]){
+    q.quote[cur].startIso=D.relBJ(-1,0,0);
+    q.quote[cur].dates='Started yesterday · Beijing Time (UTC+8)';
+  }
+  if(B08==='incomplete'&&q.quote[cur]){
+    q.quote[cur].incomplete=true;
+    q.quote[cur].policy=[];
+    q.quote[cur].excl=[];
+  }
+  if(B08==='eur'&&q.quote[cur]){
+    q.quote[cur].currency='EUR';
+    q.quote[cur].total=2480;
+    q.quote[cur].approxUsd=2690;
+  }
+  if(B08==='v2'&&q.quote[cur]){
+    const v1=JSON.parse(JSON.stringify(q.quote[cur]));
+    q.prevQuotes=[{...v1,ver:'v1',superseded:true}];
+    q.quote[cur]={...v1,ver:'v2',total:Math.max(100,v1.total-240),deltaText:`${usd(240)} less than previous`,at:D.relMin(-15),file:(v1.file||'Proposal-v1.pdf · 1.2 MB').replace(/v1/i,'v2')};
+  }
+  if(B08==='msg-fail'){
+    q.msgs[cur].push({who:'me',at:demoNow(),text:'Could we keep the early Mount Tai cable car and switch Night 3 to a quieter courtyard stay?',failed:true});
+  }
+  if(B08==='expired-file'){
+    q.msgs[cur].push({who:'me',at:D.relBJ(-95,11,30),text:'Attached our draft flight schedule for reference.',file:{name:'Flight_Draft_2026.pdf',size:'420 KB',expired:true}});
+  }
+
+  let accepted=DEMO==='accepted'||Boolean(q.confirmed)||Boolean(window.DVStore&&DVStore.get().acceptedQuotes[id]);
+  const supObj=(q.supInfo&&q.supInfo[cur])||D.SUPS[cur]||{av:'SP',name:'Local supplier',base:''};
+  const activeOffer=q.quote[cur]&&!q.quote[cur].withdrawn?q.quote[cur]:null;
+  let rightTab='quote';
+  let mobTab=activeOffer?'quote':'chat';
+  let quoteSeen=mobTab==='quote';
+  let chatSeen=mobTab==='chat';
+  let showPrev=false;
+  let remindCool=false;
+  let helpSent=false;
+  let helpDailyCount=0;
+  let checkingPay=false;
+  let draftText=H.get('prefill')?decodeURIComponent(H.get('prefill')):'';
+  let chatFile=null; // { name, size, err, timeout }
+  const showOrig={};
+  const MSG_MAX=1000;
+  const MSG_WARN=850;
+
+  document.title=`DVGO · ${supObj.name} · ${id}`;
+
+  function fmtQuotePrice(p){
+    if(!p)return '';
+    if(p.currency&&p.currency!=='USD')return `${p.currency} ${p.total.toLocaleString('en-US')}`;
+    return usd(p.total);
+  }
+  function isPastStart(p){
+    if(!p||!p.startIso)return false;
+    return Date.now()>=new Date(p.startIso).getTime();
+  }
+  function isMissingTerms(p){
+    if(!p)return false;
+    return Boolean(p.incomplete||!p.name||!(p.total>0)||!p.dates||!(p.incl&&p.incl.length)||!(p.excl&&p.excl.length)||!(p.policy&&p.policy.length));
+  }
+  function overDaysCount(p){
+    if(!p||!p.at)return 0;
+    const diff=Math.floor((Date.now()-new Date(p.at).getTime())/86400e3);
+    return diff>=7?diff:0;
+  }
+  function statusTagInfo(){
+    if(q.closed)return {text:'Closed',cls:'dv-tag qs-tag--muted'};
+    if(accepted)return {text:'Confirmed',cls:'dv-tag qs-tag--ok'};
+    const offer=q.quote[cur];
+    if(offer&&offer.withdrawn)return {text:'Withdrawn',cls:'dv-tag qs-tag--warn'};
+    if(offer&&isMissingTerms(offer))return {text:'Details needed',cls:'dv-tag qs-tag--bad'};
+    if(offer&&isPastStart(offer))return {text:'Start date passed',cls:'dv-tag qs-tag--warn'};
+    if(offer)return {text:'Quoted',cls:'dv-tag'};
+    return {text:'Awaiting quote',cls:'dv-tag qs-tag--muted'};
+  }
+
+  function openSupplierInfoModal(opener){
+    const s=D.SUPS[cur]||supObj;
+    DV.openLayer({
+      kind:'modal',label:s.name,opener,
+      html:`${DV.X}
+        <h3>${esc(s.name)}</h3>
+        <p class="sub">${esc(s.base||'Verified local supplier')}</p>
+        <div class="b08-sum-box" style="margin-top:16px">
+          <div class="b08-sum-row"><span>Verification</span><strong>DVGO verified licence</strong></div>
+          ${s.license?`<div class="b08-sum-row"><span>Licence</span><strong class="num">${esc(s.license)}</strong></div>`:''}
+          ${s.years?`<div class="b08-sum-row"><span>Experience</span><strong class="num">${s.years} years</strong></div>`:''}
+          ${s.specialty?`<div class="b08-sum-row"><span>Specialty</span><span>${esc(s.specialty)}</span></div>`:''}
+        </div>
+        <div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Close</button></div>`
     });
-    $('#qs-send-adj',el).onclick=()=>{
-      const picked=$$('.qs-reason-item input:checked',el).map(i=>i.value);
-      if(!picked.length){toast('Select at least one reason');return}
-      const targetRaw=$('#qs-target-p',el).value.trim();
-      const targetNum=parseInt(targetRaw.replace(/\D/g,''),10);
-      const noteVal=$('#qs-adj-note',el).value.trim();
-      const adjMsg={who:'me',at:demoNow(),adj:{reasons:picked,target:targetRaw?`US$${targetRaw}`:'',note:noteVal}};
-      (q.msgs[cur]=q.msgs[cur]||[]).push(adjMsg);
-      if(window.DVStore)DVStore.addQuoteMsg(id,cur,adjMsg);
-      DV.closeLayer();
-      render();
-      toast('Change request sent');
-      const targetCur=cur,oldOffer=JSON.parse(JSON.stringify(p));
+  }
+
+  function openPlatformHelpModal(opener){
+    if(helpSent||helpDailyCount>=3)return;
+    const defEmail=(u&&u.email)||'';
+    const el=DV.openLayer({
+      kind:'modal',label:'Request platform help',opener,
+      html:`${DV.X}
+        <h3>Request platform help</h3>
+        <p class="sub">Ref. ${esc(id)} · replies by email within 1 business day.</p>
+        <div class="field">
+          <label for="qs-help-email">Contact email</label>
+          <input class="input" id="qs-help-email" type="email" value="${esc(defEmail)}" placeholder="you@example.com" data-focus>
+        </div>
+        <div class="field">
+          <label for="qs-help-note">Details (optional)</label>
+          <textarea class="input ta" id="qs-help-note" rows="3" placeholder="Share timing or urgency"></textarea>
+          <span class="sub num" id="qs-help-cnt">0 / 500</span>
+        </div>
+        <p class="field-err" id="qs-help-err" role="alert" hidden>${ic('i-alert')}<span></span></p>
+        <div class="layer-foot">
+          <button type="button" class="btn btn--m btn--line" data-close>Cancel</button>
+          <button type="button" class="btn btn--m btn--brand" id="qs-help-go">Send request</button>
+        </div>`
+    });
+    const emIn=$('#qs-help-email',el),ntIn=$('#qs-help-note',el),cnt=$('#qs-help-cnt',el),err=$('#qs-help-err',el),go=$('#qs-help-go',el);
+    ntIn.oninput=()=>{
+      const len=ntIn.value.length;
+      cnt.textContent=`${len} / 500`;
+      cnt.classList.toggle('is-over',len>500);
+      ntIn.classList.toggle('is-err',len>500);
+      go.disabled=len>500;
+      err.hidden=true;
+    };
+    emIn.oninput=()=>{err.hidden=true};
+    go.onclick=()=>{
+      const em=emIn.value.trim();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){
+        err.hidden=false;$('span',err).textContent='Enter a valid email address.';emIn.focus();return;
+      }
+      if(ntIn.value.length>500){
+        err.hidden=false;$('span',err).textContent='Keep notes within 500 characters.';return;
+      }
+      go.disabled=true;go.classList.add('is-loading');go.innerHTML='<i class="spin"></i>Sending…';
       setTimeout(()=>{
-        const newTotal=(targetNum&&targetNum>=100&&targetNum<oldOffer.total)?Math.round((oldOffer.total+targetNum)/2):Math.max(100,Math.round(oldOffer.total*0.88));
-        const saveAmt=Math.max(10,oldOffer.total-newTotal);
-        q.oldQuote=q.oldQuote||{};
-        if(!q.oldQuote[targetCur])q.oldQuote[targetCur]=oldOffer;
-        q.quote[targetCur]={
-          ...oldOffer,
-          ver:'v2',
-          total:newTotal,
-          at:new Date().toISOString(),
-          file:(oldOffer.file||'Proposal-v1.pdf · 880 KB').replace(/v1/i,'v2')
-        };
-        const sysMsg={who:'sys',at:new Date().toISOString(),text:isZh?`已更新报价 v2 · ${usd(newTotal)}`:`Updated to quote v2 · ${usd(newTotal)}`,quote:1};
-        const supMsg={
-          who:'sup',at:new Date().toISOString(),fresh:1,
-          text:`We adjusted the room tier while keeping the same private car and guide — saves ${usd(saveAmt)} in total. Updated quote v2 is on the right.`,
-          orig:`已按你的要求保留专车与向导、调整住宿房型，总价立减 ${usd(saveAmt)}，新版报价 v2 已更新在右侧。`
-        };
-        (q.msgs[targetCur]=q.msgs[targetCur]||[]).push(sysMsg,supMsg);
-        if(window.DVStore){
-          DVStore.patchQuote(id,{quote:q.quote,oldQuote:q.oldQuote});
-          DVStore.addQuoteMsg(id,targetCur,sysMsg);
-          DVStore.addQuoteMsg(id,targetCur,supMsg);
-        }
+        helpSent=true;helpDailyCount++;
+        DV.closeLayer();
         render();
-        toast('New quote v2 received');
-      },1200);
+        toast('Received—we’ll email you within 1 business day');
+      },420);
     };
   }
 
-  function openSwitchModal(opener){
-    const customMap=q.supInfo&&Object.keys(q.supInfo).length>1?q.supInfo:null;
-    const pool=Object.entries(customMap||Object.assign({},D.SUPS,q.supInfo||{})).filter(([k])=>k!==cur).slice(0,3);
-    if(!pool.length)return;
-    let pick=pool[0][0];
+  function openCloseConfirmModal(opener){
     const el=DV.openLayer({
-      kind:'modal',label:'Switch supplier',opener,
-      html:`<button type="button" class="layer-x" data-close aria-label="Close">${ic('i-x','ic-18')}</button>
-<h3>Switch supplier</h3>
-<p class="sub">Your dates, edited itinerary and notes carry over automatically.</p>
-<div class="qs-sup-list">${pool.map(([k,s])=>`<button type="button" class="radio-card qs-sup-card${k===pick?' is-on':''}" data-sw="${esc(k)}"><span class="qs-sup-av">${esc(s.av||'SP')}</span><span class="qs-sup-info"><strong>${esc(s.name)}</strong>${s.base?`<span class="sub">${esc(s.base)}</span>`:''}</span></button>`).join('')}</div>
-<div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Cancel</button><button type="button" class="btn btn--m btn--brand" id="qs-sw-go">Send to new supplier</button></div>`
+      kind:'modal',label:'Close this request',opener,
+      html:`${DV.X}
+        <h3>Close this request?</h3>
+        <p class="sub">Chat stays read-only and frees a request slot.</p>
+        <div class="layer-foot">
+          <button type="button" class="btn btn--m btn--line" data-close>Keep open</button>
+          <button type="button" class="btn btn--m btn--danger" id="qs-close-ok">Close request</button>
+        </div>`
     });
-    $$('[data-sw]',el).forEach(b=>b.onclick=()=>{pick=b.dataset.sw;$$('[data-sw]',el).forEach(x=>x.classList.toggle('is-on',x.dataset.sw===pick))});
-    $('#qs-sw-go',el).onclick=()=>{
-      const next=Object.assign({},D.SUPS,q.supInfo||{})[pick];
-      if(!q.sups.includes(pick))q.sups=[pick];
-      cur=pick;q.closed=false;
-      q.msgs[pick]=q.msgs[pick]||[{who:'sys',at:demoNow(),text:`You sent your request to ${next.name}`}];
-      if(window.DVStore)DVStore.patchQuote(id,{sups:q.sups,closed:false,msgs:q.msgs});
-      DV.closeLayer();render();toast(`Switched to ${next.name}`);
+    $('#qs-close-ok',el).onclick=()=>{
+      q.closed=true;q.closeReason='Closed by you';
+      const sysM={who:'sys',at:demoNow(),text:'You closed this request'};
+      q.msgs[cur].push(sysM);
+      if(window.DVStore){
+        DVStore.patchQuote(id,{closed:true,closeReason:'Closed by you',updatedAt:demoNow()});
+        DVStore.addQuoteMsg(id,cur,sysM);
+      }
+      DV.closeLayer();
+      render();
+      toast('Request closed');
+    };
+  }
+
+  function openContactAnother(opener){
+    if(!window.DVB08QuoteFlow||q.packageType==='route')return;
+    const ask=q.ask||[];
+    const findAsk=re=>{const row=ask.find(([k])=>re.test(String(k||'')));return row?String(row[1]||''):''};
+    const paxRaw=findAsk(/traveller|people|guest|人数|出行人/i)||q.sum||'';
+    const adM=paxRaw.match(/(\d+)\s*(?:adult|成人)/i);
+    const chM=paxRaw.match(/(\d+)\s*(?:child|儿童)/i);
+    const totM=paxRaw.match(/(\d+)/);
+    const offerPax=q.quote[cur]&&q.quote[cur].pax;
+    const adults=adM?Math.max(1,+adM[1]):(offerPax?Math.max(1,+offerPax):(totM?Math.max(1,+totM[1]):2));
+    const children=chM?Math.max(0,+chM[1]):0;
+    const origNote=findAsk(/^notes?|补充|备注/i);
+    const origWhen=findAsk(/length|date|日期/i)||q.sum.split(' · ')[0]||'';
+    if(q.packageType==='brief'){
+      DVB08QuoteFlow.openBriefDrawer({
+        dest:q.dest||'',whenText:origWhen,
+        adults,children,note:origNote,showNote:Boolean(origNote),
+        excludeSupIds:[cur],opener
+      });
+    }else{
+      DVB08QuoteFlow.openQuoteDrawer('',{
+        packageType:'full',excludeSupIds:[cur],
+        note:origNote,showNote:Boolean(origNote),
+        customSnap:{
+          title:q.trip,dest:q.dest||'',place:q.dest||'',
+          dates:(q.sentSnap&&q.sentSnap.dates)||q.sum.split(' · ')[0]||'',
+          pax:adults+children,adults,children,
+          dayCount:(q.sentSnap&&q.sentSnap.dayCount)||4,
+          img:q.img||'hero.jpg',
+          tripId:q.tripDeleted?'':(q.tripId||''),
+          stopNames:[]
+        },
+        opener
+      });
+    }
+  }
+
+  function sendSyncItineraryCard(opener){
+    const el=DV.openLayer({
+      kind:'modal',label:'Send latest itinerary',opener,
+      html:`${DV.X}
+        <h3>Send your latest itinerary summary to ${esc(supObj.name)}?</h3>
+        <p class="sub">Sends one summary card to your quote chat.</p>
+        <div class="layer-foot">
+          <button type="button" class="btn btn--m btn--line" data-close>Cancel</button>
+          <button type="button" class="btn btn--m btn--brand" id="qs-sync-send">Send latest itinerary</button>
+        </div>`
+    });
+    $('#qs-sync-send',el).onclick=()=>{
+      const msg={
+        who:'me',at:demoNow(),
+        syncCard:{
+          title:'Updated itinerary',
+          dates:'Apr 18–24 · 7 days',
+          pax:'4 travellers (2 rooms)',
+          summary:'Updated dates and added Qufu lantern workshop'
+        },
+        text:'Updated itinerary: Apr 18–24 · 7 days · 4 travellers'
+      };
+      q.msgs[cur].push(msg);
+      q.tripDirty=false;
+      if(guardScenario==='changed')guardScenario='';
+      if(window.DVStore){
+        DVStore.addQuoteMsg(id,cur,msg);
+        DVStore.patchQuote(id,{tripDirty:false,updatedAt:demoNow()});
+      }
+      DV.closeLayer();
+      render();
+      const th=$('#thread');if(th&&th.lastElementChild)th.lastElementChild.scrollIntoView({block:'end'});
+      toast('Latest itinerary sent');
     };
   }
 
   function openMoreMenu(btn){
-    if(morePop){closeMorePop();return}
-    const pop=document.createElement('div');
-    pop.className='layer layer--pop layer--menu qs-more-pop';
-    pop.setAttribute('role','menu');
-    pop.innerHTML=`
-      <a class="menu-item" role="menuitem" href="${esc(q.tripHref||'trip.html')}">${ic('i-pencil','ic-18')}<span>Edit trip plan</span></a>
-      <button type="button" class="menu-item" role="menuitem" data-mact="switch">${ic('i-send','ic-18')}<span>Switch supplier</span></button>
-      <button type="button" class="menu-item menu-item--danger" role="menuitem" data-mact="close">${ic('i-x','ic-18')}<span>Close request</span></button>
-    `;
-    document.body.appendChild(pop);
-    const r=btn.getBoundingClientRect();
-    pop.style.top=Math.round(r.bottom+6)+'px';
-    pop.style.right=Math.max(12,Math.round(innerWidth-r.right))+'px';
-    btn.setAttribute('aria-expanded','true');
-    morePop=pop;
-    $('[data-mact="switch"]',pop).onclick=()=>{closeMorePop();openSwitchModal(btn)};
-    $('[data-mact="close"]',pop).onclick=()=>{
-      closeMorePop();q.closed=true;
-      if(window.DVStore)DVStore.patchQuote(id,{closed:true});
-      render();toast('Quote request closed');
-    };
+    const canBackTrip=q.packageType!=='brief';
+    const canSwitchSup=q.packageType!=='route';
+    const itemsHtml=[
+      canBackTrip?(q.tripDeleted
+        ?`<button type="button" class="menu-item" role="menuitem" disabled>${ic('i-pencil','ic-18')}<span>Back to itinerary · Original trip deleted</span></button>`
+        :`<a class="menu-item" role="menuitem" href="${esc(q.tripHref||'trip.html')}">${ic('i-pencil','ic-18')}<span>Back to itinerary</span></a>`):'',
+      canSwitchSup?`<button type="button" class="menu-item" role="menuitem" data-mact="other">${ic('i-send','ic-18')}<span>Contact another supplier</span></button>`:'',
+      (!q.closed&&!accepted)?`<button type="button" class="menu-item menu-item--danger" role="menuitem" data-mact="close">${ic('i-x','ic-18')}<span>Close this request</span></button>`:''
+    ].filter(Boolean).join('');
+    const el=DV.openLayer({kind:'pop',cls:'layer--menu',label:'More options',anchor:btn,align:'right',html:itemsHtml});
+    $('[data-mact="other"]',el)?.addEventListener('click',()=>{DV.closeLayer(true);openContactAnother(btn)});
+    $('[data-mact="close"]',el)?.addEventListener('click',()=>{DV.closeLayer(true);openCloseConfirmModal(btn)});
   }
-  document.addEventListener('pointerdown',e=>{if(morePop&&!morePop.contains(e.target)&&!e.target.closest('#q-more'))closeMorePop()});
+
+  function briefCard(){
+    return `<section class="qs-brief" aria-labelledby="a-h"><h2 id="a-h">Original request</h2><div class="fields">${(q.ask||[]).map(([k,v])=>`<div class="field"><span class="field-name">${esc(k)}</span><span class="field-val">${esc(v)}</span></div>`).join('')}</div></section>`;
+  }
+
+  function renderQuotePane(){
+    if(q.closed){
+      const canSwitch=q.packageType!=='route';
+      return `<article class="qs-closed-card"><p class="eyebrow qs-card-tag">${DV.ui.tag({text:'Closed',cls:'dv-tag qs-tag--muted'})}</p><h3>This request is closed</h3><p class="sub">${canSwitch?'Messages remain read-only. Contact another supplier to start a new quote.':'Messages remain read-only.'}</p>${canSwitch?'<button type="button" class="btn btn--m btn--brand-soft" data-contact-other>Contact another supplier</button>':''}</article>${briefCard()}`;
+    }
+    const p=q.quote[cur];
+    if(p&&p.withdrawn){
+      return `<div class="qs-alert-box" role="status"><div class="qs-alert-box-l">${ic('i-alert','ic-18')}<div><strong>Quote withdrawn</strong><p class="sub">The supplier withdrew this quote. Message them in chat for an updated version.</p></div></div></div>${briefCard()}`;
+    }
+    if(!p){
+      return `<div class="qwait">${DV.ui.emptyCat('quote',{size:'sm'})}<div class="qwait-copy"><strong>Sent to ${esc(supObj.name)} · usually replies in 1–2 business days</strong>${helpSent?'<span class="sub">Platform help requested</span>':'<button type="button" class="u" data-plat-help>Request platform help</button>'}</div></div>${briefCard()}`;
+    }
+
+    const past=isPastStart(p);
+    const missing=isMissingTerms(p);
+    const dispPrice=fmtQuotePrice(p);
+    const isCrossCur=Boolean(p.currency&&p.currency!=='USD');
+    const [fileName,fileSize='']=(p.file||'').split(' · ');
+    const prevs=q.prevQuotes||[];
+
+    const topAlert=past
+      ?`<div class="qs-alert-box is-bad" role="alert"><div class="qs-alert-box-l">${ic('i-alert','ic-18')}<span>Service start date (00:00 Beijing Time, UTC+8) has passed. Ask the supplier in chat to update dates.</span></div></div>`
+      :(missing
+        ?`<div class="qs-alert-box is-bad" role="alert"><div class="qs-alert-box-l">${ic('i-alert','ic-18')}<span>Required quote details are missing. Once updated, you can checkout</span></div><button type="button" class="btn btn--s btn--brand-soft" id="qs-remind-btn"${remindCool?' disabled':''}>${remindCool?'Reminder sent · wait 60m':'Remind supplier'}</button></div>`
+        :'');
+
+    return `${topAlert}<article class="qq" id="quote" aria-labelledby="qq-h" tabindex="-1">
+      <div class="qq-top">
+        <div>
+          <p class="eyebrow qs-card-tag">${DV.ui.tag(statusTagInfo())}</p>
+          <h3 id="qq-h">${esc(p.name)}</h3>
+        </div>
+        <div class="qq-price">
+          <b>${DV.ui.price(dispPrice,{tier:'hero'})}</b>
+          ${isCrossCur&&p.approxUsd?`<span class="sub num">Approx. ${usd(p.approxUsd)}</span>`:''}
+          ${isCrossCur?`<span class="qs-fx-note num">Charged in ${esc(dispPrice)}; card issuer rate applies</span>`:''}
+        </div>
+      </div>
+      ${p.deltaText?`<div class="qs-diff-bar">${ic('i-check','ic-16')}<span>${esc(p.deltaText)}</span></div>`:''}
+      <div class="qs-meta-pair">
+        <div><span>Service dates (UTC+8)</span><strong class="num">${esc(p.dates||'To confirm')}</strong></div>
+        <div><span>Travellers</span><strong class="num">${p.pax===1?'1 traveller':`${p.pax} travellers`}</strong></div>
+      </div>
+      <div class="qq-cols">
+        <div>
+          <h4>Included</h4>
+          ${(p.incl&&p.incl.length)?`<ul class="ticks">${p.incl.map(x=>`<li>${ic('i-check','ic-16')}<span>${esc(x)}</span></li>`).join('')}</ul>`:'<p class="sub">Details needed</p>'}
+        </div>
+        <div>
+          <h4>Not included</h4>
+          ${(p.excl&&p.excl.length)?`<ul class="dots">${p.excl.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ul>`:'<p class="sub">Details needed</p>'}
+          <h4 class="qq-pol-h">Cancellation &amp; refund policy</h4>
+          ${(p.policy&&p.policy.length)?`<ul class="dots">${p.policy.map(x=>`<li><span>${esc(D.pol(x))}</span></li>`).join('')}</ul>`:'<p class="sub">Details needed</p>'}
+          ${p.receipt?`<p class="qs-receipt-note">${esc(p.receipt)}</p>`:''}
+        </div>
+      </div>
+      ${fileName?`<div class="qq-file-bar"><div class="qq-file-info">${ic('i-file','ic-18')}<strong>${esc(fileName)}</strong>${fileSize?`<span class="sub num">${esc(fileSize)}</span>`:''}</div><div class="qq-file-acts"><button type="button" class="btn btn--s btn--line" data-pdf>Preview</button><button type="button" class="btn btn--s btn--line" data-pdf-dl>Download</button></div></div>`:''}
+    </article>
+    ${prevs.length?`<div class="qs-prev-wrap"><button type="button" class="qs-prev-toggle" id="qs-prev-btn" aria-expanded="${showPrev}"><span>Previous quotes (${prevs.length})</span>${ic('i-down','ic-16')}</button>${showPrev?`<div class="qs-prev-list">${prevs.map(old=>`<div class="qs-old-quote"><div><strong class="num">${esc(old.name)} · ${esc(fmtQuotePrice(old))}</strong><p class="sub">${esc(old.dates)}</p></div>${DV.ui.tag({text:'Superseded',cls:'dv-tag qs-tag--muted'})}</div>`).join('')}</div>`:''}</div>`:''}`;
+  }
+
+  function renderThread(){
+    const ms=q.msgs[cur]||[];
+    const isZhUI=window.DVLang&&(DVLang.lang==='zh'||DVLang.lang==='zh-Hant');
+    let newShown=false;
+    return `<ol class="thread" id="thread" aria-label="Messages with ${esc(supObj.name)}">${ms.map((m,idx)=>{
+      const div=m.fresh&&!newShown?(newShown=true,'<li class="m-new" aria-hidden="true"><span>New</span></li>'):'';
+      if(m.who==='sys')return div+`<li class="m-sys">${m.quote?ic('i-file','ic-16'):''}<span>${esc(D.clock(m.at))} · ${esc(m.text)}</span></li>`;
+      if(m.syncCard){
+        return div+`<li class="m m--me"><div><div class="qs-sync-card"><div class="qs-sync-card-h">${ic('i-route','ic-16')}<span>${esc(m.syncCard.title)}</span></div><span class="qs-sync-card-sub num">${esc(m.syncCard.dates)} · ${esc(m.syncCard.pax)}</span><span class="qs-sync-card-sub">${esc(m.syncCard.summary)}</span></div><span class="m-t num">${esc(D.clock(m.at))}</span></div></li>`;
+      }
+      const sameLang=isZhUI&&m.origLang==='Chinese';
+      const isCross=m.who==='sup'&&Boolean(m.orig)&&!sameLang;
+      const forceOrig=isCross&&transFail;
+      const showingOrig=forceOrig||(isCross&&Boolean(showOrig[idx]));
+      const bodyTxt=sameLang?m.orig:(showingOrig?m.orig:m.text);
+      const fileHtml=m.file
+        ?(m.file.expired
+          ?`<div class="qs-msg-file is-expired">${ic('i-file','ic-16')}<span>${esc(m.file.name)} · File expired</span></div>`
+          :`<div class="qs-msg-file">${ic('i-file','ic-16')}<span>${esc(m.file.name)}</span><span class="sub num">${esc(m.file.size)}</span></div>`)
+        :'';
+      let metaHtml=`<span class="m-t num">${esc(D.clock(m.at))}</span>`;
+      if(m.failed){
+        metaHtml=`<span class="m-meta is-err"><span>Not sent</span>·<button type="button" class="u" data-resend="${idx}">Resend</button>·<button type="button" class="u" data-delmsg="${idx}">Delete</button></span>`;
+      }else if(forceOrig){
+        metaHtml=`<span class="m-meta num">${esc(D.clock(m.at))} · Translation unavailable</span>`;
+      }else if(isCross){
+        metaHtml=`<span class="m-meta num">${esc(D.clock(m.at))} · ${showingOrig?'Original':'Translated'} · <button type="button" class="u" data-orig-idx="${idx}">${showingOrig?'View translation':'View original'}</button></span>`;
+      }
+      return div+`<li class="m m--${m.who}">${m.who==='sup'?`<span class="sup-av sup-av--s" translate="no" aria-hidden="true">${esc(supObj.av)}</span>`:''}<div><div class="m-b${showingOrig?' is-orig':''}"${showingOrig?' translate="no" lang="zh-CN"':''}><span class="vh">${m.who==='me'?'You':esc(supObj.name)}: </span>${esc(bodyTxt)}${fileHtml}</div>${metaHtml}</div></li>`;
+    }).join('')}</ol>`;
+  }
+
+  /* 结账前 4 道防误付防线 */
+  function runPreCheckoutGuards(opener){
+    const p=q.quote[cur];
+    if(!p||p.withdrawn||q.closed||checkingPay)return;
+    checkingPay=true;
+    render();
+    setTimeout(()=>{
+      checkingPay=false;
+      // 防线 1：报价已更新作废 / 撤回 / 停用 / 过服务日 / 缺条款
+      if(guardScenario==='superseded'){
+        render();
+        const el=DV.openLayer({
+          kind:'modal',label:'Newer quote available',opener,
+          html:`${DV.X}<h3>Newer quote available</h3><p class="sub">The supplier sent an updated quote. Review the latest version first.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--brand" id="g1-refresh">Refresh quote</button></div>`
+        });
+        $('#g1-refresh',el).onclick=()=>{
+          const v1=JSON.parse(JSON.stringify(p));
+          q.prevQuotes=[{...v1,ver:'v1',superseded:true}];
+          q.quote[cur]={...v1,ver:'v2',total:Math.max(100,v1.total-180),deltaText:`${usd(180)} less than previous`,at:demoNow()};
+          guardScenario='';
+          DV.closeLayer();render();toast('Refreshed to latest quote');
+        };
+        return;
+      }
+      if(guardScenario==='sup-disabled'){
+        render();
+        const el=DV.openLayer({
+          kind:'modal',label:'Supplier unavailable',opener,
+          html:`${DV.X}<h3>Supplier unavailable</h3><p class="sub">This supplier is currently unavailable. Contact another verified supplier.</p><div class="layer-foot"><button type="button" class="btn btn--m btn--line" data-close>Close</button><button type="button" class="btn btn--m btn--brand" id="g1-other">Contact another supplier</button></div>`
+        });
+        $('#g1-other',el).onclick=()=>{DV.closeLayer();openContactAnother(opener)};
+        return;
+      }
+      if(isPastStart(p)||isMissingTerms(p)){render();return}
+
+      // 防线 2：同晚已付或 30 分钟待付重叠硬拦
+      if(guardScenario==='overlap'){
+        render();
+        const el=DV.openLayer({
+          kind:'modal',label:'Overlapping booking found',opener,
+          html:`${DV.X}
+            <h3>Overlapping booking found</h3>
+            <p class="sub">Adjust this quote in chat to avoid double booking.</p>
+            <div class="qs-conflict-box">
+              <div><strong>Kiln Lane Guesthouse · 1 night</strong><p class="sub num">B-204517 · Awaiting confirmation</p></div>
+              <a class="u" href="order.html#id=B-204517" target="_blank" rel="noopener">View booking</a>
+            </div>
+            <div class="layer-foot">
+              <button type="button" class="btn btn--m btn--line" data-close>Close</button>
+              <button type="button" class="btn btn--m btn--brand" id="g2-chat">Adjust in chat</button>
+            </div>`
+        });
+        $('#g2-chat',el).onclick=()=>{DV.closeLayer();focusChatComposer()};
+        return;
+      }
+
+      // 防线 3：日期或人数变动 1 次极简两列对照窗（仅比对日期与人数 2 项）
+      if((guardScenario==='changed'||q.tripDirty)&&!q.tripDeleted&&(q.packageType||'full')==='full'){
+        render();
+        const el=DV.openLayer({
+          kind:'modal',label:'Your trip dates or group size changed',opener,
+          html:`${DV.X}
+            <h3>Your trip dates or group size changed</h3>
+            <div class="qs-cmp-grid">
+              <div class="qs-cmp-col">
+                <h4>Quoted for</h4>
+                <p class="num">${esc(p.dates)}</p>
+                <p class="num">${p.pax} travellers</p>
+              </div>
+              <div class="qs-cmp-col">
+                <h4>Latest trip</h4>
+                <p class="num">Apr 18–24 · 7 days</p>
+                <p class="num">${p.pax+1} travellers</p>
+              </div>
+            </div>
+            <p class="qs-cmp-note">Locks original quote; your draft stays unchanged.</p>
+            <div class="layer-foot">
+              <button type="button" class="btn btn--m btn--line" id="g3-orig">Use original quote</button>
+              <button type="button" class="btn btn--m btn--brand" id="g3-update">Send update for new quote</button>
+            </div>`
+        });
+        $('#g3-orig',el).onclick=()=>{
+          DV.closeLayer();
+          proceedToCheckout();
+        };
+        $('#g3-update',el).onclick=()=>{
+          DV.closeLayer();
+          sendSyncItineraryCard(opener);
+        };
+        return;
+      }
+
+      render();
+      proceedToCheckout();
+    },320);
+  }
+
+  function proceedToCheckout(){
+    accepted=true;
+    if(window.DVStore)DVStore.acceptQuote(id);
+    const oidQ=id==='Q-530914'?'&oid=B-205002':'';
+    location.href=`checkout.html#kind=quote&id=${encodeURIComponent(id)}${oidQ}`;
+  }
+
+  function focusChatComposer(){
+    if(innerWidth<1180&&mobTab!=='chat'){
+      mobTab='chat';
+      render();
+    }
+    const ta=$('#msg');
+    if(ta){ta.focus();ta.scrollIntoView({block:'nearest'})}
+  }
 
   function render(focus){
-    closeMorePop();
-    const k=cur,s=sup(k),p=q.closed?null:q.quote[k];
-    const subHtml=s.base?`<span>${esc(q.trip)}</span> · <span>${esc(s.base)}</span>`:`<span>${esc(q.trip)}</span>`;
-    wrap.innerHTML=`<div class="qs-work" id="sup-panel" role="tabpanel" aria-labelledby="qs-h">
-<header class="qs-bar">
-  <div class="qs-bar-l">
-    <a class="iconbtn qs-back" href="bookings.html#quotes" aria-label="Bookings">${ic('i-back','ic-18')}</a>
-    <div class="qs-bar-id"><h1 id="qs-h" tabindex="-1">${esc(s.name)}</h1><p class="sub">${subHtml}</p></div>
-  </div>
-  <div class="qs-bar-r">${tabs()}<button type="button" class="iconbtn" id="q-more" aria-label="More options" aria-haspopup="menu" aria-expanded="false">${ic('i-more','ic-18')}</button></div>
-</header>
-<div class="qs-mobbar"><div class="seg-pill" role="tablist" aria-label="View"><button type="button" class="${mobTab==='quote'?'is-on':''}" role="tab" aria-selected="${mobTab==='quote'}" data-mobtab="quote">Quote</button><button type="button" class="${mobTab==='chat'?'is-on':''}" role="tab" aria-selected="${mobTab==='chat'}" data-mobtab="chat">Chat</button></div></div>
-<div class="qs-split" data-mob="${mobTab}">
-  <section class="qs-left" aria-label="Messages">
-    <div class="qs-tscroll"><h2 class="vh">Messages</h2>${thread(k)}</div>
-    <div class="qs-comp">
-      <form class="composer qcomp" id="qcomp"><label class="vh" for="msg">Message ${esc(s.name)}</label><textarea id="msg" rows="1" maxlength="1000" placeholder="Add a note or ask a question"></textarea><button type="submit" class="send" aria-label="Send" disabled>${ic('i-up')}</button></form>
-      <p class="qs-safe">Messages and payments inside DVGO are protected</p>
-    </div>
-  </section>
-  <section class="qs-right" aria-label="Quote">
-    <div class="qs-rtabs">
-      <div class="qs-rtab-list" role="tablist" aria-label="Details">
-        <button type="button" class="tab${rightTab==='quote'?' is-on':''}" role="tab" aria-selected="${rightTab==='quote'}" data-rtab="quote">Quote</button>
-        ${p?`<button type="button" class="tab${rightTab==='brief'?' is-on':''}" role="tab" aria-selected="${rightTab==='brief'}" data-rtab="brief">Your request</button>`:''}
+    const p=q.closed?null:q.quote[cur];
+    const validOffer=Boolean(p&&!p.withdrawn);
+    const missing=isMissingTerms(p);
+    const past=isPastStart(p);
+    const overDays=validOffer&&!past&&!missing?overDaysCount(p):0;
+    const showSyncStrip=Boolean(q.tripDirty&&!q.closed&&!q.tripDeleted&&!accepted);
+    const showDock=validOffer&&rightTab==='quote'&&!missing;
+    const draftLen=draftText.length;
+    const draftOver=draftLen>MSG_MAX;
+    const fileBlocking=Boolean(chatFile&&(chatFile.err||chatFile.timeout));
+    const sendDisabled=isOffline||q.closed||draftOver||fileBlocking||(!draftText.trim()&&!chatFile);
+    const hasUnreadChat=!chatSeen&&mobTab!=='chat'&&q.msgs[cur].some(m=>m.fresh);
+    const hasUnreadQuote=validOffer&&!quoteSeen&&mobTab==='chat';
+
+    wrap.innerHTML=`<div class="qs-work" id="sup-panel">
+      <header class="qs-bar">
+        <div class="qs-bar-l">
+          <a class="iconbtn" href="bookings.html#tab=quotes" aria-label="Quotes">${ic('i-back','ic-18')}</a>
+          <button type="button" class="qs-sup-btn" id="qs-sup-open"><span class="qs-sup-name">${esc(supObj.name)}</span>${ic('i-verified','ic-16')}</button>
+          <button type="button" class="qs-ref-btn num" id="qs-copy-ref" aria-label="Copy reference ${esc(id)}"><span>${esc(id)}</span>${ic('i-copy','ic-16')}</button>
+          ${DV.ui.tag(statusTagInfo())}
+        </div>
+        <div class="qs-bar-r">
+          <button type="button" class="iconbtn" id="q-more" aria-label="More options" aria-haspopup="menu" aria-expanded="false">${ic('i-more','ic-18')}</button>
+        </div>
+      </header>
+      <div class="qs-mobbar" role="tablist" aria-label="View">
+        ${validOffer
+          ?`<button type="button" class="tab${mobTab==='quote'?' is-on':''}" role="tab" aria-selected="${mobTab==='quote'}" data-mobtab="quote">Quote${hasUnreadQuote?'<i class="qs-mob-dot" aria-hidden="true"></i>':''}</button>
+            <button type="button" class="tab${mobTab==='chat'?' is-on':''}" role="tab" aria-selected="${mobTab==='chat'}" data-mobtab="chat">Chat${hasUnreadChat?'<i class="qs-mob-dot" aria-hidden="true"></i>':''}</button>
+            <button type="button" class="tab${mobTab==='brief'?' is-on':''}" role="tab" aria-selected="${mobTab==='brief'}" data-mobtab="brief">Original request</button>`
+          :`<button type="button" class="tab${mobTab!=='chat'?' is-on':''}" role="tab" aria-selected="${mobTab!=='chat'}" data-mobtab="quote">Original request</button>
+            <button type="button" class="tab${mobTab==='chat'?' is-on':''}" role="tab" aria-selected="${mobTab==='chat'}" data-mobtab="chat">Chat${hasUnreadChat?'<i class="qs-mob-dot" aria-hidden="true"></i>':''}</button>`}
       </div>
-      <span class="sub num">${esc(id)}</span>
-    </div>
-    <div class="qs-rscroll"><div class="qs-rinner">${(p&&rightTab==='brief')?briefCard():card(k)}</div></div>
-    ${p&&rightTab==='quote'?`<footer class="qs-rdock">
-      <div class="qs-rdock-p"><b class="num">${usd(p.total)}</b><span class="sub">${accepted?'Next you’ll check the details and pay. Nothing has been charged yet.':'Nothing is charged until you pay. You can keep messaging them.'}</span></div>
-      <div class="qs-rdock-acts">${accepted?`<button type="button" class="btn btn--m btn--brand" data-checkout>Continue to checkout</button>`:`<button type="button" class="btn btn--m btn--brand-soft" data-adjust>Request changes</button><button type="button" class="btn btn--m btn--brand" data-accept>Accept & checkout</button>`}</div>
-    </footer>`:''}
-  </section>
-</div></div>`;
-    const ta=$('#msg'),send=$('#qcomp .send');
-    const grow=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,130)+'px';send.disabled=!ta.value.trim()};
-    ta.addEventListener('input',grow);
-    ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#qcomp').requestSubmit()}});
-    $('#qcomp').onsubmit=e=>{e.preventDefault();const v=ta.value.trim();if(!v)return;
-      const myMsg={who:'me',at:demoNow(),text:v};
-      (q.msgs[cur]=q.msgs[cur]||[]).push(myMsg);
-      if(window.DVStore)DVStore.addQuoteMsg(id,cur,myMsg);
-      ta.value='';grow();redrawThread(true);$('#msg').focus();$('#say').textContent='Message sent';
-      const replyCur=cur,supObj=sup(replyCur);
-      setTimeout(()=>{
-        const low=v.toLowerCase();
-        let enRep='Thanks for your note — we’ve noted that on your itinerary and will keep everything aligned. Tap “Request changes” on the right anytime if you’d like an updated quote.';
-        let zhRep='收到你的留言，我们已同步记录在方案里。需要调价或改细节可直接点右侧「要求调整」，我会发新版报价给你确认。';
-        if(/price|discount|cheaper|budget|价格|便宜|预算/.test(low)){
-          enRep='We can keep the same private car and guide while trimming accommodation by one tier — tap “Request changes” on the right and I’ll send an updated quote v2.';
-          zhRep='我们可以保留同样的专车和向导，将住宿换轻一档，点右侧「要求调整」即可让我发一份新版报价 v2 给你。';
-        }else if(/kid|child|lantern|family|孩子|亲子|花灯/.test(low)){
-          enRep='Great! We’ll include the private lantern-making class for the kids at no extra charge on top of the current quote.';
-          zhRep='太好了！我们会把孩子的传统花灯手工体验直接加进当前方案里，不额外加价。';
+      <div class="qs-split" data-mob="${mobTab}">
+        <section class="qs-left" aria-label="Messages">
+          ${isOffline?`<div class="qs-offline" role="status">${ic('i-alert','ic-16')}<span>You’re offline. Messages are read-only.</span></div>`:''}
+          <div class="qs-tscroll"><h2 class="vh">Messages</h2>${renderThread()}</div>
+          <div class="qs-comp">
+            ${q.closed?`<div class="qs-closed-foot">This request is closed · read-only</div>`:`
+              ${chatFile?`<div class="qs-comp-att"><span class="b08-file-chip${chatFile.err||chatFile.timeout?' is-err':''}">${ic(chatFile.err||chatFile.timeout?'i-alert':'i-file','ic-16')}<span>${esc(chatFile.name)}${chatFile.timeout?' · Upload timed out':(chatFile.err?' · '+chatFile.size:'')}</span>${chatFile.timeout?'<button type="button" class="u" id="qs-f-retry">Retry</button>':''}<button type="button" class="u" id="qs-f-del">Remove</button></span></div>`:''}
+              <form class="composer qcomp" id="qcomp">
+                <input type="file" id="qs-file-in" hidden accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png">
+                <button type="button" class="tool" id="qs-file-btn" aria-label="Attach file"${isOffline?' disabled':''}>${ic('i-plus','ic-18')}</button>
+                <label class="vh" for="msg">Message ${esc(supObj.name)}</label>
+                <textarea id="msg" rows="1" placeholder="Message ${esc(supObj.name)}"${isOffline?' disabled':''}>${esc(draftText)}</textarea>
+                <button type="submit" class="send" aria-label="Send"${sendDisabled?' disabled':''}>${ic('i-up')}</button>
+              </form>
+              <div class="qs-comp-meta">
+                <span>${draftLen>=MSG_WARN?`<span class="qs-comp-cnt num${draftOver?' is-over':''}" id="qs-msg-cnt">${draftLen.toLocaleString('en-US')} / 1,000</span>`:''}</span>
+              </div>
+              <p class="qs-safe">Keep messages and payments on DVGO for full protection—never pay off-platform</p>
+            `}
+          </div>
+        </section>
+        <section class="qs-right" aria-label="Quote details">
+          ${validOffer?`<div class="qs-rtabs">
+            <div class="qs-rtab-list" role="tablist" aria-label="Details">
+              <button type="button" class="tab${rightTab==='quote'?' is-on':''}" role="tab" aria-selected="${rightTab==='quote'}" data-rtab="quote">Quote</button>
+              <button type="button" class="tab${rightTab==='brief'?' is-on':''}" role="tab" aria-selected="${rightTab==='brief'}" data-rtab="brief">Original request</button>
+            </div>
+          </div>`:''}
+          ${showSyncStrip?`<div class="qs-sync-bar" role="status"><div class="qs-sync-bar-l">${ic('i-info','ic-16')}<span>Trip updated—send latest summary to ${esc(supObj.name)}</span></div><button type="button" class="btn btn--s btn--brand-soft" id="qs-sync-strip-btn"${isOffline?' disabled':''}>Send latest itinerary</button></div>`:''}
+          <div class="qs-rscroll"><div class="qs-rinner">${(validOffer&&rightTab==='brief')?briefCard():renderQuotePane()}</div></div>
+          ${showDock?`<footer class="qs-rdock">
+            ${overDays>0?`<div class="qs-over7-note" role="status">${ic('i-info','ic-16')}<span>Sent over ${overDays} days ago — confirm latest price and availability in chat first.</span></div>`:''}
+            <div class="qs-rdock-row">
+              <div class="qs-rdock-p"><b>${DV.ui.price(fmtQuotePrice(p),{tier:'bar'})}</b><span class="sub">Pay only after you confirm on the next page</span></div>
+              <div class="qs-rdock-acts">
+                <button type="button" class="btn btn--m btn--line" data-msg-adjust>Message to adjust</button>
+                ${accepted
+                  ?`<button type="button" class="btn btn--m btn--brand" data-checkout>Continue to checkout</button>`
+                  :`<button type="button" class="btn btn--m btn--brand${checkingPay?' is-loading':''}" data-accept${past||checkingPay?' disabled':''}>${checkingPay?'<i class="spin"></i>Checking…':'Accept & checkout'}</button>`}
+              </div>
+            </div>
+          </footer>`:''}
+        </section>
+      </div>
+    </div>`;
+
+    // Bind header & tabs
+    $('#qs-sup-open',wrap)?.addEventListener('click',e=>openSupplierInfoModal(e.currentTarget));
+    $('#qs-copy-ref',wrap)?.addEventListener('click',()=>{
+      try{navigator.clipboard&&navigator.clipboard.writeText(id)}catch(_){}
+      toast('Copied');
+    });
+    $('#q-more',wrap)?.addEventListener('click',e=>openMoreMenu(e.currentTarget));
+    $$('[data-rtab]',wrap).forEach(b=>b.onclick=()=>{
+      rightTab=b.dataset.rtab;
+      if(rightTab==='quote')quoteSeen=true;
+      render();
+    });
+    $$('[data-mobtab]',wrap).forEach(b=>b.onclick=()=>{
+      const next=b.dataset.mobtab;
+      mobTab=next;
+      if(next==='quote'){rightTab='quote';quoteSeen=true}
+      else if(next==='brief'){rightTab='brief'}
+      else if(next==='chat'){chatSeen=true;(q.msgs[cur]||[]).forEach(m=>{if(m.fresh)m.fresh=0})}
+      render();
+    });
+    $('#qs-sync-strip-btn',wrap)?.addEventListener('click',e=>sendSyncItineraryCard(e.currentTarget));
+    $('#qs-prev-btn',wrap)?.addEventListener('click',()=>{showPrev=!showPrev;render()});
+    $('#qs-remind-btn',wrap)?.addEventListener('click',()=>{remindCool=true;render();toast('Reminder sent')});
+
+    // Bind composer
+    const ta=$('#msg',wrap),sendBtn=$('#qcomp .send',wrap);
+    if(ta&&sendBtn){
+      const grow=()=>{
+        ta.style.height='auto';
+        ta.style.height=Math.min(ta.scrollHeight,120)+'px';
+        draftText=ta.value;
+        const len=draftText.length;
+        const over=len>MSG_MAX;
+        const meta=$('.qs-comp-meta',wrap);
+        if(meta){
+          meta.innerHTML=len>=MSG_WARN?`<span class="qs-comp-cnt num${over?' is-over':''}" id="qs-msg-cnt">${len.toLocaleString('en-US')} / 1,000</span>`:'';
         }
-        const supMsg={who:'sup',at:new Date().toISOString(),text:enRep,orig:zhRep,origLang:'Chinese',fresh:1};
-        (q.msgs[replyCur]=q.msgs[replyCur]||[]).push(supMsg);
-        if(window.DVStore)DVStore.addQuoteMsg(id,replyCur,supMsg);
-        if(cur===replyCur&&$('#thread')){redrawThread(true);$('#say').textContent=`New message from ${supObj.name}`}
-      },2000);
-    };
-    const mBtn=$('#q-more');if(mBtn)mBtn.onclick=()=>openMoreMenu(mBtn);
-    $$('#sups .day').forEach(b=>b.onclick=()=>pickSup(b.dataset.k));
-    $$('[data-rtab]').forEach(b=>b.onclick=()=>{rightTab=b.dataset.rtab;render()});
-    $$('[data-mobtab]').forEach(b=>b.onclick=()=>{mobTab=b.dataset.mobtab;render()});
-    if(focus)$(focus).focus({preventScroll:true});
-    if(window.DVInbox)DVInbox.seen(`${id}:${cur}`);   // 看到了这一家的对话：关于它的通知（新报价、新消息）算已读
-  }
-  function pickSup(k){cur=k;rightTab='quote';unseen[cur]=0;render();const b=$(`#sups .day[data-k="${cur}"]`);b&&b.focus()}
-  wrap.addEventListener('keydown',e=>{const b=e.target.closest('#sups .day');if(!b)return;const k=q.sups.indexOf(b.dataset.k);
-    const j={ArrowRight:(k+1)%q.sups.length,ArrowLeft:(k-1+q.sups.length)%q.sups.length,Home:0,End:q.sups.length-1}[e.key];if(j===undefined)return;e.preventDefault();pickSup(q.sups[j])});
-  const sc=()=>$('.qs-tscroll')||$('.panel .scroll');
-  const atBottom=()=>{const s=sc();return s.scrollTop+s.clientHeight>=s.scrollHeight-160};
-  let pend=0;
-  function pill(n){let b=$('#newpill');if(!b){b=document.createElement('button');b.type='button';b.id='newpill';b.className='newpill';$('main.panel').append(b);
-      b.onclick=()=>{const l=$('#thread').lastElementChild;l.scrollIntoView({block:'end',behavior:reduced()?'auto':'smooth'});pill(0)};
-      sc().addEventListener('scroll',()=>{if(pend&&atBottom())pill(0)})}
-    pend=n;b.hidden=!n;b.textContent=n===1?'1 new message':`${n} new messages`}
-  function redrawThread(scroll){const near=atBottom();$('#thread').outerHTML=thread(cur);const l=$('#thread').lastElementChild;
-    if(scroll||near){if(l)l.scrollIntoView({block:'nearest'});pill(0)}else pill(pend+1)}
-  function proceedCheckout(opener){
-    const p=q.quote[cur];
-    const goCheckout=()=>{
-      accepted=true;if(window.DVStore)DVStore.acceptQuote(id);
-      const oidQ=id==='Q-530914'?'&oid=B-205002':'';
-      location.href=`checkout.html#kind=quote&id=${encodeURIComponent(id)}${oidQ}`;
-    };
-    if(q.tripDirty){
-      const isZh=window.DVLang&&DVLang.lang==='zh';
-      const diffTxt=(q.dirtyDiff||[]).join(' · ')||(isZh?'收到报价后修改了行程':'Itinerary edited after quote');
-      const dirtyMsg=isZh?`${diffTxt}。建议先请服务商按最新行程更新报价，或确认仍按原报价结账。`:`${diffTxt}. Ask the supplier to reconfirm before paying, or continue under the original quote terms.`;
-      const el=DV.openLayer({
-        kind:'modal',label:'Your trip changed after this quote',opener,
-        html:`<button type="button" class="layer-x" data-close aria-label="Close">${ic('i-x','ic-18')}</button>
-<h3>Your trip changed after this quote</h3>
-<p class="sub">${esc(dirtyMsg)}</p>
-<div class="layer-foot"><button type="button" class="btn btn--m btn--line" id="qs-dirty-old">Pay original terms</button><button type="button" class="btn btn--m btn--brand" id="qs-dirty-sync">Request updated quote</button></div>`
+        sendBtn.disabled=isOffline||over||Boolean(chatFile&&(chatFile.err||chatFile.timeout))||(!draftText.trim()&&!chatFile);
+      };
+      ta.addEventListener('input',grow);
+      ta.addEventListener('keydown',e=>{
+        if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
+          e.preventDefault();
+          $('#qcomp',wrap)?.requestSubmit();
+        }
       });
-      $('#qs-dirty-old',el).onclick=()=>{DV.closeLayer();goCheckout()};
-      $('#qs-dirty-sync',el).onclick=()=>{DV.closeLayer();openAdjustModal(opener)};
-      return;
+      grow();
+      $('#qs-file-btn',wrap)?.addEventListener('click',()=>{
+        if(chatFile&&!chatFile.err&&!chatFile.timeout){toast('Up to 1 file per message—remove the current one first',{info:true});return}
+        $('#qs-file-in',wrap)?.click();
+      });
+      $('#qs-file-in',wrap)?.addEventListener('change',e=>{
+        const f=e.target.files&&e.target.files[0];if(!f)return;
+        const bad=!/\.(pdf|docx|xlsx|jpe?g|png)$/i.test(f.name)||f.size>10*1024*1024;
+        chatFile={name:f.name,size:bad?'Unsupported or >10 MB':`${Math.max(1,Math.round(f.size/1024))} KB`,err:bad,timeout:false};
+        render();
+      });
+      $('#qs-f-del',wrap)?.addEventListener('click',()=>{chatFile=null;render()});
+      $('#qs-f-retry',wrap)?.addEventListener('click',()=>{if(chatFile){chatFile.timeout=false;chatFile.err=false;render();toast('File uploaded')}});
+      $('#qcomp',wrap).onsubmit=e=>{
+        e.preventDefault();
+        const v=ta.value.trim();
+        if(isOffline||ta.value.length>MSG_MAX||(!v&&!chatFile)||(chatFile&&(chatFile.err||chatFile.timeout)))return;
+        const myMsg={who:'me',at:demoNow(),text:v||(chatFile?`Attached ${chatFile.name}`:''),file:chatFile?{name:chatFile.name,size:chatFile.size}:null};
+        q.msgs[cur].push(myMsg);
+        if(window.DVStore)DVStore.addQuoteMsg(id,cur,myMsg);
+        draftText='';chatFile=null;
+        render();
+        $('#msg',wrap)?.focus();
+        const th=$('#thread');if(th&&th.lastElementChild)th.lastElementChild.scrollIntoView({block:'end'});
+        // 发送消息保持有效报价可结账态不断路，2 秒后模拟服务商回复
+        setTimeout(()=>{
+          const low=v.toLowerCase();
+          const enRep=/price|discount|budget|cheaper|价格|便宜|预算/.test(low)
+            ?'We can adjust the room tier while keeping the same private car and guide. I’ll send an updated quote shortly.'
+            :'Got it — noted on your plan. Let us know if you’d like an updated quote or are ready to book.';
+          const zhRep=/price|discount|budget|cheaper|价格|便宜|预算/.test(low)
+            ?'我们可以保留专车与导游、把房型调轻一档，核好后给你发新版报价。'
+            :'收到，已记录在方案里。如需微调重报或直接预订随时告诉我。';
+          const supMsg={who:'sup',at:demoNow(),text:enRep,orig:zhRep,origLang:'Chinese',fresh:1};
+          q.msgs[cur].push(supMsg);
+          if(window.DVStore)DVStore.addQuoteMsg(id,cur,supMsg);
+          if($('#thread')){
+            const thBox=$('.qs-tscroll');
+            const y=thBox?thBox.scrollTop:0;
+            $('#thread').outerHTML=renderThread();
+            const l=$('#thread').lastElementChild;
+            if(l)l.scrollIntoView({block:'nearest'});
+            else if(thBox)thBox.scrollTop=y;
+          }
+        },1800);
+      };
     }
-    dialog({title:'Accept this quote?',opener,body:`${p.name} · ${usd(p.total)} · ${p.dates}. Next you’ll check the details and pay. Nothing is charged yet.`,ok:'Accept & checkout',onOk:goCheckout});
+
+    if(focus)$(focus)?.focus({preventScroll:true});
+    if(window.DVInbox)DVInbox.seen(`${id}:${cur}`);
   }
+
   wrap.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t)return;
     if(t.hasAttribute('data-pdf-dl')){
-      const p=q.quote[cur];
-      const fname=(p&&p.file?p.file.split(' · ')[0]:'itinerary.pdf');
+      const p=q.quote[cur];const fname=(p&&p.file?p.file.split(' · ')[0]:'proposal.pdf');
       toast(`Downloading ${fname}`);
     }else if(t.hasAttribute('data-pdf')){
       const p=q.quote[cur];
       DV.openDocModal({
-        title:p?p.name:q.trip,subtitle:`${sup(cur).name} · ${id}`,code:id,rows:q.ask||[],
+        title:p?p.name:q.trip,subtitle:`${supObj.name} · ${id}`,code:id,rows:q.ask||[],
         sections:p?[{h:'Included',items:p.incl||[]},{h:'Not included',items:p.excl||[]}]:[],
-        priceLines:p?[[`${p.name} · ${p.pax} travellers`,usd(p.total)]]:[],
-        total:p?usd(p.total):'',policy:p?(p.policy||[]).map(D.pol):[],opener:t
+        priceLines:p?[[`${p.name} · ${p.pax} travellers`,fmtQuotePrice(p)]]:[],
+        total:p?fmtQuotePrice(p):'',policy:p?(p.policy||[]).map(D.pol):[],opener:t
       });
+    }else if(t.hasAttribute('data-msg-adjust')){
+      focusChatComposer();
+    }else if(t.hasAttribute('data-accept')){
+      runPreCheckoutGuards(t);
+    }else if(t.hasAttribute('data-checkout')){
+      proceedToCheckout();
+    }else if(t.hasAttribute('data-plat-help')){
+      openPlatformHelpModal(t);
+    }else if(t.hasAttribute('data-contact-other')){
+      openContactAnother(t);
+    }else if(t.hasAttribute('data-orig-idx')){
+      const idx=+t.dataset.origIdx;
+      showOrig[idx]=!showOrig[idx];
+      const sc=$('.qs-tscroll'),y=sc?sc.scrollTop:0;
+      $('#thread').outerHTML=renderThread();
+      if(sc)sc.scrollTop=y;
+      $(`[data-orig-idx="${idx}"]`)?.focus({preventScroll:true});
+    }else if(t.hasAttribute('data-resend')){
+      const idx=+t.dataset.resend;
+      if(q.msgs[cur][idx]){q.msgs[cur][idx].failed=false;q.msgs[cur][idx].at=demoNow();render();toast('Message resent')}
+    }else if(t.hasAttribute('data-delmsg')){
+      const idx=+t.dataset.delmsg;
+      q.msgs[cur].splice(idx,1);render();toast('Message deleted');
     }
-    else if(t.hasAttribute('data-adjust'))openAdjustModal(t);
-    else if(t.hasAttribute('data-reopen')){q.closed=false;if(window.DVStore)DVStore.patchQuote(id,{closed:false});render();toast('Quote reopened')}
-    else if(t.hasAttribute('data-switch-sup'))openSwitchModal(t);
-    else if(t.hasAttribute('data-orig-key')){const ok=t.dataset.origKey;showOrig[ok]=!showOrig[ok];const y=sc().scrollTop;$('#thread').outerHTML=thread(cur);sc().scrollTop=y;const nb=$(`[data-orig-key="${ok}"]`);nb&&nb.focus({preventScroll:true})}
-    else if(t.hasAttribute('data-checkout')){const oidQ=id==='Q-530914'?'&oid=B-205002':'';location.href=`checkout.html#kind=quote&id=${encodeURIComponent(id)}${oidQ}`}
-    else if(t.hasAttribute('data-accept'))proceedCheckout(t);
   });
-  // 从行程页新发出的询价单：先展示真实等待态，2.2 秒后自动收到贴合该行程的首版报价 v1，完整串通议价与结账
-  if(!q.quote[cur]&&q.autoQuoteSeed&&!q.closed){
-    const targetCur=cur;
-    setTimeout(()=>{
-      if(q.quote[targetCur]||q.closed)return;
-      const seed=q.autoQuoteSeed;
-      q.quote[targetCur]={
-        ver:'v1',name:seed.name,total:seed.total,pax:seed.pax,dates:seed.dates,
-        incl:seed.incl,excl:seed.excl,
-        policy:[['Full refund if you cancel by',D.relBJ(7,23,59)],['50% back if you cancel by',D.relBJ(14,23,59)],'No refund after that'],
-        file:seed.file,at:new Date().toISOString()
-      };
-      const sysM={who:'sys',at:new Date().toISOString(),text:`Quote v1 received · ${usd(seed.total)}`,quote:1};
-      const supM={
-        who:'sup',at:new Date().toISOString(),fresh:1,
-        text:'Thanks for sharing your edited itinerary. Here is our initial quote on the right — tap “Request changes” anytime if you’d like to adjust budget or details.',
-        orig:'收到你刚编辑好的行程单，首版报价已发在右侧。如需微调预算或房型，随时点右下角「要求调整」。'
-      };
-      (q.msgs[targetCur]=q.msgs[targetCur]||[]).push(sysM,supM);
-      if(window.DVStore){
-        DVStore.patchQuote(id,{quote:q.quote,autoQuoteSeed:null});
-        DVStore.addQuoteMsg(id,targetCur,sysM);
-        DVStore.addQuoteMsg(id,targetCur,supM);
-      }
-      render();
-      toast('Quote v1 received');
-    },2200);
-  }
-  // 人就在这一页：服务商的新消息直接出现在对话里（不弹提醒，inbox.js 已经标了已读）；看的不是这一家就在分页上记个数
-  document.addEventListener('dvinbox:arrive',e=>{const {rec,msg}=e.detail;if(!rec.thread||!rec.thread.startsWith(`${id}:`)||!msg)return;
-    const tk=rec.thread.split(':')[1];if(!tk)return;
-    q.msgs[tk]=q.msgs[tk]||[];
-    q.msgs[tk].push({who:'sup',at:rec.at,text:msg,fresh:1});
-    if(cur===tk){redrawThread(false);$('#say').textContent=`New message from ${(sup(tk)||{name:'Supplier'}).name}: ${msg}`}
-    else{unseen[tk]=(unseen[tk]||0)+1;$('#sups').outerHTML=tabs();$$('#sups .day').forEach(b=>b.onclick=()=>pickSup(b.dataset.k))}});
+
   render();
-  const at=H.get('at');
-  if(at==='quote'&&$('#quote')){const el=$('#quote');el.scrollIntoView({block:'start'});el.focus({preventScroll:true});el.classList.add('is-flash')}
-  else if(at==='chat'){const l=$('#thread').lastElementChild;l&&l.scrollIntoView({block:'center'})}
+  if(H.get('prefill'))focusChatComposer();
   if(DEMO==='accept'&&$('[data-accept]'))$('[data-accept]').click();
+  if(['overlap','changed','superseded'].includes(B08)&&$('[data-accept]')){
+    setTimeout(()=>$('[data-accept]')?.click(),220);
+  }
 }
 
 function back(href,label){return `<a class="back" href="${href}">${ic('i-back','ic-18')}<span>${label}</span></a>`}

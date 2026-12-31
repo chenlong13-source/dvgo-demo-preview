@@ -1000,12 +1000,13 @@ function mountGlobalFlowMenu(){
   const defaultTab=(()=>{
     if(curFile==='auth.html')return 'b02';
     if(curFile==='inbox.html'||HASH_P.get('inbox')||HASH_P.get('live'))return 'b12';
+    if(curFile==='quote.html'||HASH_P.get('b08')||(curFile==='bookings.html'&&(HASH_P.get('tab')==='quotes'||curHash==='#quotes')))return 'b08';
     if(curFile==='trip.html'&&(HASH_P.get('b07')||HASH_P.get('at')==='s-sups'))return 'b07';
     if(curFile==='trip.html'&&(HASH_P.get('b06')||HASH_P.get('at')==='s-products'))return 'b06';
     if(curFile==='trip.html'&&HASH_P.get('b09'))return 'b09';
     if(curFile==='trip.html'&&HASH_P.get('b04'))return 'b04';
     if(curFile==='trip.html')return 'b03';
-    if(['detail.html','checkout.html','bookings.html','order.html','quote.html','trips.html','b08-flow-a.html'].includes(curFile))return 'trade';
+    if(['detail.html','checkout.html','bookings.html','order.html','trips.html'].includes(curFile))return 'trade';
     return 'all';
   })();
 
@@ -1017,6 +1018,7 @@ function mountGlobalFlowMenu(){
     ['b04','B04 每日行程'],
     ['b06','B06 商品与详情'],
     ['b07','B07 服务商档案'],
+    ['b08','B08 询价与报价'],
     ['b09','B09 轻量预算'],
     ['b12','B12 通知中心'],
     ['trade','交易与详情']
@@ -1028,6 +1030,7 @@ function mountGlobalFlowMenu(){
     ['b04','B04 Itinerary'],
     ['b06','B06 Products'],
     ['b07','B07 Suppliers'],
+    ['b08','B08 Quotes'],
     ['b09','B09 Budget'],
     ['b12','B12 Inbox'],
     ['trade','Commerce']
@@ -1289,6 +1292,65 @@ function mountGlobalFlowMenu(){
         ['trip.html#b07=ailock','11. AI updating read-only lock']
       ]}
     ],
+    b08:isZh?[
+      {lbl:'B08 v2.0 · 通用极简发单抽屉 × 3 套包 × 防刷',items:[
+        ['trip.html#b08=drawer-full','1. 完整规划包抽屉（单选商+房间+估算）'],
+        ['trip.html#b08=drawer-brief','2. 无行程纯需求包（空城隐商+填城匹配）'],
+        ['trip.html#b08=drawer-overseas','3. 纯需求包境外城拦截'],
+        ['trip.html#b08=drawer-route','4. 整程定向微调包（硬锁商隐更换）'],
+        ['trip.html#b08=limit-2','5. 单行程并发上限 2 个拦截'],
+        ['trip.html#b08=limit-5','6. 滚动 24 小时 5 次上限拦截'],
+        ['trip.html#b08=guest-conflict','7. 游客登录撞单保备注带入'],
+        ['trip.html#b08=send-timeout','8. 发送超时与附件重试'],
+        ['trip.html#b08=sync-dirty','9. 改行程同步条一键发摘要']
+      ]},
+      {lbl:'B08 v2.0 · 询价单分页签、纯白双栏与 4 防线',items:[
+        ['bookings.html#tab=quotes','10. 我的订单 · 询价单分页签（5态+搜索）'],
+        ['bookings.html#b08=quotes-empty','11. 询价单空态 / #b08=quotes-fail 失败'],
+        ['quote.html#id=Q-530914','12. 纯白双栏工作台（已报价+跨语原文）'],
+        ['quote.html#id=Q-616382','13. 等待态同屏原始需求 + 平台协助'],
+        ['quote.html#id=Q-704219','14. 删原行程解耦 + EUR 跨币报价'],
+        ['quote.html#id=Q-530914&b08=over7d','15. 超 7 天温和轻提醒（不锁付）'],
+        ['quote.html#id=Q-530914&b08=v2','16. 新版报价标差额 + 历史折叠'],
+        ['quote.html#id=Q-530914&b08=past-start','17. 过服务开始日硬锁付'],
+        ['quote.html#id=Q-530914&b08=incomplete','18. 历史缺条款锁付 + 提醒补条款'],
+        ['quote.html#id=Q-682105&b08=withdrawn','19. 商家撤回报价锁付保聊天'],
+        ['quote.html#id=Q-530914&b08=overlap','20. 防线 2 · 同晚重叠硬拦'],
+        ['quote.html#id=Q-530914&b08=changed','21. 防线 3 · 日期人数两列对照窗'],
+        ['quote.html#id=Q-530914&b08=dirty','22. 会话内同步条 + 离线/失败/译文兜底'],
+        ['checkout.html#kind=quote&b08=urgent','23. 防线 4 · 结账临期接单截止提示'],
+        ['order.html#id=B-205002&demo=payfail','24. 支付未完成重付 / paypending 确认中']
+      ]}
+    ]:[
+      {lbl:'B08 v2.0 · Universal Drawer × 3 Packages × Guards',items:[
+        ['trip.html#b08=drawer-full','1. Full trip drawer (pick 1 + rooms + est)'],
+        ['trip.html#b08=drawer-brief','2. Custom brief drawer (empty city hides)'],
+        ['trip.html#b08=drawer-overseas','3. Overseas destination block'],
+        ['trip.html#b08=drawer-route','4. Route tweak drawer (hard-locked supplier)'],
+        ['trip.html#b08=limit-2','5. Max 2 active requests intercept'],
+        ['trip.html#b08=limit-5','6. 24h limit (5 requests) intercept'],
+        ['trip.html#b08=guest-conflict','7. Guest sign-in carry-note conflict'],
+        ['trip.html#b08=send-timeout','8. Send & upload timeout retry'],
+        ['trip.html#b08=sync-dirty','9. Post-edit itinerary sync strip']
+      ]},
+      {lbl:'B08 v2.0 · Quotes Tab, Split Workspace & 4 Guards',items:[
+        ['bookings.html#tab=quotes','10. Bookings · Quotes tab (5 filters + search)'],
+        ['bookings.html#b08=quotes-empty','11. Quotes empty / #b08=quotes-fail'],
+        ['quote.html#id=Q-530914','12. Pure-white split workspace (quoted)'],
+        ['quote.html#id=Q-616382','13. Waiting state + platform help'],
+        ['quote.html#id=Q-704219','14. Deleted trip decoupled + EUR quote'],
+        ['quote.html#id=Q-530914&b08=over7d','15. Over 7 days reminder (unlocked)'],
+        ['quote.html#id=Q-530914&b08=v2','16. Updated v2 quote + previous collapse'],
+        ['quote.html#id=Q-530914&b08=past-start','17. Start date passed hard lock'],
+        ['quote.html#id=Q-530914&b08=incomplete','18. Missing details + remind supplier'],
+        ['quote.html#id=Q-682105&b08=withdrawn','19. Withdrawn quote (chat open)'],
+        ['quote.html#id=Q-530914&b08=overlap','20. Guard 2 · Overlapping booking block'],
+        ['quote.html#id=Q-530914&b08=changed','21. Guard 3 · Dates & pax compare modal'],
+        ['quote.html#id=Q-530914&b08=dirty','22. In-chat sync strip + offline/fail'],
+        ['checkout.html#kind=quote&b08=urgent','23. Guard 4 · Short-notice cutoff banner'],
+        ['order.html#id=B-205002&demo=payfail','24. Payment incomplete / paypending']
+      ]}
+    ],
     b09:isZh?[
       {lbl:'B09 v2.1 · 纯只读预算卡与人数浮层房间数',items:[
         ['trip.html#b09=default','1. 常规纯只读预算 + 算式展开'],
@@ -1371,19 +1433,11 @@ function mountGlobalFlowMenu(){
         ['checkout.html#demo=soldout','结账售罄拦截'],['checkout.html#demo=guest','结账游客先填后登']
       ]},
       {lbl:'订单、询价与行程列表',items:[
-        ['bookings.html','我的订单与询价列表'],['bookings.html#demo=topay','待支付倒计时条'],
+        ['bookings.html','我的订单列表'],['bookings.html#tab=quotes','询价单分页签（B08 v2.0）'],
+        ['bookings.html#demo=topay','待支付倒计时条'],
         ['order.html#id=B-204518','已确认订单 + 电子凭证 PDF'],['order.html#id=B-204517','待服务商确认订单'],
-        ['order.html#id=B-198334','已取消退款单'],['quote.html#id=Q-530914','双栏报价工作台（已报价）'],
-        ['quote.html#id=Q-616382','双栏报价工作台（待报价）'],['trips.html','全部行程列表'],['trips.html#demo=empty','行程列表空态']
-      ]},
-      {lbl:'版本 A · 单商询价与轻议价流程',items:[
-        ['b08-flow-a.html#step=1','1. 发起单商询价（完整行程）'],['b08-flow-a.html#step=1&scene=l1&drawer=1','1b. 广交会需求级直发抽屉'],
-        ['b08-flow-a.html#step=1&scene=group','1c. 18 人大团定制询价'],['b08-flow-a.html#step=1&guest=1&drawer=1','1d. 游客原地登录拦截'],
-        ['b08-flow-a.html#step=2','2. 我的订单 · 询价单分页签'],['b08-flow-a.html#step=3','3a. 双栏会话与首版报价 v1'],
-        ['b08-flow-a.html#step=3&cmode=v2','3b. 议价后新版报价 v2'],['b08-flow-a.html#step=3&cmode=timeout','3c. 48 工作小时超时改发'],
-        ['b08-flow-a.html#step=3&cmode=declined','3d. 暂不考虑只读态'],['b08-flow-a.html#step=4','4. 结账前 4 项安全核验'],
-        ['b08-flow-a.html#step=5','5a. 确认订单与全款结账'],['b08-flow-a.html#step=5&pphase=confirmed','5b. 服务商接单确认与凭证'],
-        ['b08-flow-a.html#step=5&pphase=supplier_declined','5c. 拒单全额待退款']
+        ['order.html#id=B-198334','已取消退款单'],['quote.html#id=Q-530914','纯白双栏报价工作台（已报价）'],
+        ['quote.html#id=Q-616382','纯白双栏报价工作台（等待态）'],['trips.html','全部行程列表'],['trips.html#demo=empty','行程列表空态']
       ]}
     ]:[
       {lbl:'Detail & Unified Checkout',items:[
@@ -1393,19 +1447,11 @@ function mountGlobalFlowMenu(){
         ['checkout.html#demo=soldout','Sold-out intercept'],['checkout.html#demo=guest','Guest checkout']
       ]},
       {lbl:'Orders, Quotes & Trips',items:[
-        ['bookings.html','Bookings & Quotes'],['bookings.html#demo=topay','Payment due banner'],
+        ['bookings.html','Bookings list'],['bookings.html#tab=quotes','Quotes tab (B08 v2.0)'],
+        ['bookings.html#demo=topay','Payment due banner'],
         ['order.html#id=B-204518','Confirmed order + QR PDF'],['order.html#id=B-204517','Awaiting confirm order'],
-        ['order.html#id=B-198334','Cancelled / refunded'],['quote.html#id=Q-530914','Split quote workspace (quoted)'],
-        ['quote.html#id=Q-616382','Split quote workspace (waiting)'],['trips.html','All Trips list'],['trips.html#demo=empty','Empty trips']
-      ]},
-      {lbl:'Version A · Single-Supplier Quote Flow',items:[
-        ['b08-flow-a.html#step=1','1. Request quote (full trip)'],['b08-flow-a.html#step=1&scene=l1&drawer=1','1b. Brief-only drawer (Canton Fair)'],
-        ['b08-flow-a.html#step=1&scene=group','1c. 18-guest group quote'],['b08-flow-a.html#step=1&guest=1&drawer=1','1d. Guest in-place sign-in'],
-        ['b08-flow-a.html#step=2','2. Bookings · Quotes tab'],['b08-flow-a.html#step=3','3a. Split chat & quote v1'],
-        ['b08-flow-a.html#step=3&cmode=v2','3b. Negotiated quote v2'],['b08-flow-a.html#step=3&cmode=timeout','3c. 48h timeout switch'],
-        ['b08-flow-a.html#step=3&cmode=declined','3d. Passed read-only state'],['b08-flow-a.html#step=4','4. 4 pre-checkout safety checks'],
-        ['b08-flow-a.html#step=5','5a. Unified quote checkout'],['b08-flow-a.html#step=5&pphase=confirmed','5b. Confirmed & voucher'],
-        ['b08-flow-a.html#step=5&pphase=supplier_declined','5c. Declined & full refund']
+        ['order.html#id=B-198334','Cancelled / refunded'],['quote.html#id=Q-530914','Pure-white split quote (quoted)'],
+        ['quote.html#id=Q-616382','Pure-white split quote (waiting)'],['trips.html','All Trips list'],['trips.html#demo=empty','Empty trips']
       ]}
     ]
   };

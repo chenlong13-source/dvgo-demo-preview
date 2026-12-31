@@ -1086,53 +1086,16 @@
     }
   }
 
-  function openSingleSupplierQuote({ supId = 'shanjv', itemTitle, itemMeta, refPriceText }) {
+  function openSingleSupplierQuote({ supId = 'shanjv', itemTitle, itemMeta, refPriceText, adults, children, opener }) {
     if (isAiBusy()) return;
-    const u = window.DVStore ? DVStore.getUser() : { signedIn: true };
-    if (u.signedIn === false && window.DVAuth) {
-      DVAuth.open({
-        mode: 'guest', scene: 'rfq',
-        onSuccess: () => {
-          if (window.DVNav) DVNav.account(true, DVStore.getUser().name || 'Kai Lin');
-          openSingleSupplierQuote({ supId, itemTitle, itemMeta, refPriceText });
-        },
-      });
+    if (window.DVB08QuoteFlow && typeof DVB08QuoteFlow.openRouteDrawer === 'function') {
+      closeDrawer();
+      DVB08QuoteFlow.openRouteDrawer({ supId, itemTitle, itemMeta, refPriceText, adults, children, opener });
       return;
     }
     const sup = SUPPLIERS.find((x) => x.id === supId) || SUPPLIERS[0];
     const supName = isEn() ? sup.nameEn : sup.nameZh;
-    const el = DV.openLayer({
-      kind: 'modal',
-      label: txt('向该服务商询价', 'Ask this supplier'),
-      html: `
-        ${DV.X || ''}
-        <h3>${txt('向该服务商询价', 'Ask this supplier')}</h3>
-        <p class="sub">${txt('仅发送给该路线服务商，免费询价，确认报价后再付款', 'Sent to this supplier only. Free to ask—pay only if you accept.')}</p>
-        <div class="b06-q-sup">
-          <div class="b06-q-sup-av"><img src="${sup.avatar}" alt="${esc(supName)}"></div>
-          <div class="b06-q-sup-info">
-            <div class="b06-q-sup-h"><strong>${esc(supName)}</strong>${ic('verified', 'ic ic-16')}</div>
-            <span>${esc(isEn() ? sup.roleEn : sup.roleZh)}</span>
-          </div>
-        </div>
-        <div class="b06-co-summary">
-          <div class="b06-co-row"><span>${txt('参考路线', 'Route')}</span><strong>${esc(itemTitle)}</strong></div>
-          <div class="b06-co-row"><span>${txt('行程与人数', 'Details')}</span><span>${esc(itemMeta)}</span></div>
-          ${refPriceText ? `<div class="b06-co-row num"><span>${txt('参考价格', 'Reference')}</span><strong>${esc(refPriceText)}</strong></div>` : ''}
-        </div>
-        <div class="field">
-          <label for="b06-q-note">${txt('调整说明（选填）', 'Notes (optional)')}</label>
-          <textarea class="ta" id="b06-q-note" rows="3" maxlength="300" placeholder="${txt('如：改成 3 天、换出发日期或升级房型', 'e.g. shorten to 3 days, adjust dates or upgrade hotel')}"></textarea>
-        </div>
-        <div class="layer-foot">
-          <button type="button" class="btn btn--m btn--line" data-close>${txt('取消', 'Cancel')}</button>
-          <button type="button" class="btn btn--m btn--brand" id="b06-q-send">${txt('发送询价', 'Send request')}</button>
-        </div>`,
-    });
-    $('#b06-q-send', el).onclick = () => {
-      DV.closeLayer();
-      toast(txt(`已发给 ${supName}`, `Sent to ${supName}`));
-    };
+    toast(txt(`已打开 ${supName} 询价`, `Opened quote for ${supName}`));
   }
 
   function openFeedbackModal(itemId, itemTitle) {
@@ -1606,18 +1569,20 @@
   }
 
   /* ───────── 7. 渲染 #s-sups（B07 v2.0 三层净简卡 + 全 10 态 + 核验浮层 + 320ms 实时校验 + 平台协助弹窗） ───────── */
-  function findActiveTripQuote() {
-    if (B07 === 'ailock') return { id: 'Q-530914', supId: 'nanyue', hasQuote: true };
-    if (B07 === 'segment' && st.b07SegActiveQuote) return st.b07SegActiveQuote;
-    if (!window.DVStore) return null;
+  function findActiveTripQuote(forSupId = '') {
+    if (B07 === 'ailock') return (!forSupId || forSupId === 'nanyue') ? { id: 'Q-530914', supId: 'nanyue', hasQuote: true } : null;
+    if (B07 === 'segment' && st.b07SegActiveQuote) return (!forSupId || forSupId === st.b07SegActiveQuote.supId) ? st.b07SegActiveQuote : null;
     const tid = new URLSearchParams((location.hash || '').replace(/^#/, '')).get('tid') || 'wuyuan';
-    const stObj = DVStore.get();
-    for (const [qid, q] of Object.entries(stObj.quotes || {})) {
-      if (q && q.tripId === tid && !q.closed) {
-        const supId = (q.sups && q.sups[0]) || '';
-        const hasQuote = !!(q.quote && Object.keys(q.quote).length > 0);
-        return { id: qid, supId, hasQuote };
-      }
+    const qMap = (window.DVORD && DVORD.quotes) ? DVORD.quotes : ((window.DVStore && DVStore.get().quotes) || {});
+    const accepted = (window.DVStore && DVStore.get().acceptedQuotes) || {};
+    for (const [qid, q] of Object.entries(qMap)) {
+      if (!q || q.tripId !== tid || q.closed || q.confirmed || accepted[qid]) continue;
+      const supId = (q.sups && q.sups[0]) || '';
+      if (forSupId && supId !== forSupId) continue;
+      const offer = q.quote && q.quote[supId];
+      // 含 withdrawn（报价已撤回）态仍计入进行中会话，防重开，文案切「查看询价」
+      const hasQuote = Boolean(offer && !offer.withdrawn && !offer.superseded);
+      return { id: qid, supId, hasQuote, withdrawn: Boolean(offer && offer.withdrawn) };
     }
     return null;
   }
@@ -1921,7 +1886,7 @@
     const name = isEn() ? (s.nameEn || s.nameZh) : s.nameZh;
     const role = isEn() ? s.roleEn : s.roleZh;
     const badgeTxt = s.badgeZh ? (isEn() ? s.badgeEn : s.badgeZh) : '';
-    const activeQ = opts.activeQ || null;
+    const activeQ = findActiveTripQuote(s.id) || opts.activeQ || null;
     const isActiveMatch = !!(activeQ && activeQ.supId === s.id);
     const isChecking = st.b07CheckingSup === s.id;
     const isInvalid = st.b07InvalidSups.has(s.id);
@@ -2840,6 +2805,8 @@
         itemTitle: routeTitle,
         itemMeta: `${depPicked && !isExpiredMode() ? (isEn() ? depPicked.dateEn : depPicked.dateZh) : txt('日期待定', 'Dates flexible')} · ${txt(`${st.rAdults || 2} 人`, `${st.rAdults || 2} guests`)}`,
         refPriceText: hasPrice ? dispTotal.plain : '',
+        adults: st.rAdults || 2,
+        children: st.rChildren || 0,
       });
     }
     const bookBtn = $('#b06-r-book', d);
@@ -3369,7 +3336,7 @@
     const tz = isEn() ? s.tzEn : s.tzZh;
     const fromModal = !!(st.drawer && st.drawer.fromModal);
     const onSelect = st.drawer && st.drawer.onSelect;
-    const activeQ = findActiveTripQuote();
+    const activeQ = findActiveTripQuote(s.id);
     const isActiveMatch = !!(activeQ && activeQ.supId === s.id);
     const isInvalid = st.b07InvalidSups.has(s.id);
     const isChecking = st.b07CheckingSup === s.id;

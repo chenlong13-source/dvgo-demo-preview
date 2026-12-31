@@ -58,6 +58,12 @@ const D={
 'Add to trip':'旅程に追加','In your trip':'旅程に追加済み','Remove from trip':'旅程から削除','Compare':'比較する','Book now':'予約に進む','Add a stop':'立ち寄り先を追加','Add to this day':'この日に追加',
 'Worth adding':'おすすめの追加体験','Picked for a slow pace':'ゆったりしたペース向けにご提案',
 'Upcoming':'予定あり','Past':'過去','Cancelled':'キャンセル済み','Quote requests':'見積もり依頼','Awaiting confirmation':'確認待ち','Confirmed':'確定済み','Completed':'完了','Waiting for payment':'お支払い待ち',
+'Message to adjust':'チャットで調整',
+'Free to request · pay only if you accept · usually replies in 1–2 business days':'見積もり無料・承認後のみお支払い・通常1〜2営業日以内に返信',
+'Received—we’ll email you within 1 business day':'受け付けました。1営業日以内にメールでご連絡します',
+'Up to 1 file per message—remove the current one first':'1回につき1ファイルまでです。現在のファイルを削除してください',
+'Reference estimate unavailable':'参考目安を表示できません',
+'Custom group quote — retail rates not summed':'団体個別見積もり（個人単価の合算対象外）',
 'Accept quote':'この見積もりで進める','Continue to checkout':'確認・お支払いへ進む','Proceed to checkout':'お支払いへ進む','Ask about this quote':'この見積もりに質問する','Messages':'メッセージ','What you asked for':'ご依頼内容',
 'Included':'含まれるもの','Not included':'含まれないもの','Included:':'含まれるもの：','Not included:':'含まれないもの：','If you cancel':'キャンセル規定','No quote yet':'まだ見積もりは届いていません','What’s included':'料金に含まれる内容',
 'See all updates':'すべての通知を見る','All':'すべて','Quotes':'見積もり','Today':'今日','Yesterday':'昨日','Earlier':'それ以前',
@@ -656,10 +662,26 @@ const RULES=[
   [/^Business trip estimate for (\d+)$/,m=>`${m[1]}名様の出張参考目安`],
   [/^About ((?:US\$|CNY )[\d,–]+) over target$/,m=>`目標より約 ${m[1]} 超過`],
   [/^Up to ((?:US\$|CNY )[\d,]+) over target$/,m=>`上限時に約 ${m[1]} 超過`],
-  [/^Public reference$/,'公開参考価格'],[/^not listed$/,'未掲載']
+  [/^Public reference$/,'公開参考価格'],[/^not listed$/,'未掲載'],
+  [/^Request free quote$/,'無料見積もりを依頼'],[/^Request group quote$/,'団体見積もりを依頼'],[/^Request custom quote$/,'個別見積もりを依頼'],
+  [/^Request quote from supplier$/,'この事業者に相談'],[/^Destination in China$/,'中国の目的地'],[/^Dates or length$/,'日程・日数'],
+  [/^Preferred dates or length$/,'希望日程・日数'],[/^Price on request$/,'要見積もり'],[/^Send request$/,'見積もりを送信'],[/^Sending…$/,'送信中…'],
+  [/^Checking…$/,'確認中…'],[/^Open quote chat$/,'見積もりチャットへ'],[/^Stay on trip$/,'旅程にとどまる'],[/^Change$/,'変更'],[/^Profile$/,'事業者情報'],
+  [/^Select & return$/,'選択して戻る'],[/^Send latest itinerary$/,'最新旅程を送る'],[/^Updated itinerary$/,'旅程を更新'],
+  [/^Quotes$/,'見積もり'],[/^All$/,'すべて'],[/^Awaiting quote$/,'見積もり待ち'],[/^Quoted$/,'見積もり済み'],[/^Confirmed$/,'確定済み'],[/^Closed$/,'終了'],
+  [/^Withdrawn$/,'取り下げ'],[/^Details needed$/,'条件補足待ち'],[/^Start date passed$/,'開始日を過ぎています'],[/^Request again$/,'再依頼'],
+  [/^Custom trip$/,'カスタム旅程'],[/^Custom brief$/,'要望のみ'],[/^Route tweak$/,'ルート調整'],[/^Trip updated$/,'旅程更新あり'],[/^Original trip deleted$/,'元の旅程は削除済み'],
+  [/^Quote$/,'見積もり'],[/^Original request$/,'元の依頼内容'],[/^Chat$/,'チャット'],[/^Message to adjust$/,'チャットで調整'],[/^Accept & checkout$/,'承諾して決済へ'],
+  [/^Included$/,'含まれるもの'],[/^Not included$/,'含まれないもの'],[/^Cancellation & refund policy$/,'キャンセル・返金規定'],[/^Remind supplier$/,'補足を促す'],
+  [/^Request platform help$/,'サポートに相談'],[/^Platform help requested$/,'サポート依頼済み'],[/^Back to itinerary$/,'旅程編集に戻る'],
+  [/^Contact another supplier$/,'別の事業者に依頼'],[/^Close this request$/,'この依頼を終了'],[/^View original$/,'原文を表示'],[/^View translation$/,'翻訳を表示'],
+  [/^Translation unavailable$/,'翻訳を利用できません'],[/^Not sent$/,'未送信'],[/^Resend$/,'再送'],[/^Delete$/,'削除'],[/^File expired$/,'ファイル期限切れ'],
+  [/^Payment incomplete$/,'決済未完了'],[/^Pay again$/,'もう一度支払う'],[/^Still confirming payment$/,'決済を確認中'],[/^Refresh status$/,'状態を更新'],
+  [/^Your trip dates or group size changed$/,'日程または人数が変更されました'],[/^Quoted for$/,'見積もり時の条件'],[/^Latest trip$/,'最新の旅程'],
+  [/^Send update for new quote$/,'最新旅程を送って再見積もり'],[/^Use original quote$/,'元の条件で決済する'],[/^Overlapping booking found$/,'日程が重複する予約があります'],[/^Adjust in chat$/,'チャットで調整']
 ];
 
-const KEEP=/\S+\.(?:pdf|docx|xlsx|jpg|png)|Kiln Lane Studio|\d+\s?MB|\b(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|CNY|EUR|GBP|JPY|GMT|UTC|PDF|DOCX|XLSX|JPG|PNG|Word|Excel|MB|KB|AF116|PVG|Visa|Apple|Google|Facebook|Stripe|English|简体中文|繁體中文|日本語|Français|Kai|Lin|QR|AI|Cookie|EN|ZH|JA|FR)\b|[\w.*-]+@[\w.-]+|(?:US\$|CNY )[\d,.–]+|\bB-\d+|\bQ-\d+|\bDVG-[\w-]+|GMT[+-]\d+|\+?\d+/g;
+const KEEP=/\S+\.(?:pdf|docx|xlsx|jpg|png)|Kiln Lane Studio|\d+\s?MB|\b(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|CNY|EUR|GBP|JPY|GMT|UTC|PDF|DOCX|XLSX|JPG|PNG|Word|Excel|MB|KB|AF116|PVG|Visa|Apple|Google|Facebook|Stripe|English|简体中文|繁體中文|日本語|Français|Kai|Lin|QR|AI|Cookie|EN|ZH|JA|FR)\b|[\w.*-]+@[\w.-]+|(?:US\$|CNY |EUR )[\d,.–]+|\bB-\d+|\bQ-\d+|\bDVG-[\w-]+|(?:GMT|UTC)[+-]\d+|\+?\d+/g;
 const keep=t=>!/[A-Za-z]{2,}/.test(t.replace(KEEP,''));
 let W=s=>s;
 function seg(s){if(!s.includes(' · '))return;const parts=s.split(' · ').map(p=>W(p));return parts.every(p=>keep(p))?parts.join(' · '):undefined}

@@ -120,6 +120,8 @@
 .co-tax{margin-top:4px;font-size:13px;line-height:18px;color:var(--ink-3)}
 .co-cancel-box{margin-top:12px;padding:12px;border-radius:var(--r-s,12px);background:var(--brand-soft);font-size:13px;line-height:18px;color:var(--ink)}
 .co-cancel-box strong{display:block;color:var(--brand-text);font-weight:600;margin-bottom:2px}
+.co-urgent-box{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:12px;border-radius:var(--r-s,12px);background:var(--warn-soft);color:var(--warn);font-size:13px;line-height:18px}
+.co-urgent-box svg{flex:none;margin-top:2px;color:var(--warn)}
 .co-sum .co-pay-btn{margin-top:12px;width:100%}
 .co-trust{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;line-height:18px;color:var(--ink-3)}
 .co-trust li{display:flex;align-items:flex-start;gap:8px}

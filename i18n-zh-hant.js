@@ -60,6 +60,12 @@ const D={
 'Add to trip':'加入行程','In your trip':'已在行程中','Remove from trip':'自行程移除','Compare':'比較','Book now':'立即預訂','Add a stop':'新增一站','Add to this day':'加入這一天',
 'Worth adding':'推薦加購','Picked for a slow pace':'依你的慢遊節奏挑選',
 'Upcoming':'即將出發','Past':'已完成','Cancelled':'已取消','Quote requests':'詢價紀錄','Awaiting confirmation':'等待服務商確認','Confirmed':'已確認','Completed':'已完成','Waiting for payment':'等待付款',
+'Message to adjust':'溝通調整',
+'Free to request · pay only if you accept · usually replies in 1–2 business days':'詢價免費，接受報價後才付款 · 通常 1–2 個工作天回覆',
+'Received—we’ll email you within 1 business day':'已收到，我們將於 1 個工作天內以電子郵件聯絡你',
+'Up to 1 file per message—remove the current one first':'每次最多上傳 1 個檔案，請先移除目前檔案',
+'Reference estimate unavailable':'參考估算暫不可用',
+'Custom group quote — retail rates not summed':'大團客製，不按散客單價累加',
 'Accept quote':'接受報價','Continue to checkout':'前往確認訂單','Proceed to checkout':'前往結帳','Ask about this quote':'詢問此報價','Messages':'對話訊息','What you asked for':'你的需求內容',
 'Included':'費用包含','Not included':'費用不含','Included:':'費用包含：','Not included:':'費用不含：','If you cancel':'取消與退款規則','No quote yet':'尚未收到報價','What’s included':'費用包含與不含',
 'See all updates':'查看全部通知','All':'全部','Quotes':'報價','Today':'今天','Yesterday':'昨天','Earlier':'更早',
@@ -663,10 +669,26 @@ const RULES=[
   [/^Day trip estimate for (\d+)$/,m=>`${m[1]} 人一日遊參考`],
   [/^About ((?:US\$|CNY )[\d,–]+) over target$/,m=>`超出目標約 ${m[1]}`],
   [/^Up to ((?:US\$|CNY )[\d,]+) over target$/,m=>`高估時略超目標約 ${m[1]}`],
-  [/^Public reference$/,'公開參考價'],[/^not listed$/,'非上架實價']
+  [/^Public reference$/,'公開參考價'],[/^not listed$/,'非上架實價'],
+  [/^Request free quote$/,'發起免費詢價'],[/^Request group quote$/,'發起大團客製詢價'],[/^Request custom quote$/,'發起客製詢價'],
+  [/^Request quote from supplier$/,'向該服務商詢價'],[/^Destination in China$/,'中國目的城市'],[/^Dates or length$/,'出行日期或天數'],
+  [/^Preferred dates or length$/,'期望日期或天數'],[/^Price on request$/,'詢價核實'],[/^Send request$/,'發送詢價'],[/^Sending…$/,'發送中…'],
+  [/^Checking…$/,'核驗中…'],[/^Open quote chat$/,'進入報價會話'],[/^Stay on trip$/,'留在行程頁'],[/^Change$/,'更換'],[/^Profile$/,'企業檔案'],
+  [/^Select & return$/,'選定並返回'],[/^Send latest itinerary$/,'發最新行程'],[/^Updated itinerary$/,'最新行程更新'],
+  [/^Quotes$/,'詢價單'],[/^All$/,'全部'],[/^Awaiting quote$/,'等待報價'],[/^Quoted$/,'已報價'],[/^Confirmed$/,'已確認'],[/^Closed$/,'已關閉'],
+  [/^Withdrawn$/,'已撤回'],[/^Details needed$/,'待補充條款'],[/^Start date passed$/,'服務日已過'],[/^Request again$/,'重新詢價'],
+  [/^Custom trip$/,'客製行程'],[/^Custom brief$/,'客製需求'],[/^Route tweak$/,'路線微調'],[/^Trip updated$/,'行程有更新'],[/^Original trip deleted$/,'原行程已刪除'],
+  [/^Quote$/,'報價方案'],[/^Original request$/,'原始需求'],[/^Chat$/,'對話'],[/^Message to adjust$/,'溝通調整'],[/^Accept & checkout$/,'接受並結帳'],
+  [/^Included$/,'費用包含'],[/^Not included$/,'費用不含'],[/^Cancellation & refund policy$/,'取消與退款政策'],[/^Remind supplier$/,'提醒補充條款'],
+  [/^Request platform help$/,'申請平台協助'],[/^Platform help requested$/,'已申請協助'],[/^Back to itinerary$/,'回到行程編輯'],
+  [/^Contact another supplier$/,'換服務商報價'],[/^Close this request$/,'結束本次詢價'],[/^View original$/,'查看原文'],[/^View translation$/,'查看譯文'],
+  [/^Translation unavailable$/,'翻譯暫不可用'],[/^Not sent$/,'未發出'],[/^Resend$/,'重發'],[/^Delete$/,'刪除'],[/^File expired$/,'檔案已過期清理'],
+  [/^Payment incomplete$/,'付款未完成'],[/^Pay again$/,'重新付款'],[/^Still confirming payment$/,'付款結果仍在確認中'],[/^Refresh status$/,'重新整理狀態'],
+  [/^Your trip dates or group size changed$/,'你的行程日期或人數已更新'],[/^Quoted for$/,'本份報價條件'],[/^Latest trip$/,'最新行程'],
+  [/^Send update for new quote$/,'發最新行程重報'],[/^Use original quote$/,'按原報價結帳'],[/^Overlapping booking found$/,'偵測到日期重疊預訂'],[/^Adjust in chat$/,'去溝通核減']
 ];
 
-const KEEP=/\S+\.(?:pdf|docx|xlsx|jpg|png)|Kiln Lane Studio|\d+\s?MB|\b(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|CNY|EUR|GBP|JPY|GMT|UTC|PDF|DOCX|XLSX|JPG|PNG|Word|Excel|MB|KB|AF116|PVG|Visa|Apple|Google|Facebook|Stripe|English|简体中文|繁體中文|日本語|Français|Kai|Lin|QR|AI|Cookie|EN|ZH|JA|FR)\b|[\w.*-]+@[\w.-]+|(?:US\$|CNY )[\d,.–]+|\bB-\d+|\bQ-\d+|\bDVG-[\w-]+|GMT[+-]\d+|\+?\d+/g;
+const KEEP=/\S+\.(?:pdf|docx|xlsx|jpg|png)|Kiln Lane Studio|\d+\s?MB|\b(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|CNY|EUR|GBP|JPY|GMT|UTC|PDF|DOCX|XLSX|JPG|PNG|Word|Excel|MB|KB|AF116|PVG|Visa|Apple|Google|Facebook|Stripe|English|简体中文|繁體中文|日本語|Français|Kai|Lin|QR|AI|Cookie|EN|ZH|JA|FR)\b|[\w.*-]+@[\w.-]+|(?:US\$|CNY |EUR )[\d,.–]+|\bB-\d+|\bQ-\d+|\bDVG-[\w-]+|(?:GMT|UTC)[+-]\d+|\+?\d+/g;
 const keep=t=>!/[A-Za-z]{2,}/.test(t.replace(KEEP,''));
 let W=s=>s;
 function seg(s){if(!s.includes(' · '))return;const parts=s.split(' · ').map(p=>W(p));return parts.every(p=>keep(p))?parts.join(' · '):undefined}

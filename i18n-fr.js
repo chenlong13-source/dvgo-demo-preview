@@ -117,6 +117,12 @@ const D={
 'Per room per night · taxes included':'Par chambre et par nuit · taxes incluses','per night':'par nuit','per person':'par personne',
 'Unread only':'Non lus uniquement','Email settings':'Paramètres e-mail','Unread':'Non lus','Mark as read':'Marquer comme lu','Mark as unread':'Marquer comme non lu','You’re all caught up':'Vous êtes à jour','Show earlier updates':'Afficher les notifications plus anciennes',
 'Showing updates from the last 90 days. Older records stay in your bookings and trips.':'Notifications des 90 derniers jours. Les éléments plus anciens restent dans vos réservations et voyages.',
+'Message to adjust':'Ajuster par message',
+'Free to request · pay only if you accept · usually replies in 1–2 business days':'Devis gratuit · paiement uniquement si vous acceptez · réponse sous 1 à 2 jours ouvrés',
+'Received—we’ll email you within 1 business day':'Reçu — nous vous écrirons par e-mail sous 1 jour ouvré',
+'Up to 1 file per message—remove the current one first':'1 fichier max par message — retirez d’abord le fichier actuel',
+'Reference estimate unavailable':'Estimation de référence indisponible',
+'Custom group quote — retail rates not summed':'Devis groupe sur mesure — tarifs individuels non additionnés',
 'View quote':'Voir le devis','View order':'Voir la réservation','View refund':'Voir le remboursement','View status':'Voir le suivi','View trip':'Voir le voyage','Open chat':'Ouvrir la discussion','Also emailed to you':'Également envoyé par e-mail','Important update':'Mise à jour importante',
 'Sign-in & security':'Connexion et sécurité','Account security':'Connexion et sécurité','Primary email':'E-mail principal','Password':'Mot de passe','Manage':'Gérer','Edit':'Modifier','Edit name':'Modifier le nom','Manage email in Sign-in & security':'Gérer l’e-mail dans Connexion et sécurité',
 'Name':'Nom','Currency':'Devise','Email updates':'Notifications par e-mail','Help and more':'Aide et informations','Delete account':'Supprimer le compte',
@@ -636,10 +642,26 @@ const RULES=[
   [/^Business trip estimate for (\d+)$/,m=>`Estimation affaires (${m[1]} pers.)`],
   [/^About ((?:US\$|CNY )[\d,–]+) over target$/,m=>`Environ ${m[1]} au-dessus de l’objectif`],
   [/^Up to ((?:US\$|CNY )[\d,]+) over target$/,m=>`Jusqu’à ${m[1]} au-dessus de l’objectif`],
-  [/^Public reference$/,'Tarif public'],[/^not listed$/,'non référencé']
+  [/^Public reference$/,'Tarif public'],[/^not listed$/,'non référencé'],
+  [/^Request free quote$/,'Demander un devis gratuit'],[/^Request group quote$/,'Demander un devis groupe'],[/^Request custom quote$/,'Demander un devis sur mesure'],
+  [/^Request quote from supplier$/,'Demander un devis à l’opérateur'],[/^Destination in China$/,'Destination en Chine'],[/^Dates or length$/,'Dates ou durée'],
+  [/^Preferred dates or length$/,'Dates ou durée souhaitées'],[/^Price on request$/,'Prix sur demande'],[/^Send request$/,'Envoyer la demande'],[/^Sending…$/,'Envoi…'],
+  [/^Checking…$/,'Vérification…'],[/^Open quote chat$/,'Ouvrir le devis'],[/^Stay on trip$/,'Rester sur le voyage'],[/^Change$/,'Changer'],[/^Profile$/,'Profil'],
+  [/^Select & return$/,'Choisir et revenir'],[/^Send latest itinerary$/,'Envoyer l’itinéraire à jour'],[/^Updated itinerary$/,'Itinéraire mis à jour'],
+  [/^Quotes$/,'Devis'],[/^All$/,'Tous'],[/^Awaiting quote$/,'En attente'],[/^Quoted$/,'Devis reçu'],[/^Confirmed$/,'Confirmé'],[/^Closed$/,'Fermé'],
+  [/^Withdrawn$/,'Retiré'],[/^Details needed$/,'Détails requis'],[/^Start date passed$/,'Date de début dépassée'],[/^Request again$/,'Redemander'],
+  [/^Custom trip$/,'Voyage sur mesure'],[/^Custom brief$/,'Demande libre'],[/^Route tweak$/,'Ajustement circuit'],[/^Trip updated$/,'Voyage modifié'],[/^Original trip deleted$/,'Voyage d’origine supprimé'],
+  [/^Quote$/,'Devis'],[/^Original request$/,'Demande initiale'],[/^Chat$/,'Discussion'],[/^Message to adjust$/,'Ajuster par message'],[/^Accept & checkout$/,'Accepter et payer'],
+  [/^Included$/,'Inclus'],[/^Not included$/,'Non inclus'],[/^Cancellation & refund policy$/,'Conditions d’annulation et remboursement'],[/^Remind supplier$/,'Relancer l’opérateur'],
+  [/^Request platform help$/,'Demander l’aide DVGO'],[/^Platform help requested$/,'Aide demandée'],[/^Back to itinerary$/,'Retour à l’itinéraire'],
+  [/^Contact another supplier$/,'Contacter un autre opérateur'],[/^Close this request$/,'Clôturer la demande'],[/^View original$/,'Voir l’original'],[/^View translation$/,'Voir la traduction'],
+  [/^Translation unavailable$/,'Traduction indisponible'],[/^Not sent$/,'Non envoyé'],[/^Resend$/,'Renvoyer'],[/^Delete$/,'Supprimer'],[/^File expired$/,'Fichier expiré'],
+  [/^Payment incomplete$/,'Paiement incomplet'],[/^Pay again$/,'Payer à nouveau'],[/^Still confirming payment$/,'Confirmation en cours'],[/^Refresh status$/,'Actualiser'],
+  [/^Your trip dates or group size changed$/,'Vos dates ou participants ont changé'],[/^Quoted for$/,'Devis établi pour'],[/^Latest trip$/,'Itinéraire actuel'],
+  [/^Send update for new quote$/,'Envoyer pour nouveau devis'],[/^Use original quote$/,'Garder le devis initial'],[/^Overlapping booking found$/,'Réservation en doublon détectée'],[/^Adjust in chat$/,'Ajuster dans le chat']
 ];
 
-const keep=t=>/^(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|EUR|GBP|CNY|Q-\d+|B-\d+|DVG-[A-Z0-9-]+|GMT[+-]\d+|Stripe|Kai Lin|you@example\.com|English|简体中文|繁體中文|日本語|Français|Wuyuan|Jingdezhen|Huizhou|Shandong|Qilu Journeys|Taishan Trails|Coastal China Tours|\+?\d+)$/.test(t);
+const keep=t=>/^(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|EUR|GBP|CNY|Q-\d+|B-\d+|DVG-[A-Z0-9-]+|(?:GMT|UTC)[+-]\d+|Stripe|Kai Lin|you@example\.com|English|简体中文|繁體中文|日本語|Français|Wuyuan|Jingdezhen|Huizhou|Shandong|Qilu Journeys|Taishan Trails|Coastal China Tours|\+?\d+)$/.test(t);
 let W=s=>s;
 function seg(s){if(!s.includes(' · '))return;const raw=s.split(' · '),parts=raw.map(p=>W(p));return parts.some((p,i)=>p!==raw[i])?parts.join(' · '):undefined}
 RULES.push([/ · /,m=>seg(m.input)]);

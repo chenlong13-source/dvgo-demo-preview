@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2344B885%22/><circle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%231F1F1F%22/></svg>"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DVGO · Bookings</title><script src="i18n.js"></script><script src="i18n-zh.js"></script><script src="i18n-zh-hant.js"></script><script src="i18n-ja.js"></script><script src="i18n-fr.js"></script>
-<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="inbox.css"><link rel="stylesheet" href="pages.css"></head>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2344B885%22/><circle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%231F1F1F%22/></svg>"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DVGO · Bookings</title><script src="i18n.js"></script><script src="i18n-zh.js?v=20261231c"></script><script src="i18n-zh-hant.js?v=20261231c"></script><script src="i18n-ja.js?v=20261231c"></script><script src="i18n-fr.js?v=20261231c"></script>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="inbox.css"><link rel="stylesheet" href="pages.css?v=20261231c"><link rel="stylesheet" href="b08-quote-flow.css?v=20261231c"></head>
 <body data-page="bookings">
-<script src="icons.js"></script><script src="nav-icons.js"></script><script src="pages-icons.js"></script><script src="shared.js"></script><script src="b02-auth.js"></script>
+<script src="icons.js"></script><script src="nav-icons.js"></script><script src="pages-icons.js"></script><script src="shared.js?v=20261231d"></script><script src="b02-auth.js"></script>
 <div class="app app--page">
 <aside class="rail" data-cur="bookings"></aside><script src="nav.js"></script>
 <main class="panel"><div class="scroll"><div class="wrap wrap--page">
 <header class="page-head"><h1 tabindex="-1">Bookings</h1><span data-mbell></span></header>
-<div class="days filter" id="seg" role="tablist" aria-label="Filter bookings"><button type="button" class="day is-on" role="tab" aria-selected="true" data-f="up">Upcoming</button><button type="button" class="day" role="tab" aria-selected="false" data-f="past">Past</button><button type="button" class="day" role="tab" aria-selected="false" data-f="off">Cancelled</button></div>
+<div class="days filter" id="seg" role="tablist" aria-label="Filter bookings"><button type="button" class="day is-on" role="tab" aria-selected="true" data-f="up">Upcoming</button><button type="button" class="day" role="tab" aria-selected="false" data-f="past">Past</button><button type="button" class="day" role="tab" aria-selected="false" data-f="off">Cancelled</button><button type="button" class="day" role="tab" aria-selected="false" data-f="quotes">Quotes</button></div>
 <div class="area" id="area"></div>
 </div></div></main>
 <nav class="tabbar" aria-label="Main">
@@ -17,5 +17,6 @@
 <a class="tabbar-item is-on" href="bookings.html" aria-current="page"><svg class="ic ic-22" aria-hidden="true"><use href="#n-book-fill"/></svg>Bookings</a>
 <a class="tabbar-item" href="you.html"><svg class="ic ic-22" aria-hidden="true"><use href="#n-you-line"/></svg>You</a></nav>
 </div>
-<script src="orders-data.js"></script><script src="pages.js"></script><script src="inbox.js"></script>
+<div id="layers"></div>
+<script src="orders-data.js?v=20261231c"></script><script src="b08-quote-flow.js?v=20261231c"></script><script src="pages.js?v=20261231c"></script><script src="inbox.js"></script>
 </body></html>

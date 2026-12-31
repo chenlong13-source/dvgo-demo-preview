@@ -83,7 +83,7 @@
       <div class="hub-brand">
         <svg aria-hidden="true"><use href="#cat"/></svg>
         <span class="hub-badge is-live">全局唯一活原型主干 · v4.0</span>
-        <span class="hub-badge">已合入 B01 / B02 / B03 / B04 / B06 / B07 / B09 / B12</span>
+        <span class="hub-badge">已合入 B01 / B02 / B03 / B04 / B06 / B07 / B08 / B09 / B12</span>
       </div>
       <h1>DVGO 需求方前台重构 · 全局交互 Demo</h1>
       <p>全产品唯一共享 HTML 活底座（基于 15-旗舰稿 v4.0 基座增量演进）。所有已重构模块在此共享同一套全局侧栏、五语引擎、消息通知与登录态，端到端真实串通；后续 B03–B15 持续在同一目录叠加。</p>
@@ -320,6 +320,33 @@
           <a class="st-link" href="trip.html#b07=zero"><b>7. 真零匹配 + 平台协助弹窗</b><span>品牌猫空态 + 邮箱实时校验与 0–500 字备注 + 同快照 1 次 / 日 3 次防刷</span></a>
           <a class="st-link" href="trip.html#b07=timeout"><b>8. 8 秒刷新超时保旧卡</b><span>旧 3 卡保留不白屏 + 顶柔和条「更新失败」→ 点重试加载平滑恢复</span></a>
           <a class="st-link" href="trip.html#b07=invalid"><b>9. 资格失效拦截 &amp; AI 锁态</b><span>拦截置灰「暂不可询价」+ 换其他服务商顺补 · #b07=ailock AI 运行只读锁</span></a>
+        </div>
+      </article>
+
+      <!-- B08 -->
+      <article class="mod-box">
+        <div class="mod-head">
+          <div class="mod-title">
+            <span class="hub-badge is-live">已合入 · B08 v2.0（极简方案 B · 3 套发送包 + 纯白双栏 + 结账 4 防线）</span>
+            <h3>询价与报价会话重构</h3>
+          </div>
+          <div class="mod-links">
+            <a class="btn btn--s btn--line" href="trip.html#b08=drawer-full">通用发单抽屉</a>
+            <a class="btn btn--s btn--line" href="bookings.html#tab=quotes">询价单分页签</a>
+            <a class="btn btn--s btn--line" href="quote.html#id=Q-530914">纯白双栏工作台</a>
+          </div>
+        </div>
+        <p class="mod-desc">完整对齐 PRD-B08 v2.0（极简方案 B）：全站唯一纯白贴边无遮罩发单抽屉统一承接完整规划包 / 无行程纯需求包（空城隐商、改城清旧商、境外拦截、国内真零匹配转邮件协助）/ 整程定向微调包（硬锁唯一商隐更换钮），落地游客先填后登保现场、500/1000 字不截断计数、单文件 ≤10 MB 与 3 条防刷防线；我的订单新增第 4 枚「询价单」分页签（5 态筛选 + 300ms 搜索 + 删原行程解耦 + 已关重询）；纯白左右双栏议价工作台移除要求调整弹窗/多商顶栏/3 步进度条与倒计时，提供 56px 单行顶栏、双语原文切换、报价必填 5 项、超 7 天轻提醒、极简底栏双键与结账前 4 道防误付防线。</p>
+        <div class="state-grid">
+          <a class="st-link" href="trip.html#b08=drawer-full"><b>1. 完整规划包抽屉</b><span>1 行摘要 + 缺人/房间步进 + B09 估算/核减 + 单选服务商与高阶档案</span></a>
+          <a class="st-link" href="trip.html#b08=drawer-brief"><b>2. 无行程纯需求包 &amp; 境外拦截</b><span>空城隐商填城动态匹配 · #b08=drawer-overseas 境外红字拦截</span></a>
+          <a class="st-link" href="trip.html#b08=drawer-route"><b>3. 整程定向微调包</b><span>锚定路线名与标价（未填价询价核实），硬锁唯一服务商隐更换钮</span></a>
+          <a class="st-link" href="trip.html#b08=limit-2"><b>4. 3 防线拦截与游客撞单</b><span>#b08=limit-2 并发上限 / #b08=limit-5 日限 / #b08=guest-conflict 带备注续聊</span></a>
+          <a class="st-link" href="bookings.html#tab=quotes"><b>5. 我的订单 · 询价单分页签</b><span>5 态胶囊筛选 + 三要素搜索 + 删程保留单 + 已关原地重新询价</span></a>
+          <a class="st-link" href="quote.html#id=Q-530914"><b>6. 纯白双栏工作台（已报价）</b><span>72px 浮起侧栏 + 56px 顶栏 + 双语原文切换 + 必填 5 项 + 极简双键</span></a>
+          <a class="st-link" href="quote.html#id=Q-616382"><b>7. 等待态 &amp; 删程跨币种</b><span>等待态同屏原始需求与平台协助 · #id=Q-704219 删程解耦 + EUR 报价</span></a>
+          <a class="st-link" href="quote.html#id=Q-530914&b08=over7d"><b>8. 超 7 天 / 过日 / 缺条款 / 撤回</b><span>超 7 天提醒不锁付 · #b08=past-start / #b08=incomplete / #b08=withdrawn</span></a>
+          <a class="st-link" href="quote.html#id=Q-530914&b08=changed"><b>9. 结账 4 防线与支付回跳</b><span>防线 2 #b08=overlap / 防线 3 两列对照 / checkout #b08=urgent / order #demo=payfail</span></a>
         </div>
       </article>
 
