@@ -2885,7 +2885,16 @@ R.unshift(
  [/^Room count$/,'房间数'],
  [/^Reference estimate$/,'参考估算'],
  [/^Reference (Q-\d+)$/,m=>`询价编号 ${m[1]}`],
- [/^(.+) \(deduct from quote\)$/,m=>`${W(m[1])}（报价时请核减）`]
+ [/^(.+) \(deduct from quote\)$/,m=>`${W(m[1])}（报价时请核减）`],
+ [/^Free quotes$/,'免费询价'],
+ [/^Free quotes — pay only if you accept$/,'免费询价，接受报价后才付款'],
+ [/^Choose 1 local supplier$/,'选择 1 家服务商'],
+ [/^(\d+) matched$/,m=>`匹配 ${m[1]} 家`],
+ [/^Select a supplier$/,'请选择 1 家服务商'],
+ [/^Enter destination first$/,'请先填写目的地'],
+ [/^Ask DVGO$/,'提交平台协助'],
+ [/^Profile$/,'企业档案'],
+ [/^Select & return$/,'选定并返回']
 );
 // 一个片段里只剩这些英文时算翻完了（检查用）：品牌、币种代码、时区、文件、订单号、邮箱、卡组织、语言自己的名字
 const KEEP=/\S+\.(?:pdf|docx|xlsx|jpg|png)|\b(DVGO|Terra Tempo|LEYO|leyo|KL|US\$|USD|CNY|EUR|GBP|JPY|GMT|UTC|PDF|DOCX|XLSX|JPG|PNG|Word|Excel|MB|KB|AF116|PVG|T2|Visa|Apple|Google|Facebook|Stripe|English|Français|Kai|Lin|L\.|QR|AI|Cookie|EN|Alt)\b|[\w.*-]+@[\w.-]+|US\$[\d,.–]+|\bB-\d+|\bQ-\d+|\bDVG-[\w-]+|GMT[+-]\d+|\b(?:[A-Z]{1,3}[SD]T|[A-Z]{2,4}T)(?:[+-]\d{1,2}(?::\d{2})?)?\b|⌘|Ctrl/g;   // 时区缩写（PST、CET、AEDT…）原样保留

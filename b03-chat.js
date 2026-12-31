@@ -763,7 +763,6 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
   const t2=(zhStr,enStr)=>isZh?zhStr:enStr;
   const mode=opts.mode||'over14';
   const rawCity=String(opts.cityLabel||'').trim();
-  const MAX_PICK=3;
   const DEFAULT_SHOW=3;
   const matchSuppliersByCity=(cityText)=>{
     const clean=String(cityText||'').trim();
@@ -771,16 +770,20 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
     if(opts.zeroMatch)return { hasCity:true, matchedCls:null, list:[] };
     const cls=window.DVIntent&&DVIntent.classify?DVIntent.classify(clean):null;
     const cKeys=(cls&&cls.cities||[]).map(c=>c.key);
+    const low=clean.toLowerCase();
     const list=CUSTOM_SUPPLIERS.map((s,idx)=>{
-      const hits=cKeys.filter(k=>s.regions.includes(k)).length;
-      return {s,score:hits*10+(CUSTOM_SUPPLIERS.length-idx)};
-    }).sort((a,b)=>b.score-a.score).map(x=>x.s);
+      const keyHits=cKeys.filter(k=>s.regions.includes(k)).length;
+      const hay=`${s.regions.join(' ')} ${s.baseZh} ${s.baseEn} ${s.shortZh} ${s.shortEn}`.toLowerCase();
+      const tokenHits=low.split(/[\s,，、/·]+/).filter(tk=>tk.length>=2&&hay.includes(tk)).length;
+      const hits=Math.max(keyHits,tokenHits);
+      return {s,hits,score:hits*10+(CUSTOM_SUPPLIERS.length-idx)};
+    }).filter(x=>x.hits>0).sort((a,b)=>b.score-a.score).map(x=>x.s);
     return { hasCity:true, matchedCls:cls, list };
   };
   let curMatch=matchSuppliersByCity(rawCity);
   let suppliers=curMatch.list;
   let matchedCls=curMatch.matchedCls;
-  const selected=new Set(suppliers.slice(0,Math.min(2,suppliers.length)).map(s=>s.id));
+  let selectedId=suppliers[0]?suppliers[0].id:'';
   let showAll=false;
 
   const initDays=opts.days!=null&&opts.days!==''?String(opts.days):'';
@@ -798,40 +801,35 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
   const supRowHtml=(s,idx)=>{
     const name=t2(s.nameZh,s.nameEn);
     const shortLine=t2(s.shortZh,s.shortEn);
-    const on=selected.has(s.id);
-    const chkHtml=(DV.ui&&DV.ui.checkbox)
-      ?DV.ui.checkbox({value:s.id,checked:on,label:name})
-      :`<span class="chk"><input type="checkbox" value="${esc(s.id)}"${on?' checked':''}><span class="chk-box" aria-hidden="true">${ic('i-chk-off','ic chk-off')}${ic('i-chk-on','ic chk-on')}</span></span>`;
-    return `<label class="pickrow b03-cq-row${on?' is-on':''}" data-cq-row="${esc(s.id)}"${idx>=DEFAULT_SHOW&&!showAll?' hidden':''}>
-      ${chkHtml}
+    const on=selectedId===s.id;
+    return `<div class="b03-cq-row${on?' is-on':''}" role="radio" tabindex="0" aria-checked="${on}" data-cq-row="${esc(s.id)}"${idx>=DEFAULT_SHOW&&!showAll?' hidden':''}>
       <span class="av" translate="no">${esc(t2(s.avZh||s.av,s.av))}</span>
       <span class="b03-cq-row-main">
         <span class="b03-cq-row-info"><b>${esc(name)}</b><small>${esc(shortLine)}</small></span>
-        <button type="button" class="b03-cq-prof-btn" data-cq-prof="${esc(s.id)}">Company profile</button>
+        <button type="button" class="b03-cq-prof-btn" data-cq-prof="${esc(s.id)}">${esc(t2('企业档案','Profile'))}</button>
       </span>
-    </label>`;
+    </div>`;
   };
 
   const renderSupsInner=()=>{
     if(!curMatch.hasCity){
       return `<div class="b03-cq-zero" id="b03-cq-need-dest">
-        <p>Enter a destination above to match verified local suppliers.</p>
+        <p>${esc(t2('请先填写目的城市，匹配当地认证服务商。','Enter a destination above to match verified local suppliers.'))}</p>
       </div>`;
     }
     if(!suppliers.length){
       return `<div class="b03-cq-zero">
-        <p>No verified local suppliers cover this destination yet. Submit your brief and our team will follow up by email within 1 business day.</p>
-        <button type="button" class="btn btn--m btn--brand-soft" id="b03-cq-assist">Submit platform assistance</button>
+        <p>${esc(t2('该地暂无认证服务商，可由平台 1 个工作日内邮件协助。','No verified suppliers here yet. Ask DVGO — email reply in 1 business day.'))}</p>
+        <button type="button" class="btn btn--m btn--brand-soft" id="b03-cq-assist">${esc(t2('提交平台协助','Ask DVGO'))}</button>
       </div>`;
     }
     return `<div class="b03-cq-sups">
       <div class="b03-cq-sups-hd">
-        <strong>Select local suppliers</strong>
-        <span class="b03-cond-badge is-done" id="b03-cq-cnt">${selected.size} / ${MAX_PICK} selected</span>
+        <strong>${esc(t2('选择 1 家服务商','Choose 1 local supplier'))}</strong>
+        <span class="b03-cond-badge is-done" id="b03-cq-cnt">${esc(t2(`匹配 ${suppliers.length} 家`,`${suppliers.length} matched`))}</span>
       </div>
-      <p class="b03-cq-sups-sub" id="b03-cq-sub">Matched ${suppliers.length} verified local suppliers · pick up to ${MAX_PICK}</p>
-      <div class="pick-list b03-cq-list" id="b03-cq-list">${suppliers.map(supRowHtml).join('')}</div>
-      ${suppliers.length>DEFAULT_SHOW?`<div class="b03-cq-more-wrap"><button type="button" class="b03-cq-more-link" id="b03-cq-more" aria-expanded="${showAll}">${showAll?'Show top 3':`Show all ${suppliers.length} matching suppliers`}</button></div>`:''}
+      <div class="b03-cq-list" id="b03-cq-list" role="radiogroup" aria-label="${esc(t2('选择服务商','Select a supplier'))}">${suppliers.map(supRowHtml).join('')}</div>
+      ${suppliers.length>DEFAULT_SHOW?`<div class="b03-cq-more-wrap"><button type="button" class="b03-cq-more-link" id="b03-cq-more" aria-expanded="${showAll}">${showAll?t2('收起','Show top 3'):t2(`查看全部 ${suppliers.length} 家`,`Show all ${suppliers.length}`)}</button></div>`:''}
     </div>`;
   };
 
@@ -869,8 +867,8 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
         <p class="b03-cq-err" id="b03-cq-err" role="alert" hidden>Enter destination, length or dates, and travellers to send.</p>
         <div id="b03-cq-sups-slot">${renderSupsInner()}</div>
       </div>
-      <div class="b03-cq-foot" id="b03-cq-foot"${curMatch.hasCity&&!suppliers.length?' hidden':''}><p class="b03-cq-sla">Quotes are free — pay only if you accept · Replies in 1–2 business days</p>
-      <button type="button" class="btn btn--l btn--brand btn--block" id="b03-cq-send">Send request (${selected.size})</button></div>`
+      <div class="b03-cq-foot" id="b03-cq-foot"${curMatch.hasCity&&!suppliers.length?' hidden':''}><p class="b03-cq-sla">${esc(t2('免费询价 · 接受报价后再付款','Free quotes — pay only if you accept'))}</p>
+      <button type="button" class="btn btn--l btn--brand btn--block" id="b03-cq-send">${esc(t2('发送询价','Send request'))}</button></div>`
   });
 
   const destIn=$('#b03-cq-dest',el);
@@ -883,52 +881,41 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
   const sendBtn=$('#b03-cq-send',el);
 
   const syncModal=()=>{
-    const n=selected.size;
-    const cntEl=$('#b03-cq-cnt',el);
     $$('[data-cq-row]',el).forEach((row)=>{
       const sid=row.dataset.cqRow;
-      const inp=$('input[type="checkbox"]',row);
-      const isOn=selected.has(sid);
-      if(inp)inp.checked=isOn;
+      const isOn=selectedId===sid;
       row.classList.toggle('is-on',isOn);
-      const capped=!isOn&&n>=MAX_PICK;
-      row.classList.toggle('is-cap',capped);
-      if(inp)inp.setAttribute('aria-disabled',capped?'true':'false');
+      row.setAttribute('aria-checked',String(isOn));
     });
-    if(cntEl){
-      cntEl.classList.toggle('is-done',n>0);
-      cntEl.textContent=tr(`${n} / ${MAX_PICK} selected`);
-    }
     const destVal=(destIn?.value||'').trim();
     const okReq=Boolean(destVal&&(whenIn?.value||'').trim()&&(paxIn?.value||'').trim());
     if(errEl&&okReq)errEl.hidden=true;
     [destIn,whenIn,paxIn].forEach(i=>{if(i&&(i.value||'').trim())i.classList.remove('is-err')});
     if(footEl)footEl.hidden=curMatch.hasCity&&!suppliers.length;
     if(sendBtn){
-      sendBtn.disabled=!(curMatch.hasCity&&n>=1&&okReq);
+      sendBtn.disabled=!(curMatch.hasCity&&selectedId&&okReq);
       sendBtn.textContent=!destVal
-        ?tr('Enter destination first')
-        :n>0?tr(`Send request (${n})`):tr('Select at least 1 supplier');
+        ?t2('请先填写目的地','Enter destination first')
+        :selectedId?t2('发送询价','Send request'):t2('请选择 1 家服务商','Select a supplier');
     }
   };
 
   const bindSupsEvents=()=>{
     $$('[data-cq-row]',el).forEach((row)=>{
-      const sid=row.dataset.cqRow;
-      const inp=$('input[type="checkbox"]',row);
-      if(!inp)return;
-      inp.addEventListener('change',()=>{
-        if(inp.checked){
-          if(selected.size>=MAX_PICK){
-            inp.checked=false;
-            if(window.DVToast)DVToast(tr('Up to 3 suppliers per request — uncheck one to swap.'),{info:true});
-            return;
-          }
-          selected.add(sid);
-        }else{
-          selected.delete(sid);
-        }
+      const pick=()=>{
+        selectedId=row.dataset.cqRow;
         syncModal();
+      };
+      row.addEventListener('click',(e)=>{
+        if(e.target.closest('[data-cq-prof]'))return;
+        pick();
+      });
+      row.addEventListener('keydown',(e)=>{
+        if(e.key==='Enter'||e.key===' '){
+          if(e.target.closest('[data-cq-prof]'))return;
+          e.preventDefault();
+          pick();
+        }
       });
     });
 
@@ -940,7 +927,7 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
           if(idx>=DEFAULT_SHOW)row.hidden=!showAll;
         });
         moreBtn.setAttribute('aria-expanded',String(showAll));
-        moreBtn.textContent=showAll?tr('Show top 3'):tr(`Show all ${suppliers.length} matching suppliers`);
+        moreBtn.textContent=showAll?t2('收起','Show top 3'):t2(`查看全部 ${suppliers.length} 家`,`Show all ${suppliers.length}`);
       };
     }
 
@@ -951,51 +938,33 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
         const sid=btn.dataset.cqProf;
         const s=suppliers.find(x=>x.id===sid);
         if(!s)return;
-        const sName=t2(s.nameZh,s.nameEn);
-        const isPicked=selected.has(sid);
-        const backHtml=(DV.ui&&DV.ui.modalBack)?DV.ui.modalBack({label:'Back'}):`<button type="button" class="layer-back" data-close aria-label="Back">${ic('i-back','ic ic-18')}</button>`;
-        const pe=DV.openLayer({
-          kind:'modal',
-          nested:true,
-          label:sName,
-          opener:btn,
-          html:`${backHtml}${DV.X||''}
-            <h3 class="b03-cq-prof-h">${esc(sName)}</h3>
-            <p class="sub b03-cq-prof-h">${esc(t2('DVGO 已核验营业执照与旅行社资质 · 北京时间 (UTC+8)','Licence verified by DVGO · Beijing Time (UTC+8)'))}</p>
-            <div class="b03-cq-prof-meta">
-              <div class="b03-cq-prof-row"><span>${esc(t2('驻地与覆盖','Base & coverage'))}</span><strong>${esc(t2(s.baseZh,s.baseEn))}</strong></div>
-              <div class="b03-cq-prof-row"><span>${esc(t2('擅长业务','Specialties'))}</span><strong>${esc(t2(s.specZh,s.specEn))}</strong></div>
-              <div class="b03-cq-prof-row"><span>${esc(t2('可接人数','Group size'))}</span><strong>${esc(t2(s.groupZh,s.groupEn))}</strong></div>
-            </div>
-            <p class="b03-cq-prof-bio">${esc(t2(s.bioZh,s.bioEn))}</p>
-            <div class="layer-foot">
-              <button type="button" class="btn btn--m btn--line" data-cq-back>Back</button>
-              <button type="button" class="btn btn--m ${isPicked?'btn--line':'btn--brand'}" id="b03-cq-prof-tog">${isPicked?tr('Remove from request'):tr('Add to request')}</button>
-            </div>`
-        });
-        const goBack=()=>DV.closeLayer();
-        $('.layer-back',pe)?.addEventListener('click',goBack);
-        $('[data-cq-back]',pe)?.addEventListener('click',goBack);
-        $('#b03-cq-prof-tog',pe)?.addEventListener('click',()=>{
-          if(selected.has(sid)){
-            selected.delete(sid);
-            syncModal();
-            DV.closeLayer();
-          }else{
-            if(selected.size>=MAX_PICK){
-              if(window.DVToast)DVToast(tr('Up to 3 suppliers per request — uncheck one to swap.'),{info:true});
-              return;
+        if(window.DVB06&&typeof DVB06.openSupplier==='function'){
+          DVB06.openSupplier(sid,{
+            fromModal:true,
+            liveData:s,
+            onSelect:(pickedId)=>{
+              selectedId=pickedId||sid;
+              syncModal();
+              const miss=!(destIn?.value||'').trim()?destIn:!(whenIn?.value||'').trim()?whenIn:!(paxIn?.value||'').trim()?paxIn:null;
+              if(miss)setTimeout(()=>miss.focus(),40);
             }
-            selected.add(sid);
-            syncModal();
-            DV.closeLayer();
-          }
-        });
+          });
+          return;
+        }
+        selectedId=sid;
+        syncModal();
       });
     });
 
     const assistBtn=$('#b03-cq-assist',el);
     if(assistBtn){
+      const curDest=(destIn?.value||'').trim();
+      const curPax=(paxIn?.value||'').trim();
+      const snapKey=`cq:${curDest.toLowerCase()}:${curPax.toLowerCase()}`;
+      if(window.DVB06&&DVB06.isAssistBlocked&&DVB06.isAssistBlocked(snapKey)){
+        assistBtn.disabled=true;
+        assistBtn.textContent=t2('已提交协助','Request sent');
+      }
       assistBtn.onclick=()=>{
         const dest=(destIn?.value||'').trim();
         const when=(whenIn?.value||'').trim();
@@ -1003,10 +972,27 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
         if(!dest||!when||!pax){
           if(errEl)errEl.hidden=false;
           [destIn,whenIn,paxIn].forEach(i=>{if(i&&!(i.value||'').trim())i.classList.add('is-err')});
+          (!dest?destIn:!when?whenIn:paxIn)?.focus();
+          return;
+        }
+        const sk=`cq:${dest.toLowerCase()}:${pax.toLowerCase()}`;
+        if(window.DVB06&&typeof DVB06.openPlatformAssist==='function'){
+          DVB06.openPlatformAssist({
+            scene:'custom-modal',
+            snapshotKey:sk,
+            summary:{dest,days:when,pax,lang:t2('按需确认','To confirm')},
+            nested:true,
+            opener:assistBtn,
+            onSuccess:()=>{
+              assistBtn.disabled=true;
+              assistBtn.textContent=t2('已提交协助','Request sent');
+              DV.closeLayer();
+            }
+          });
           return;
         }
         DV.closeLayer();
-        if(window.DVToast)DVToast(tr('Received — we’ll follow up by email within 1 business day.'));
+        if(window.DVToast)DVToast(t2('已收到，1 个工作日内邮件联系','Received — email reply in 1 business day'));
       };
     }
   };
@@ -1018,11 +1004,10 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
     suppliers=curMatch.list;
     matchedCls=curMatch.matchedCls;
     if(!curMatch.hasCity){
-      selected.clear();
+      selectedId='';
       showAll=false;
-    }else if(!prevHad&&suppliers.length){
-      selected.clear();
-      suppliers.slice(0,Math.min(2,suppliers.length)).forEach(s=>selected.add(s.id));
+    }else if((!prevHad||!suppliers.some(s=>s.id===selectedId))&&suppliers.length){
+      selectedId=suppliers[0].id;
     }
     if(supsSlot){
       supsSlot.innerHTML=renderSupsInner();
@@ -1055,7 +1040,7 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
         (!dest?destIn:!when?whenIn:paxIn)?.focus();
         return;
       }
-      const chosenIds=[...selected];
+      const chosenIds=selectedId?[selectedId]:[];
       if(!chosenIds.length)return;
       const chosen=chosenIds.map(id=>suppliers.find(x=>x.id===id)).filter(Boolean);
       const qRef='Q-'+String(Math.floor(700000+Math.random()*299999));

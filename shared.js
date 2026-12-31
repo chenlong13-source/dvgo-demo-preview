@@ -1000,6 +1000,7 @@ function mountGlobalFlowMenu(){
   const defaultTab=(()=>{
     if(curFile==='auth.html')return 'b02';
     if(curFile==='inbox.html'||HASH_P.get('inbox')||HASH_P.get('live'))return 'b12';
+    if(curFile==='trip.html'&&(HASH_P.get('b07')||HASH_P.get('at')==='s-sups'))return 'b07';
     if(curFile==='trip.html'&&(HASH_P.get('b06')||HASH_P.get('at')==='s-products'))return 'b06';
     if(curFile==='trip.html'&&HASH_P.get('b09'))return 'b09';
     if(curFile==='trip.html'&&HASH_P.get('b04'))return 'b04';
@@ -1015,6 +1016,7 @@ function mountGlobalFlowMenu(){
     ['b03','B03 AI对话'],
     ['b04','B04 每日行程'],
     ['b06','B06 商品与详情'],
+    ['b07','B07 服务商档案'],
     ['b09','B09 轻量预算'],
     ['b12','B12 通知中心'],
     ['trade','交易与详情']
@@ -1025,6 +1027,7 @@ function mountGlobalFlowMenu(){
     ['b03','B03 AI Chat'],
     ['b04','B04 Itinerary'],
     ['b06','B06 Products'],
+    ['b07','B07 Suppliers'],
     ['b09','B09 Budget'],
     ['b12','B12 Inbox'],
     ['trade','Commerce']
@@ -1251,6 +1254,39 @@ function mountGlobalFlowMenu(){
         ['trip.html#b06=capfail','15. Capacity unavailable intercept'],
         ['trip.html#b06=feedback','16. Report issue modal (5–200 chars)'],
         ['trip.html#b07=drawer','17. Supplier profile → 1-layer back stack']
+      ]}
+    ],
+    b07:isZh?[
+      {lbl:'B07 v2.0 · 外卡匹配、企业档案抽屉与跨省分段',items:[
+        ['trip.html#at=s-sups','1. 常规 5 家（首展 3 家 + 展开 + 核验浮层）'],
+        ['trip.html#b07=drawer','2. 纯白企业档案抽屉（动态核验 + 案例 + 反馈）'],
+        ['trip.html#b07=segment','3. 跨省分段推荐（广东 + 广西 · 同商防重开）'],
+        ['trip.html#intent=over14&q=%E6%88%90%E9%83%BD20%E5%A4%A9','4. 需求级定制询价窗（单选 1 家 + 高层级抽屉）']
+      ]},
+      {lbl:'B07 v2.0 · 零匹配放宽、跨城兜底、拦截与锁态',items:[
+        ['trip.html#b07=filter-empty','5. 条件筛空一键放宽（法语 → 2 家 + 还原）'],
+        ['trip.html#b07=hard-empty','6. 硬条件筛空（18 人大团无放宽钮）'],
+        ['trip.html#b07=cross-city','7. 同省枢纽跨城兜底（浅橙跨城标）'],
+        ['trip.html#b07=zero','8. 真零匹配 + 平台协助弹窗（防刷校验）'],
+        ['trip.html#b07=timeout','9. 8 秒刷新超时保旧卡 + 重试恢复'],
+        ['trip.html#b07=invalid','10. 资格失效拦截 + 换其他服务商'],
+        ['trip.html#b07=ailock','11. AI 排程中只读锁态（保留档案与查看报价）']
+      ]}
+    ]:[
+      {lbl:'B07 v2.0 · Supplier Cards, Pure-White Profile & Segments',items:[
+        ['trip.html#at=s-sups','1. Default 5 suppliers (show 3 + expand + shield)'],
+        ['trip.html#b07=drawer','2. Pure-white profile drawer (permits + cases + orig)'],
+        ['trip.html#b07=segment','3. Cross-province segments (GD + GX · dedupe)'],
+        ['trip.html#intent=over14&q=20+days+in+Chengdu','4. Demand-level quote modal (pick 1 + top drawer)']
+      ]},
+      {lbl:'B07 v2.0 · Zero-Match Relax, Fallback, Intercept & Lock',items:[
+        ['trip.html#b07=filter-empty','5. Soft filter empty (relax French + reset)'],
+        ['trip.html#b07=hard-empty','6. Hard filter empty (18 guests · no relax)'],
+        ['trip.html#b07=cross-city','7. Same-province cross-city fallback'],
+        ['trip.html#b07=zero','8. True zero match + Ask DVGO modal'],
+        ['trip.html#b07=timeout','9. 8s timeout keeps old cards + Retry'],
+        ['trip.html#b07=invalid','10. Eligibility intercept + swap supplier'],
+        ['trip.html#b07=ailock','11. AI updating read-only lock']
       ]}
     ],
     b09:isZh?[

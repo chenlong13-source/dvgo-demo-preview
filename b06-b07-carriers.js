@@ -351,66 +351,388 @@
 
   const SUPPLIERS = [
     {
-      id: 'shanjv', avatar: 'img/pool-pond-house.jpg',
+      id: 'shanjv', group: 'profile', avatar: 'img/pool-pond-house.jpg',
       nameZh: '婺源山居旅行', nameEn: 'Wuyuan Hillside Travel',
-      roleZh: '驻地 婺源 · 地接社 · 可按行程定制', roleEn: 'Based in Wuyuan · Local DMC · Tailorable',
-      tzZh: '北京时间 (UTC+8) · 站内中英互译', tzEn: 'Beijing Time (UTC+8) · In-app EN/ZH translation',
-      descZh: '专注徽州古村慢游与外宾小团接待，自有车队与签约导游。', descEn: 'Focused on slow Huizhou village tours and international groups with local drivers and guides.',
+      roleZh: '婺源 · 地接社', roleEn: 'Wuyuan · Local DMC',
+      metaExtraZh: '成立于 2016 年 · 31–100 人', metaExtraEn: 'Est. 2016 · 31–100 staff',
+      tzZh: '北京时间 · 自动互译', tzEn: 'UTC+8 · Auto-translate',
+      permits: ['agency'],
+      certZh: '江西省旅游协会会员', certEn: 'Jiangxi Tourism Association',
+      descZh: '专注徽州古村慢游与外宾小团接待，自有车队与签约导游。',
+      descEn: 'Slow Huizhou village trips and international small groups with in-house drivers.',
       selfZh: ['婺源', '景德镇', '黄山', '宏村'], selfEn: ['Wuyuan', 'Jingdezhen', 'Huangshan', 'Hongcun'],
       partnerZh: ['杭州', '上海'], partnerEn: ['Hangzhou', 'Shanghai'],
-      fitsZh: [{ ok: true, t: '自营 婺源 · 景德镇 · 黄山' }, { ok: true, t: '英语 / 中文导游' }, { ok: true, t: '1–12 人私家团' }],
-      fitsEn: [{ ok: true, t: 'Direct in Wuyuan · Jingdezhen · Huangshan' }, { ok: true, t: 'English / Chinese guides' }, { ok: true, t: '1–12 guests private' }],
+      fitsZh: [
+        { ok: true, t: '自营覆盖 婺源 · 景德镇 · 黄山' },
+        { ok: true, t: '英语 / 中文导游' },
+        { ok: true, t: '可接 1–12 人' },
+        { ok: true, t: '提供 酒店 · 用车 · 活动 · 导游' },
+      ],
+      fitsEn: [
+        { ok: true, t: 'Direct: Wuyuan · Jingdezhen · Huangshan' },
+        { ok: true, t: 'English / Chinese guides' },
+        { ok: true, t: 'Groups of 1–12' },
+        { ok: true, t: 'Hotels · Cars · Activities · Guides' },
+      ],
       bizZh: '定制私家团 · 跟团游（散客 / 家庭 / 企业）', bizEn: 'Private custom & guided tours (FIT / family / corporate)',
-      paxZh: '1–12 人 · 最短提前 3 天预订', paxEn: '1–12 guests · Min 3 days ahead',
+      paxZh: '1–12 人 · 建议提前 3 天', paxEn: '1–12 guests · 3+ days ahead',
       langsZh: '英语 · 中文 · 日语', langsEn: 'English · Chinese · Japanese',
-      typesZh: '线路 · 酒店 · 活动 · 用车 · 导游', typesEn: 'Routes · Hotels · Activities · Cars · Guides',
-      customZh: '支持按行程全定制或在标准线路上微调', customEn: 'Full custom itinerary or tailor standard routes',
-      promiseZh: '站内中英互译 · 特殊饮食与需求可在询价中沟通', promiseEn: 'In-app EN/ZH translation · Special notes via quote chat',
+      typesZh: '酒店 · 活动 · 接送 · 用车 · 导游', typesEn: 'Hotels · Activities · Transfers · Cars · Guides',
+      resourcesZh: '自有 5–15 座商务车 12 辆 · 持证双语导游 18 人 · 24h 应急联络',
+      resourcesEn: '12 in-house 5–15 seat MPVs · 18 licensed bilingual guides · 24/7 support',
+      customZh: '可全新定制，或按标准线路调整', customEn: 'Full custom or tailor standard routes',
+      promiseZh: '出发前 7 天免费退改（具体以产品为准）；服务商自填参考：询价 4 小时内响应。',
+      promiseEn: 'Free cancel 7+ days ahead (product terms apply); self-reported reply within 4h.',
+      cases: [
+        {
+          titleZh: '欧洲 4 人徽州 5 日慢游', titleEn: '4-guest European Huizhou 5-day slow trip',
+          metaZh: '婺源 · 宏村 · 4 人 · 定制私家团', metaEn: 'Wuyuan · Hongcun · 4 guests · Private custom',
+          hlZh: '错峰乘缆车上篁岭，安排古院私享炒茶体验。', hlEn: 'Off-peak Huangling cableway and private courtyard tea roasting.',
+        },
+        {
+          titleZh: '新加坡家庭 6 人瓷都古村 4 日', titleEn: '6-guest Singapore family 4-day craft loop',
+          metaZh: '婺源 · 景德镇 · 6 人 · 亲子家庭', metaEn: 'Wuyuan · Jingdezhen · 6 guests · Family',
+          hlZh: '专车衔接窑口拉坯，两晚连住古城不换房。', hlEn: 'Private MPV to porcelain studios with one 2-night old-town base.',
+        },
+      ],
       services: [
-        { type: 'route', id: 'wuyuan-3d', nameZh: '婺源徽州古村与梯田 3 日慢游', nameEn: 'Wuyuan Villages & Terraces 3-Day Route', subZh: '整程线路 · 3 天 2 晚 · 含班期', subEn: 'Whole-trip route · 3d 2n · Fixed dates', origCur: 'USD', price: 298, sufZh: ' 起 / 人', sufEn: ' / person', img: 'img/huangling.jpg' },
+        { type: 'route', id: 'wuyuan-3d', featured: true, nameZh: '婺源徽州古村与梯田 3 日慢游', nameEn: 'Wuyuan Villages & Terraces 3-Day Route', subZh: '整程线路 · 3 天 2 晚 · 含班期', subEn: 'Whole-trip route · 3d 2n · Fixed dates', origCur: 'USD', price: 298, sufZh: ' 起 / 人', sufEn: ' / person', img: 'img/huangling.jpg' },
         { type: 'single', id: 'lakeside', nameZh: '湖畔庭院酒店', nameEn: 'Lakeside Courtyard Hotel', subZh: '四星 · 含早 · 英语 / 中文', subEn: '4-star · Breakfast · EN / ZH', origCur: 'CNY', price: 620, sufZh: ' / 间·晚', sufEn: ' / room·night', img: 'img/pool-pond-house.jpg' },
-        { type: 'single', id: 'huangling', nameZh: '篁岭古村含往返缆车', nameEn: 'Huangling Village & Cable Car', subZh: '景点 · 实名入场 · 含缆车', subEn: 'Attraction · ID entry · Cable car', origCur: 'CNY', price: 145, sufZh: ' 起 / 人', sufEn: ' / person', img: 'img/huangling.jpg' },
+        { type: 'single', id: 'huangling', nameZh: '篁岭古村含往返缆车', nameEn: 'Huangling Village & Cable Car', subZh: '活动 · 实名入场 · 含缆车', subEn: 'Activity · ID entry · Cable car', origCur: 'CNY', price: 145, sufZh: ' 起 / 人', sufEn: ' / person', img: 'img/huangling.jpg' },
       ],
     },
     {
-      id: 'nanyue', avatar: 'img/pool-tea-bowls.jpg',
+      id: 'nanyue', group: 'profile', avatar: 'img/pool-tea-bowls.jpg',
       nameZh: '瓷都商旅定制社', nameEn: 'Jingdezhen Craft & Custom Travel',
-      roleZh: '驻地 景德镇 · 旅行社 · 商务与全定制', roleEn: 'Based in Jingdezhen · Travel agency · Business & custom',
-      tzZh: '北京时间 (UTC+8) · 站内中英互译', tzEn: 'Beijing Time (UTC+8) · In-app EN/ZH translation',
-      descZh: '承接景德镇窑口考察、陶瓷采购团与外宾多语定制方案。', descEn: 'Specializes in kiln visits, ceramic sourcing trips and multilingual custom plans.',
+      roleZh: '景德镇 · 旅行社', roleEn: 'Jingdezhen · Travel agency',
+      metaExtraZh: '成立于 2018 年 · 11–30 人', metaExtraEn: 'Est. 2018 · 11–30 staff',
+      tzZh: '北京时间 · 自动互译', tzEn: 'UTC+8 · Auto-translate',
+      permits: ['agency', 'outbound'],
+      certZh: '景德镇入境旅游协作单位', certEn: 'Jingdezhen Inbound Tourism Partner',
+      descZh: '承接景德镇与婺源多语全定制、企业考察及同业包团。',
+      descEn: 'Multilingual custom trips, sourcing delegations and trade groups in Jingdezhen & Wuyuan.',
       selfZh: ['景德镇', '瑶里', '婺源', '九江'], selfEn: ['Jingdezhen', 'Yaoli', 'Wuyuan', 'Jiujiang'],
       partnerZh: ['南昌', '黄山'], partnerEn: ['Nanchang', 'Huangshan'],
-      fitsZh: [{ ok: true, t: '自营 景德镇 · 瑶里 · 婺源' }, { ok: true, t: '英语 / 法语 / 日语' }, { ok: true, t: '1–30 人 · 接企业与同业团' }],
-      fitsEn: [{ ok: true, t: 'Direct in Jingdezhen · Yaoli · Wuyuan' }, { ok: true, t: 'EN / FR / JA' }, { ok: true, t: '1–30 guests · Corporate & trade' }],
-      bizZh: '定制私家团 · 商务考察（散客 / 企业 / 同业）', bizEn: 'Custom private & business delegations',
-      paxZh: '1–30 人 · 最短提前 5 天预订', paxEn: '1–30 guests · Min 5 days ahead',
+      fitsZh: [
+        { ok: true, t: '自营覆盖 景德镇 · 婺源 · 瑶里' },
+        { ok: true, t: '英语 / 法语 / 日语导游' },
+        { ok: true, t: '可接 1–30 人' },
+        { ok: true, t: '擅长 企业考察 · 同业定制' },
+      ],
+      fitsEn: [
+        { ok: true, t: 'Direct: Jingdezhen · Wuyuan · Yaoli' },
+        { ok: true, t: 'EN / FR / JA guides' },
+        { ok: true, t: 'Groups of 1–30' },
+        { ok: true, t: 'Corporate & trade groups' },
+      ],
+      bizZh: '定制私家团 · 商务考察（散客 / 企业 / 同业）', bizEn: 'Custom private & business groups (FIT / corporate / trade)',
+      paxZh: '1–30 人 · 建议提前 5 天', paxEn: '1–30 guests · 5+ days ahead',
       langsZh: '英语 · 法语 · 日语 · 中文', langsEn: 'English · French · Japanese · Chinese',
-      typesZh: '线路 · 酒店 · 用车 · 翻译 · 导游 · 活动', typesEn: 'Routes · Hotels · Cars · Interpreters · Guides · Activities',
-      customZh: '支持按采购与考察日程全定制报价', customEn: 'Full custom quote by schedule',
-      promiseZh: '站内中英互译 · 出具正式明细报价单', promiseEn: 'In-app EN/ZH translation · Itemized formal quotes',
+      typesZh: '酒店 · 活动 · 用车 · 导游 · 翻译', typesEn: 'Hotels · Activities · Cars · Guides · Interpreters',
+      resourcesZh: '合作 7–33 座车队 · 英/法/日口译 · 独立窑口预约资源',
+      resourcesEn: 'Partner 7–33 seat fleet · EN/FR/JA interpreters · Private studio access',
+      customZh: '可全新定制（纯定制报价）', customEn: 'Full custom quotes',
+      promiseZh: '出具正式明细报价单；服务商自填参考：询价 6 小时内响应。',
+      promiseEn: 'Itemized quotes for corporate review; self-reported reply within 6h.',
+      cases: [
+        {
+          titleZh: '法国买手 8 人景德镇陶瓷考察 4 日', titleEn: '8-guest French buyer 4-day ceramics visit',
+          metaZh: '景德镇 · 婺源 · 8 人 · 企业考察', metaEn: 'Jingdezhen · Wuyuan · 8 guests · Corporate',
+          hlZh: '全程法语口译陪同走访 5 家独立窑口与陶溪川展厅。', hlEn: 'French interpreter across 5 independent studios and Taoxichuan.',
+        },
+      ],
+      services: [],
+    },
+    {
+      id: 'wannan', group: 'profile', avatar: 'img/pool-stone-bridge.jpg',
+      nameZh: '皖南人文旅行', nameEn: 'South Anhui Heritage Travel',
+      roleZh: '黄山 · 地接社', roleEn: 'Huangshan · Local DMC',
+      metaExtraZh: '', metaExtraEn: '',
+      tzZh: '北京时间 · 自动互译', tzEn: 'UTC+8 · Auto-translate',
+      permits: [],
+      certZh: '', certEn: '',
+      descZh: '主打黄山与宏村徽派人文路线，婺源段由本地伙伴协同承接。',
+      descEn: 'Huizhou heritage routes around Huangshan & Hongcun, partnering locally in Wuyuan.',
+      selfZh: ['黄山', '宏村'], selfEn: ['Huangshan', 'Hongcun'],
+      partnerZh: ['婺源'], partnerEn: ['Wuyuan'],
+      fitsZh: [
+        { ok: true, t: '合作覆盖 婺源（自营黄山）' },
+        { ok: true, t: '可接 2–16 人' },
+        { ok: false, t: '英语导游待确认' },
+      ],
+      fitsEn: [
+        { ok: true, t: 'Partner: Wuyuan (Direct: Huangshan)' },
+        { ok: true, t: 'Groups of 2–16' },
+        { ok: false, t: 'English guide to confirm' },
+      ],
+      bizZh: '定制私家团 · 跟团游（散客 / 家庭）', bizEn: 'Private & guided tours (FIT / family)',
+      paxZh: '2–16 人 · 建议提前 7 天', paxEn: '2–16 guests · 7+ days ahead',
+      langsZh: '中文（英语导游待确认）', langsEn: 'Chinese (English guide to confirm)',
+      typesZh: '酒店 · 活动 · 用车 · 导游', typesEn: 'Hotels · Activities · Cars · Guides',
+      resourcesZh: '', resourcesEn: '',
+      customZh: '可在标准线路上调整', customEn: 'Tailorable on standard routes',
+      promiseZh: '具体退改以确认方案为准，支持站内自动互译沟通。',
+      promiseEn: 'Cancellation follows confirmed itinerary; auto-translated messaging.',
+      cases: [],
+      services: [],
+    },
+    {
+      id: 'shangrao', group: 'profile', avatar: 'img/pool-terrace-gold.jpg',
+      nameZh: '上饶徽韵定制', nameEn: 'Shangrao Huiyun Custom',
+      roleZh: '上饶 · 地接社', roleEn: 'Shangrao · Local DMC',
+      badgeZh: '覆盖上级市 上饶', badgeEn: 'Covers Shangrao', badgeCls: 'tag--upd b06-tag-muted',
+      metaExtraZh: '成立于 2019 年 · 11–30 人', metaExtraEn: 'Est. 2019 · 11–30 staff',
+      tzZh: '北京时间 · 自动互译', tzEn: 'UTC+8 · Auto-translate',
+      permits: ['agency', 'dest'],
+      certZh: '上饶入境地接认证会员', certEn: 'Shangrao Inbound DMC Member',
+      descZh: '覆盖上饶、三清山与婺源周边，擅长山水古村联游与包车安排。',
+      descEn: 'Covers Shangrao, Sanqingshan and nearby Wuyuan for private car village loops.',
+      selfZh: ['上饶', '三清山'], selfEn: ['Shangrao', 'Sanqingshan'],
+      partnerZh: ['婺源', '景德镇'], partnerEn: ['Wuyuan', 'Jingdezhen'],
+      fitsZh: [
+        { ok: true, t: '覆盖上级市 上饶' },
+        { ok: true, t: '英语 / 中文导游' },
+        { ok: true, t: '可接 2–20 人' },
+        { ok: true, t: '提供 酒店 · 用车 · 活动' },
+      ],
+      fitsEn: [
+        { ok: true, t: 'Covers Shangrao' },
+        { ok: true, t: 'English / Chinese guides' },
+        { ok: true, t: 'Groups of 2–20' },
+        { ok: true, t: 'Hotels · Cars · Activities' },
+      ],
+      bizZh: '定制私家团 · 家庭小团（散客 / 家庭）', bizEn: 'Private & family small groups',
+      paxZh: '2–20 人 · 建议提前 3 天', paxEn: '2–20 guests · 3+ days ahead',
+      langsZh: '英语 · 中文', langsEn: 'English · Chinese',
+      typesZh: '酒店 · 活动 · 接送 · 用车 · 导游', typesEn: 'Hotels · Activities · Transfers · Cars · Guides',
+      resourcesZh: '自有 7–19 座旅游车 8 辆 · 24h 应急联络',
+      resourcesEn: '8 in-house 7–19 seat coaches · 24/7 support',
+      customZh: '可全新定制，或按标准线路调整', customEn: 'Full custom or tailor standard routes',
+      promiseZh: '出发前 5 天免费退改（具体以产品为准）。',
+      promiseEn: 'Free cancel 5+ days ahead (product terms apply).',
+      cases: [
+        {
+          titleZh: '澳洲 4 人三清山与婺源 5 日私家团', titleEn: '4-guest Australian 5-day Sanqingshan & Wuyuan loop',
+          metaZh: '上饶 · 婺源 · 4 人 · 定制私家团', metaEn: 'Shangrao · Wuyuan · 4 guests · Private custom',
+          hlZh: '高铁上饶站专车无缝衔接索道与古村住宿。', hlEn: 'Direct MPV transfer from Shangrao HSR to cableways and village stays.',
+        },
+      ],
       services: [
-        { type: 'route', id: 'gandongbei-5d', nameZh: '赣东北古村与景德镇窑口 5 日线', nameEn: 'Northeast Jiangxi Villages & Kilns 5-Day Loop', subZh: '整程线路 · 5 天 4 晚 · 定向询价', subEn: 'Whole-trip route · 5d 4n · Quote on request', origCur: 'USD', price: 520, sufZh: ' 起 / 人', sufEn: ' / person', img: 'img/pool-hongcun-buildings.jpg' },
+        { type: 'route', id: 'shangrao-5d', featured: true, nameZh: '上饶三清山云海与婺源古村 5 日线', nameEn: 'Shangrao Sanqingshan & Wuyuan 5-Day Route', subZh: '整程线路 · 5 天 4 晚 · 含班期', subEn: 'Whole-trip route · 5d 4n · Fixed dates', origCur: 'USD', price: 680, sufZh: ' 起 / 人', sufEn: ' / person', img: 'img/pool-terrace-gold.jpg' },
       ],
     },
     {
-      id: 'wannan', avatar: 'img/pool-stone-bridge.jpg',
-      nameZh: '皖南人文旅行', nameEn: 'South Anhui Heritage Travel',
-      roleZh: '驻地 黄山 · 地接社 · 合作覆盖婺源', roleEn: 'Based in Huangshan · Local DMC · Partner coverage in Wuyuan',
-      tzZh: '北京时间 (UTC+8) · 站内中英互译', tzEn: 'Beijing Time (UTC+8) · In-app EN/ZH translation',
-      descZh: '主打黄山与宏村徽派人文路线，婺源段由本地伙伴协同承接。', descEn: 'Huizhou heritage routes around Huangshan & Hongcun, partnering locally in Wuyuan.',
-      selfZh: ['黄山', '宏村'], selfEn: ['Huangshan', 'Hongcun'],
-      partnerZh: ['婺源'], partnerEn: ['Wuyuan'],
-      fitsZh: [{ ok: true, t: '自营 黄山 · 宏村' }, { ok: true, t: '2–16 人' }, { ok: false, t: '英语导游需确认' }],
-      fitsEn: [{ ok: true, t: 'Direct in Huangshan · Hongcun' }, { ok: true, t: '2–16 guests' }, { ok: false, t: 'English guide to confirm' }],
-      bizZh: '跟团游 · 定制私家团（散客 / 家庭）', bizEn: 'Guided & private tours (FIT / family)',
-      paxZh: '2–16 人 · 最短提前 7 天预订', paxEn: '2–16 guests · Min 7 days ahead',
-      langsZh: '中文（英语导游需确认）', langsEn: 'Chinese (English guide to confirm)',
-      typesZh: '酒店 · 用车 · 导游 · 活动', typesEn: 'Hotels · Cars · Guides · Activities',
-      customZh: '可在标准线路上调整', customEn: 'Adjustable on standard routes',
-      promiseZh: '站内中英互译沟通', promiseEn: 'In-app EN/ZH translation',
-      services: [],
+      id: 'manxing', group: 'fallback', avatar: 'img/pool-brick-roofs.jpg',
+      nameZh: '江西漫行社', nameEn: 'Jiangxi Roam Travel',
+      roleZh: '南昌 · 旅行社', roleEn: 'Nanchang · Travel agency',
+      badgeZh: '在架覆盖 · 待确认', badgeEn: 'Listed · To confirm', badgeCls: 'tag--upd b06-tag-muted',
+      metaExtraZh: '', metaExtraEn: '',
+      tzZh: '北京时间 · 自动互译', tzEn: 'UTC+8 · Auto-translate',
+      permits: ['agency'],
+      certZh: '', certEn: '',
+      descZh: '提供江西多城在架车导与单品服务，定制能力需询价确认。',
+      descEn: 'Lists vehicles and single items across Jiangxi; custom scope confirmed via quote.',
+      selfZh: [], selfEn: [],
+      partnerZh: [], partnerEn: [],
+      fallbackCityZh: '婺源 · 上饶（由在架商品自动汇总）', fallbackCityEn: 'Wuyuan · Shangrao (from listed items)',
+      fitsZh: [
+        { ok: true, t: '在架商品覆盖 婺源' },
+        { ok: false, t: '服务能力待确认' },
+      ],
+      fitsEn: [
+        { ok: true, t: 'Listed items in Wuyuan' },
+        { ok: false, t: 'Full scope to confirm' },
+      ],
+      bizZh: '待确认', bizEn: 'To confirm',
+      paxZh: '待确认', paxEn: 'To confirm',
+      langsZh: '待确认', langsEn: 'To confirm',
+      typesZh: '用车 · 活动（其余待确认）', typesEn: 'Cars · Activities (others to confirm)',
+      resourcesZh: '', resourcesEn: '',
+      customZh: '待确认', customEn: 'To confirm',
+      promiseZh: '退改政策以具体预订商品或报价单为准。',
+      promiseEn: 'Policies follow each listed item or confirmed quote.',
+      cases: [],
+      services: [
+        { type: 'single', id: 'charter-sr', nameZh: '上饶发车 15 座中巴全天包车', nameEn: '15-Seat Minibus Full-Day Charter', subZh: '包车 · 可载 12 人 · 跨城发车', subEn: 'Charter · Up to 12 guests · Intercity', origCur: 'CNY', price: 1580, sufZh: ' / 车·天', sufEn: ' / car·day', img: 'img/street.jpg' },
+      ],
     },
   ];
+
+  // 跨省分段推荐示意服务商（#b07=segment：广东段广州 + 广西段桂林，含 1 家同商跨段防重开演示）
+  const SEG_SUPPLIERS = {
+    gd: [
+      {
+        id: 'gd_canton', group: 'profile', avatar: 'img/pool-street-dusk.jpg',
+        nameZh: '广府商旅地接', nameEn: 'Canton Trade & Leisure DMC',
+        roleZh: '广州 · 地接社', roleEn: 'Guangzhou · Local DMC',
+        tzZh: '北京时间 · 自动互译', tzEn: 'UTC+8 · Auto-translate',
+        permits: ['agency', 'outbound'],
+        descZh: '专注广交会展期车译、企业接待与岭南文化半日延展。',
+        descEn: 'Canton Fair cars, interpreters and Lingnan half-day city walks.',
+        selfZh: ['广州', '佛山', '深圳'], selfEn: ['Guangzhou', 'Foshan', 'Shenzhen'],
+        partnerZh: ['珠海'], partnerEn: ['Zhuhai'],
+        fitsZh: [{ ok: true, t: '自营覆盖 广州 · 深圳' }, { ok: true, t: '英语 / 法语导游' }, { ok: true, t: '可接 1–30 人' }, { ok: true, t: '提供 用车 · 翻译 · 酒店' }],
+        fitsEn: [{ ok: true, t: 'Direct: Guangzhou · Shenzhen' }, { ok: true, t: 'EN / FR guides' }, { ok: true, t: 'Groups of 1–30' }, { ok: true, t: 'Cars · Interpreters · Hotels' }],
+        bizZh: '商务考察 · 定制私家团（企业 / 散客）', bizEn: 'Corporate & private custom',
+        paxZh: '1–30 人 · 建议提前 3 天', paxEn: '1–30 guests · 3+ days ahead',
+        langsZh: '英语 · 法语 · 中文', langsEn: 'English · French · Chinese',
+        typesZh: '酒店 · 接送 · 用车 · 导游 · 翻译', typesEn: 'Hotels · Transfers · Cars · Guides · Interpreters',
+        resourcesZh: '自有 7–19 座商务车 15 辆 · 24h 应急联络', resourcesEn: '15 in-house MPVs · 24/7 support',
+        customZh: '可全新定制', customEn: 'Full custom quotes',
+        promiseZh: '展期专车提前 48 小时免费改期。', promiseEn: 'Free schedule change 48h ahead for fair cars.',
+        cases: [], services: [],
+      },
+      {
+        id: 'seg_lingnan', group: 'profile', avatar: 'img/pool-doorway-tree.jpg',
+        nameZh: '岭南山水定制社', nameEn: 'Lingnan Scenic Custom Travel',
+        roleZh: '广州 · 旅行社', roleEn: 'Guangzhou · Travel agency',
+        tzZh: '北京时间 · 自动互译', tzEn: 'UTC+8 · Auto-translate',
+        permits: ['agency'],
+        descZh: '覆盖粤桂高铁沿线，支持广州与桂林两段行程在同一会话沟通。',
+        descEn: 'Covers Guangdong & Guangxi HSR corridor; coordinate both regions in one chat.',
+        selfZh: ['广州', '佛山'], selfEn: ['Guangzhou', 'Foshan'],
+        partnerZh: ['桂林', '阳朔'], partnerEn: ['Guilin', 'Yangshuo'],
+        fitsZh: [{ ok: true, t: '自营覆盖 广州（合作桂林）' }, { ok: true, t: '英语 / 中文导游' }, { ok: true, t: '可接 2–18 人' }],
+        fitsEn: [{ ok: true, t: 'Direct: Guangzhou (Partner: Guilin)' }, { ok: true, t: 'English / Chinese guides' }, { ok: true, t: 'Groups of 2–18' }],
+        bizZh: '定制私家团 · 家庭出游', bizEn: 'Private custom & family trips',
+        paxZh: '2–18 人 · 建议提前 4 天', paxEn: '2–18 guests · 4+ days ahead',
+        langsZh: '英语 · 中文', langsEn: 'English · Chinese',
+        typesZh: '酒店 · 活动 · 接送 · 用车 · 导游', typesEn: 'Hotels · Activities · Transfers · Cars · Guides',
+        resourcesZh: '粤桂高铁接驳专车 · 双语向导团队', resourcesEn: 'HSR station transfers · Bilingual guides',
+        customZh: '可全新定制', customEn: 'Full custom quotes',
+        promiseZh: '同一行程多段安排可合并报价。', promiseEn: 'Can bundle multi-region legs in one quote.',
+        cases: [], services: [],
+      },
+      {
+        id: 'gd_bay', group: 'profile', avatar: 'img/pool-room-forest.jpg',
+        nameZh: '湾区慢游工坊', nameEn: 'Greater Bay Slow Journeys',
+        roleZh: '深圳 · 地接社', roleEn: 'Shenzhen · Local DMC',
+        tzZh: '北京时间 · 自动互译', tzEn: 'UTC+8 · Auto-translate',
+        permits: ['agency'],
+        descZh: '主打广州西关老街、顺德寻味与粤港澳短途私家包车。',
+        descEn: 'Cantonese food walks in Guangzhou & Shunde with private day cars.',
+        selfZh: ['广州', '顺德', '深圳'], selfEn: ['Guangzhou', 'Shunde', 'Shenzhen'],
+        partnerZh: [], partnerEn: [],
+        fitsZh: [{ ok: true, t: '自营覆盖 广州 · 顺德' }, { ok: true, t: '英语 / 中文导游' }, { ok: true, t: '可接 1–10 人' }],
+        fitsEn: [{ ok: true, t: 'Direct: Guangzhou · Shunde' }, { ok: true, t: 'English / Chinese guides' }, { ok: true, t: 'Groups of 1–10' }],
+        bizZh: '定制私家团（散客 / 家庭）', bizEn: 'Private custom (FIT / family)',
+        paxZh: '1–10 人 · 建议提前 2 天', paxEn: '1–10 guests · 2+ days ahead',
+        langsZh: '英语 · 中文', langsEn: 'English · Chinese',
+        typesZh: '活动 · 接送 · 用车 · 导游', typesEn: 'Activities · Transfers · Cars · Guides',
+        resourcesZh: '', resourcesEn: '',
+        customZh: '可全新定制', customEn: 'Full custom quotes',
+        promiseZh: '出发前 3 天免费退改。', promiseEn: 'Free cancel 3+ days ahead.',
+        cases: [], services: [],
+      },
+    ],
+    gx: [
+      {
+        id: 'gx_lijiang', group: 'profile', avatar: 'img/pool-village-reflect2.jpg',
+        nameZh: '漓江山水行旅', nameEn: 'Li River Trails DMC',
+        roleZh: '桂林 · 地接社', roleEn: 'Guilin · Local DMC',
+        tzZh: '北京时间 · 自动互译', tzEn: 'UTC+8 · Auto-translate',
+        permits: ['agency', 'dest'],
+        descZh: '桂林与阳朔本地自营车导，熟悉漓江竹筏、龙脊梯田与喀斯特骑行。',
+        descEn: 'Guilin & Yangshuo local team for Li River rafting, Longji terraces and cycling.',
+        selfZh: ['桂林', '阳朔', '龙胜'], selfEn: ['Guilin', 'Yangshuo', 'Longsheng'],
+        partnerZh: ['南宁'], partnerEn: ['Nanning'],
+        fitsZh: [{ ok: true, t: '自营覆盖 桂林 · 阳朔' }, { ok: true, t: '英语 / 中文导游' }, { ok: true, t: '可接 1–16 人' }, { ok: true, t: '提供 酒店 · 用车 · 活动 · 导游' }],
+        fitsEn: [{ ok: true, t: 'Direct: Guilin · Yangshuo' }, { ok: true, t: 'English / Chinese guides' }, { ok: true, t: 'Groups of 1–16' }, { ok: true, t: 'Hotels · Cars · Activities · Guides' }],
+        bizZh: '定制私家团 · 户外亲子（散客 / 家庭）', bizEn: 'Private custom & outdoor family',
+        paxZh: '1–16 人 · 建议提前 3 天', paxEn: '1–16 guests · 3+ days ahead',
+        langsZh: '英语 · 中文 · 法语', langsEn: 'English · Chinese · French',
+        typesZh: '酒店 · 活动 · 接送 · 用车 · 导游', typesEn: 'Hotels · Activities · Transfers · Cars · Guides',
+        resourcesZh: '自有 7–15 座车 10 辆 · 24h 应急联络', resourcesEn: '10 in-house MPVs · 24/7 support',
+        customZh: '可全新定制', customEn: 'Full custom quotes',
+        promiseZh: '出发前 5 天免费退改。', promiseEn: 'Free cancel 5+ days ahead.',
+        cases: [], services: [],
+      },
+      {
+        id: 'seg_lingnan', group: 'profile', avatar: 'img/pool-doorway-tree.jpg',
+        nameZh: '岭南山水定制社', nameEn: 'Lingnan Scenic Custom Travel',
+        roleZh: '广州 · 旅行社', roleEn: 'Guangzhou · Travel agency',
+        tzZh: '北京时间 · 自动互译', tzEn: 'UTC+8 · Auto-translate',
+        permits: ['agency'],
+        descZh: '覆盖粤桂高铁沿线，支持广州与桂林两段行程在同一会话沟通。',
+        descEn: 'Covers Guangdong & Guangxi HSR corridor; coordinate both regions in one chat.',
+        selfZh: ['广州', '佛山'], selfEn: ['Guangzhou', 'Foshan'],
+        partnerZh: ['桂林', '阳朔'], partnerEn: ['Guilin', 'Yangshuo'],
+        fitsZh: [{ ok: true, t: '合作覆盖 桂林 · 阳朔' }, { ok: true, t: '英语 / 中文导游' }, { ok: true, t: '可接 2–18 人' }],
+        fitsEn: [{ ok: true, t: 'Partner: Guilin · Yangshuo' }, { ok: true, t: 'English / Chinese guides' }, { ok: true, t: 'Groups of 2–18' }],
+        bizZh: '定制私家团 · 家庭出游', bizEn: 'Private custom & family trips',
+        paxZh: '2–18 人 · 建议提前 4 天', paxEn: '2–18 guests · 4+ days ahead',
+        langsZh: '英语 · 中文', langsEn: 'English · Chinese',
+        typesZh: '酒店 · 活动 · 接送 · 用车 · 导游', typesEn: 'Hotels · Activities · Transfers · Cars · Guides',
+        resourcesZh: '粤桂高铁接驳专车 · 双语向导团队', resourcesEn: 'HSR station transfers · Bilingual guides',
+        customZh: '可全新定制', customEn: 'Full custom quotes',
+        promiseZh: '同一行程多段安排可合并报价。', promiseEn: 'Can bundle multi-region legs in one quote.',
+        cases: [], services: [],
+      },
+      {
+        id: 'gx_yangshuo', group: 'profile', avatar: 'img/pool-terrace-green.jpg',
+        nameZh: '阳朔田园定制', nameEn: 'Yangshuo Karst Custom',
+        roleZh: '阳朔 · 地接社', roleEn: 'Yangshuo · Local DMC',
+        tzZh: '北京时间 · 自动互译', tzEn: 'UTC+8 · Auto-translate',
+        permits: ['agency'],
+        descZh: '扎根遇龙河畔，专注精品民宿、私家徒步与摄影定制。',
+        descEn: 'Based by Yulong River for boutique stays, private hikes and photo tours.',
+        selfZh: ['阳朔', '桂林'], selfEn: ['Yangshuo', 'Guilin'],
+        partnerZh: [], partnerEn: [],
+        fitsZh: [{ ok: true, t: '自营覆盖 阳朔 · 桂林' }, { ok: true, t: '英语 / 中文导游' }, { ok: true, t: '可接 1–8 人' }],
+        fitsEn: [{ ok: true, t: 'Direct: Yangshuo · Guilin' }, { ok: true, t: 'English / Chinese guides' }, { ok: true, t: 'Groups of 1–8' }],
+        bizZh: '精品小团（散客 / 家庭）', bizEn: 'Boutique small groups',
+        paxZh: '1–8 人 · 建议提前 3 天', paxEn: '1–8 guests · 3+ days ahead',
+        langsZh: '英语 · 中文', langsEn: 'English · Chinese',
+        typesZh: '酒店 · 活动 · 用车 · 导游', typesEn: 'Hotels · Activities · Cars · Guides',
+        resourcesZh: '', resourcesEn: '',
+        customZh: '可全新定制', customEn: 'Full custom quotes',
+        promiseZh: '出发前 5 天免费退改。', promiseEn: 'Free cancel 5+ days ahead.',
+        cases: [], services: [],
+      },
+    ],
+  };
+
+  // 同省枢纽跨城兜底示意服务商（#b07=cross-city：瑶里本城无覆盖 → 同省南昌/上饶跨城候选）
+  const CROSS_SUPPLIERS = [
+    {
+      id: 'cx_nanchang', group: 'cross', avatar: 'img/pool-brick-roofs.jpg',
+      nameZh: '赣鄱入境定制社', nameEn: 'Ganpo Inbound Travel',
+      roleZh: '南昌 · 旅行社', roleEn: 'Nanchang · Travel agency',
+      badgeZh: '跨城服务商 · 需确认', badgeEn: 'Nearby · Confirm service', badgeCls: 'tag--upd b06-tag-warn',
+      tzZh: '北京时间 · 自动互译', tzEn: 'UTC+8 · Auto-translate',
+      permits: ['agency', 'outbound'],
+      descZh: '常驻省会南昌，可按行程调派车导前往赣东北古镇，具体需询价确认。',
+      descEn: 'Based in Nanchang; can dispatch cars and guides across Jiangxi on confirmation.',
+      selfZh: ['南昌', '庐山'], selfEn: ['Nanchang', 'Lushan'],
+      partnerZh: ['景德镇', '上饶'], partnerEn: ['Jingdezhen', 'Shangrao'],
+      fitsZh: [{ ok: true, t: '同省枢纽 南昌出发' }, { ok: true, t: '英语 / 中文导游' }, { ok: false, t: '瑶里当地接待需确认' }],
+      fitsEn: [{ ok: true, t: 'Same-province hub: Nanchang' }, { ok: true, t: 'English / Chinese guides' }, { ok: false, t: 'Yaoli local service to confirm' }],
+      bizZh: '定制私家团 · 商务接待', bizEn: 'Private custom & corporate',
+      paxZh: '1–25 人 · 建议提前 5 天', paxEn: '1–25 guests · 5+ days ahead',
+      langsZh: '英语 · 中文 · 日语', langsEn: 'English · Chinese · Japanese',
+      typesZh: '酒店 · 活动 · 接送 · 用车 · 导游', typesEn: 'Hotels · Activities · Transfers · Cars · Guides',
+      resourcesZh: '省内跨城车队 · 双语领队', resourcesEn: 'Province-wide fleet · Bilingual guides',
+      customZh: '可全新定制', customEn: 'Full custom quotes',
+      promiseZh: '跨城调车费用将在报价单中逐项列明。', promiseEn: 'Intercity dispatch fees itemized in quote.',
+      cases: [], services: [],
+    },
+    {
+      ...SUPPLIERS[3],
+      id: 'cx_shangrao',
+      group: 'cross',
+      badgeZh: '跨城服务商 · 需确认', badgeEn: 'Nearby · Confirm service', badgeCls: 'tag--upd b06-tag-warn',
+      fitsZh: [{ ok: true, t: '同省枢纽 上饶出发' }, { ok: true, t: '英语 / 中文导游' }, { ok: false, t: '瑶里当地接待需确认' }],
+      fitsEn: [{ ok: true, t: 'Same-province hub: Shangrao' }, { ok: true, t: 'English / Chinese guides' }, { ok: false, t: 'Yaoli local service to confirm' }],
+    },
+  ];
+
+  function findSupplierById(id) {
+    return SUPPLIERS.find((x) => x.id === id)
+      || SEG_SUPPLIERS.gd.find((x) => x.id === id)
+      || SEG_SUPPLIERS.gx.find((x) => x.id === id)
+      || CROSS_SUPPLIERS.find((x) => x.id === id)
+      || SUPPLIERS[0];
+  }
 
   const ROUTE_CHAPTERS = [
     {
@@ -603,7 +925,7 @@
     if (B06 === 'nopax') return 0;
     return (window.DVTRIP && DVTRIP.S && DVTRIP.S.pax) || 2;
   };
-  const isAiBusy = () => B06 === 'ai-busy' || !!document.querySelector('#b03-stop-btn:not([hidden])');
+  const isAiBusy = () => B06 === 'ai-busy' || B07 === 'ailock' || !!document.querySelector('#b03-stop-btn:not([hidden])');
   const isExpiredMode = () => (B06 === 'expired' && !st.expiredFixed) || B03 === 'expired';
   const isMultiCity = () => B06 === 'multicity';
 
@@ -620,8 +942,22 @@
     bookedRoutes: new Set(),
     expandedSups: new Set(),
     feedbackCounts: {}, // itemId -> count (max 3/day)
+    // B07 全量演示与运行态
+    b07ShowAll: false,
+    b07SegExpanded: { gd: false, gx: false },
+    b07Relaxed: false,
+    b07TimeoutFixed: false,
+    b07Retrying: false,
+    b07CheckingSup: null,
+    b07InvalidSups: new Set(B07 === 'invalid' ? ['shanjv'] : []),
+    b07RemovedSups: new Set(),
+    b07AssistSnapshots: new Set(),
+    b07AssistDaily: 0,
+    b07SupFbCounts: {},
+    b07OrigOpen: {},
+    b07SegActiveQuote: B07 === 'segment' ? { id: 'Q-616382', supId: 'seg_lingnan', hasQuote: false } : null,
     // 抽屉与跨抽屉 1 层返回栈（严格遵守 B07 v2.0 与 B06 v2.0.2）
-    drawer: null, // { type: 'route'|'single'|'supplier', id, data, returnTo: null|{type,id,data} }
+    drawer: null, // { type: 'route'|'single'|'supplier', id, data, returnTo: null|{type,id,data}, fromModal?: boolean, onSelect?: fn }
     expanded: false,
     activeDay: 1,
     activeCity: 1,
@@ -1269,75 +1605,418 @@
     });
   }
 
-  /* ───────── 7. 渲染 #s-sups（B07 三层净简服务商卡 · 外卡折叠直开无返回键） ───────── */
+  /* ───────── 7. 渲染 #s-sups（B07 v2.0 三层净简卡 + 全 10 态 + 核验浮层 + 320ms 实时校验 + 平台协助弹窗） ───────── */
   function findActiveTripQuote() {
+    if (B07 === 'ailock') return { id: 'Q-530914', supId: 'nanyue', hasQuote: true };
+    if (B07 === 'segment' && st.b07SegActiveQuote) return st.b07SegActiveQuote;
     if (!window.DVStore) return null;
     const tid = new URLSearchParams((location.hash || '').replace(/^#/, '')).get('tid') || 'wuyuan';
     const stObj = DVStore.get();
     for (const [qid, q] of Object.entries(stObj.quotes || {})) {
-      if (q && q.tripId === tid && !q.closed) return { id: qid, supId: (q.sups && q.sups[0]) || '' };
+      if (q && q.tripId === tid && !q.closed) {
+        const supId = (q.sups && q.sups[0]) || '';
+        const hasQuote = !!(q.quote && Object.keys(q.quote).length > 0);
+        return { id: qid, supId, hasQuote };
+      }
     }
     return null;
   }
 
-  function renderSuppliers() {
-    const ol = $('#s-sups .sups, #s-sups .b07-sups');
-    if (!ol) return;
-    const activeQ = findActiveTripQuote();
-    ol.className = 'sups b07-sups';
-    ol.innerHTML = SUPPLIERS.map((s) => {
-      const exp = st.expandedSups.has(s.id);
-      const fits = isEn() ? s.fitsEn : s.fitsZh;
-      const name = isEn() ? s.nameEn : s.nameZh;
-      const isQuoted = !!(activeQ && activeQ.supId === s.id);
-      return `
-        <li class="b07-sup" data-b07-sup="${s.id}">
-          <div class="b07-sup-head">
-            <div class="b07-sup-av"><img src="${s.avatar}" alt="${esc(name)}"></div>
-            <div class="b07-sup-id">
-              <div class="b07-sup-h"><h4>${esc(name)}</h4>${ic('verified', 'ic ic-16 is-ok')}</div>
-              <p class="b07-sup-sub">${esc(isEn() ? s.roleEn : s.roleZh)}</p>
-            </div>
-            <div class="b07-sup-acts">
-              <button type="button" class="btn btn--s btn--line" data-b07-open="${s.id}">${txt('企业档案', 'Profile')}</button>
-              ${isQuoted
-                ? `<a class="btn btn--s btn--added" href="quote.html#id=${encodeURIComponent(activeQ.id)}">${ic('check', 'ic ic-16')}<span>${txt('查看报价', 'View quote')}</span></a>`
-                : `<button type="button" class="btn btn--s btn--brand-soft" data-quote="${s.id}">${txt('向这家询价', 'Request quote')}</button>`}
-            </div>
-          </div>
-          <div class="b07-sup-mid">
-            <p class="b07-sup-desc">${esc(isEn() ? s.descEn : s.descZh)}</p>
-            <ul class="b07-sup-fits">
-              ${fits.map((f) => `<li class="${f.ok ? '' : 'is-todo'}">${ic(f.ok ? 'check' : 'ask', `ic ic-14${f.ok ? ' is-ok' : ''}`)}<span>${esc(f.t)}</span></li>`).join('')}
-            </ul>
-          </div>
-          <div class="b07-sup-foot">
-            <div class="b07-sup-foot-bar">
-              <span>${esc(isEn() ? s.tzEn : s.tzZh)}</span>
-              ${s.services.length
-                ? `<button type="button" class="b07-svtoggle" data-b07-sv="${s.id}" aria-expanded="${exp}"><span>${txt(`可直订服务 (${s.services.length})`, `Direct-book items (${s.services.length})`)}</span>${ic('down', 'ic ic-16')}</button>`
-                : `<span>${txt('支持按行程全定制报价', 'Full custom quotes available')}</span>`}
-            </div>
-            ${exp && s.services.length ? `
-              <div>
-                ${s.services.map((sv) => `
-                  <button type="button" class="b07-sup-mini" data-b07-jump="${sv.type}:${sv.id}">
-                    <span class="ph"><img src="${sv.img}" alt="${esc(isEn() ? sv.nameEn : sv.nameZh)}"></span>
-                    <div><strong>${esc(isEn() ? sv.nameEn : sv.nameZh)}</strong><span>${esc(isEn() ? sv.subEn : sv.subZh)}</span></div>
-                    <span class="num">${fmtCardPrice(sv.price, sv.origCur || 'USD', 'card', isEn() ? sv.sufEn : sv.sufZh)}</span>
-                  </button>`).join('')}
-              </div>` : ''}
-          </div>
-        </li>`;
-    }).join('');
-
-    $$('[data-b07-sup]', ol).forEach((li) => {
-      li.onclick = (e) => { if (!e.target.closest('button, a')) openDrawer('supplier', li.dataset.b07Sup, null, { returnTo: null }); };
+  function openShieldPopover(anchor) {
+    if (!window.DV || !DV.openLayer) return;
+    DV.openLayer({
+      kind: 'pop',
+      anchor,
+      label: txt('资质核验说明', 'Verification note'),
+      html: `
+        <div class="b07-shield-pop">
+          <strong>${ic('verified', 'ic ic-16')}<span>${txt('DVGO 入驻核验', 'DVGO Verified')}</span></strong>
+          <p>${txt('已核验入驻资质，非服务评分', 'Verified business, not a rating')}</p>
+        </div>`,
     });
-    $$('[data-b07-open]', ol).forEach((b) => {
+  }
+
+  function getAssistSnapshotKey(scene) {
+    if (scene === 'segment') return 'seg:gd-gx:6d';
+    if (scene === 'hard-empty') return 'hard:wuyuan:18pax';
+    if (scene === 'cross-city') return 'cross:yaoli:3d';
+    if (scene === 'filter-empty') return 'filter:wuyuan:4pax:fr';
+    return 'zero:ngari:5d';
+  }
+
+  function getAssistSummary(scene) {
+    if (scene === 'segment') {
+      return {
+        dest: txt('广州 · 桂林（跨省）', 'Guangzhou · Guilin'),
+        days: txt('6 天', '6 days'),
+        pax: txt('2 人', '2 guests'),
+        lang: txt('英语导游', 'English guide'),
+      };
+    }
+    if (scene === 'hard-empty') {
+      return {
+        dest: txt('婺源', 'Wuyuan'),
+        days: txt('3 天', '3 days'),
+        pax: txt('18 人', '18 guests'),
+        lang: txt('英语导游', 'English guide'),
+      };
+    }
+    if (scene === 'cross-city') {
+      return {
+        dest: txt('景德镇 · 瑶里', 'Yaoli, Jingdezhen'),
+        days: txt('3 天', '3 days'),
+        pax: txt('2 人', '2 guests'),
+        lang: txt('英语导游', 'English guide'),
+      };
+    }
+    if (scene === 'filter-empty') {
+      return {
+        dest: txt('婺源', 'Wuyuan'),
+        days: txt('3 天', '3 days'),
+        pax: txt('4 人', '4 guests'),
+        lang: txt('法语导游', 'French guide'),
+      };
+    }
+    return {
+      dest: txt('西藏 · 阿里', 'Ngari, Tibet'),
+      days: txt('5 天', '5 days'),
+      pax: txt('2 人', '2 guests'),
+      lang: txt('英语导游', 'English guide'),
+    };
+  }
+
+  function openPlatformAssistModal(sceneOrOpts = 'zero', opener = null) {
+    if (isAiBusy()) return;
+    const isObj = typeof sceneOrOpts === 'object' && sceneOrOpts !== null;
+    const scene = isObj ? (sceneOrOpts.scene || 'zero') : sceneOrOpts;
+    const snapKey = (isObj && sceneOrOpts.snapshotKey) || getAssistSnapshotKey(scene);
+    const customSum = (isObj && sceneOrOpts.summary) || null;
+    const nested = !!(isObj && sceneOrOpts.nested);
+    const onSuccess = (isObj && typeof sceneOrOpts.onSuccess === 'function') ? sceneOrOpts.onSuccess : null;
+    const modalOpener = (isObj && sceneOrOpts.opener) || opener;
+
+    if (st.b07AssistSnapshots.has(snapKey)) {
+      toast(txt('已提交协助，1 个工作日内邮件联系', 'Already submitted — email reply in 1 business day'), { info: true });
+      return;
+    }
+    if (st.b07AssistDaily >= 3) {
+      toast(txt('今日协助已达 3 次上限，明日 0 点恢复', 'Daily limit (3) reached — resets at 00:00 UTC+8'), { info: true });
+      return;
+    }
+    const u = window.DVStore ? DVStore.getUser() : { signedIn: true, email: 'kai.lin@dvgo.travel' };
+    if (u.signedIn === false && window.DVAuth) {
+      DVAuth.open({
+        mode: 'guest', scene: 'rfq',
+        onSuccess: () => {
+          if (window.DVNav) DVNav.account(true, DVStore.getUser().name || 'Kai Lin');
+          openPlatformAssistModal(sceneOrOpts, opener);
+        },
+      });
+      return;
+    }
+    const sum = customSum || getAssistSummary(scene);
+    const initEmail = (u && u.email) || '';
+    const el = DV.openLayer({
+      kind: 'modal',
+      nested,
+      label: txt('提交平台协助', 'Ask DVGO for help'),
+      opener: modalOpener,
+      html: `
+        ${DV.X || ''}
+        <h3>${txt('提交平台协助', 'Ask DVGO for help')}</h3>
+        <p class="sub">${txt('1 个工作日内邮件联系（非实时在线）', 'Email reply in 1 business day (not live chat)')}</p>
+        <div class="b07-assist-sum">
+          <div class="b07-assist-row"><span>${txt('目的地', 'Destination')}</span><strong>${esc(sum.dest)}</strong></div>
+          <div class="b07-assist-row"><span>${txt('行程与人数', 'Trip & guests')}</span><strong class="num">${esc(`${sum.days} · ${sum.pax}`)}</strong></div>
+          <div class="b07-assist-row"><span>${txt('导游语种', 'Language')}</span><strong>${esc(sum.lang)}</strong></div>
+        </div>
+        <div class="field">
+          <label for="b07-as-email">${txt('联系邮箱', 'Contact email')}</label>
+          <input type="email" class="input" id="b07-as-email" value="${esc(initEmail)}" placeholder="you@example.com" data-focus>
+          <p class="field-err" id="b07-as-err" role="alert" hidden>${ic('alert', 'ic ic-16')}<span>${txt('请输入有效邮箱地址', 'Enter a valid email address')}</span></p>
+        </div>
+        <div class="field">
+          <label for="b07-as-note">${txt('补充说明（选填）', 'Notes (optional)')}</label>
+          <textarea class="ta" id="b07-as-note" rows="3" placeholder="${txt('如：预算、出行日期或特殊需求', 'e.g. dates, budget or special needs')}"></textarea>
+          <div class="b06-fb-meta">
+            <span id="b07-as-hint">${txt('最多 500 字', 'Up to 500 characters')}</span>
+            <span class="num" id="b07-as-cnt">0 / 500</span>
+          </div>
+        </div>
+        <div class="layer-foot">
+          <button type="button" class="btn btn--m btn--line" data-close>${txt('取消', 'Cancel')}</button>
+          <button type="button" class="btn btn--m btn--brand" id="b07-as-go">${txt('提交协助', 'Submit')}</button>
+        </div>`,
+    });
+    const emIn = $('#b07-as-email', el);
+    const errEl = $('#b07-as-err', el);
+    const noteIn = $('#b07-as-note', el);
+    const cntEl = $('#b07-as-cnt', el);
+    const hintEl = $('#b07-as-hint', el);
+    const goBtn = $('#b07-as-go', el);
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const syncAssist = () => {
+      const em = emIn.value.trim();
+      const emOk = emailRe.test(em);
+      const len = noteIn.value.length;
+      const lenOk = len <= 500;
+      emIn.classList.toggle('is-err', em.length > 0 && !emOk);
+      errEl.hidden = em.length === 0 || emOk;
+      cntEl.textContent = `${len} / 500`;
+      noteIn.classList.toggle('is-err', !lenOk);
+      hintEl.textContent = lenOk ? txt('最多 500 字', 'Up to 500 characters') : txt('已超出 500 字上限', 'Exceeds 500-character limit');
+      goBtn.disabled = !emOk || !lenOk;
+    };
+    emIn.oninput = syncAssist;
+    noteIn.oninput = syncAssist;
+    syncAssist();
+    goBtn.onclick = () => {
+      if (goBtn.disabled) return;
+      goBtn.classList.add('is-loading');
+      goBtn.disabled = true;
+      emIn.disabled = true;
+      noteIn.disabled = true;
+      goBtn.innerHTML = `<i class="spin"></i>${txt('提交中…', 'Submitting…')}`;
+      setTimeout(() => {
+        st.b07AssistSnapshots.add(snapKey);
+        st.b07AssistDaily += 1;
+        DV.closeLayer();
+        renderSuppliers();
+        syncB07BottomBarLock();
+        if (onSuccess) onSuccess({ snapKey, daily: st.b07AssistDaily });
+        toast(txt('已收到，1 个工作日内邮件联系', 'Received — email reply in 1 business day'));
+      }, 320);
+    };
+  }
+
+  function openSupplierFeedbackModal(supId, supName) {
+    const used = st.b07SupFbCounts[supId] || 0;
+    if (used >= 3) {
+      toast(txt('今日已反馈达 3 次上限', 'Daily feedback limit (3) reached'), { info: true });
+      return;
+    }
+    const reasons = [
+      { id: 'scope', zh: '服务范围不符', en: 'Wrong coverage' },
+      { id: 'cred', zh: '资质或介绍有误', en: 'Wrong credentials' },
+      { id: 'lang', zh: '语种或能力不符', en: 'Wrong languages' },
+      { id: 'other', zh: '其他', en: 'Other' },
+    ];
+    let picked = 'scope';
+    const el = DV.openLayer({
+      kind: 'modal',
+      nested: true,
+      label: txt('反馈档案信息有误', 'Report profile issue'),
+      html: `
+        ${DV.X || ''}
+        <h3>${txt('信息有误？反馈', 'Report issue')}</h3>
+        <p class="sub">${esc(supName)}</p>
+        <div class="b06-fb-reasons" role="radiogroup" aria-label="${txt('问题类型', 'Issue type')}">
+          ${reasons.map((r, i) => `<button type="button" class="chip chip--s${i === 0 ? ' is-on' : ''}" role="radio" aria-checked="${i === 0}" data-b07-fbr="${r.id}">${esc(isEn() ? r.en : r.zh)}</button>`).join('')}
+        </div>
+        <div class="field">
+          <label for="b07-fb-ta" id="b07-fb-lbl">${txt('补充说明（选填）', 'Details (optional)')}</label>
+          <textarea class="ta" id="b07-fb-ta" rows="3" maxlength="200" placeholder="${txt('告诉我们哪项信息不准确', 'Tell us what looks inaccurate')}"></textarea>
+          <div class="b06-fb-meta">
+            <span id="b07-fb-hint">${txt('最多 200 字', 'Up to 200 characters')}</span>
+            <span class="num" id="b07-fb-cnt">0 / 200</span>
+          </div>
+        </div>
+        <div class="layer-foot">
+          <button type="button" class="btn btn--m btn--line" data-close>${txt('取消', 'Cancel')}</button>
+          <button type="button" class="btn btn--m btn--brand" id="b07-fb-go">${txt('提交反馈', 'Submit')}</button>
+        </div>`,
+    });
+    const ta = $('#b07-fb-ta', el);
+    const go = $('#b07-fb-go', el);
+    const lbl = $('#b07-fb-lbl', el);
+    const hint = $('#b07-fb-hint', el);
+    const cnt = $('#b07-fb-cnt', el);
+    const syncFb = () => {
+      const v = ta.value;
+      const trimmed = v.trim();
+      cnt.textContent = `${v.length} / 200`;
+      const needMore = picked === 'other' && trimmed.length < 5;
+      lbl.textContent = picked === 'other' ? txt('补充说明（必填 5–200 字）', 'Details (required, 5–200 chars)') : txt('补充说明（选填）', 'Details (optional)');
+      hint.textContent = needMore ? txt('请至少填写 5 个字', 'Enter at least 5 characters') : txt('最多 200 字', 'Up to 200 characters');
+      go.disabled = needMore;
+    };
+    $$('[data-b07-fbr]', el).forEach((b) => {
+      b.onclick = () => {
+        picked = b.dataset.b07Fbr;
+        $$('[data-b07-fbr]', el).forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', String(on)); });
+        syncFb();
+      };
+    });
+    ta.oninput = syncFb;
+    syncFb();
+    go.onclick = () => {
+      go.classList.add('is-loading');
+      go.disabled = true;
+      ta.disabled = true;
+      go.innerHTML = `<i class="spin"></i>${txt('提交中…', 'Submitting…')}`;
+      setTimeout(() => {
+        st.b07SupFbCounts[supId] = (st.b07SupFbCounts[supId] || 0) + 1;
+        DV.closeLayer();
+        if (st.drawer && st.drawer.type === 'supplier') renderDrawer();
+        toast(txt('已收到反馈，将尽快核实', 'Thanks — we’ll review this shortly'));
+      }, 320);
+    };
+  }
+
+  function triggerSupplierQuoteCheck(s, fromDrawer = false) {
+    if (isAiBusy() || st.b07CheckingSup) return;
+    if (st.b07InvalidSups.has(s.id)) return;
+    const u = window.DVStore ? DVStore.getUser() : { signedIn: true };
+    if (u.signedIn === false && window.DVAuth) {
+      DVAuth.open({
+        mode: 'guest', scene: 'rfq',
+        onSuccess: () => {
+          if (window.DVNav) DVNav.account(true, DVStore.getUser().name || 'Kai Lin');
+          triggerSupplierQuoteCheck(s, fromDrawer);
+        },
+      });
+      return;
+    }
+    st.b07CheckingSup = s.id;
+    renderSuppliers();
+    if (fromDrawer && st.drawer) renderDrawer();
+    setTimeout(() => {
+      st.b07CheckingSup = null;
+      if (B07 === 'invalid') {
+        st.b07InvalidSups.add(s.id);
+        renderSuppliers();
+        if (fromDrawer && st.drawer) renderDrawer();
+        toast(txt('该服务商暂不可承接本行程', 'This supplier can’t take this trip right now'), { info: true });
+        return;
+      }
+      if (fromDrawer) closeDrawer();
+      renderSuppliers();
+      if (window.DVB08QuoteFlow && DVB08QuoteFlow.openQuoteDrawer) {
+        DVB08QuoteFlow.openQuoteDrawer(s.id, { locked: true });
+        if (B07 === 'filter-empty' && st.b07Relaxed) {
+          const relaxNote = txt('放宽待核实项：档案未含法语导游，请核实能否调配。', 'Relaxed requirement: French guide not listed — please confirm availability.');
+          setTimeout(() => {
+            const showNoteBtn = $('#b08-show-note');
+            if (showNoteBtn) showNoteBtn.click();
+            setTimeout(() => {
+              const ta = $('#b08-td-note');
+              if (ta) { ta.value = relaxNote; ta.dispatchEvent(new Event('input', { bubbles: true })); }
+            }, 30);
+          }, 40);
+        }
+      } else {
+        const name = isEn() ? (s.nameEn || s.nameZh) : s.nameZh;
+        toast(txt(`已向 ${name} 发送询价`, `Quote sent to ${name}`));
+      }
+    }, 320);
+  }
+
+  function renderSupplierCardHtml(s, opts = {}) {
+    const exp = st.expandedSups.has(s.id);
+    const fitsBase = (isEn() ? s.fitsEn : s.fitsZh).slice(0, 4);
+    const fits = opts.relaxedTag
+      ? [...fitsBase.slice(0, 3), { ok: false, relax: true, t: txt('档案未含法语 · 需核实调配', 'French not listed · confirm via quote') }]
+      : fitsBase;
+    const isZhFallback = isEn() && !s.nameEn;
+    const name = isEn() ? (s.nameEn || s.nameZh) : s.nameZh;
+    const role = isEn() ? s.roleEn : s.roleZh;
+    const badgeTxt = s.badgeZh ? (isEn() ? s.badgeEn : s.badgeZh) : '';
+    const activeQ = opts.activeQ || null;
+    const isActiveMatch = !!(activeQ && activeQ.supId === s.id);
+    const isChecking = st.b07CheckingSup === s.id;
+    const isInvalid = st.b07InvalidSups.has(s.id);
+    const aiLocked = isAiBusy();
+    const svList = (s.services || []).slice(0, 3);
+    const avHtml = s.avatar
+      ? `<img src="${s.avatar}" alt="${esc(name)}">`
+      : `<span>${esc(name.slice(0, 1))}</span>`;
+
+    let rightBtnHtml = '';
+    if (isActiveMatch) {
+      const qTxt = activeQ.hasQuote ? txt('查看报价', 'View quote') : txt('查看询价', 'View request');
+      rightBtnHtml = `<a class="btn btn--s btn--line" href="quote.html#id=${encodeURIComponent(activeQ.id)}">${esc(qTxt)}</a>`;
+    } else if (isInvalid) {
+      rightBtnHtml = `<button type="button" class="btn btn--s btn--line" disabled>${txt('暂不可询价', 'Unavailable')}</button>`;
+    } else if (isChecking) {
+      rightBtnHtml = `<button type="button" class="btn btn--s btn--brand-soft is-loading" disabled><i class="spin"></i>${txt('校验中…', 'Checking…')}</button>`;
+    } else {
+      rightBtnHtml = `<button type="button" class="btn btn--s btn--brand-soft" data-b07-quote="${s.id}" ${aiLocked ? 'disabled' : ''}>${txt('向这家询价', 'Request quote')}</button>`;
+    }
+
+    return `
+      <li class="b07-sup${isChecking ? ' is-busy' : ''}" data-b07-sup="${s.id}">
+        <div class="b07-sup-head">
+          <div class="b07-sup-av">${avHtml}</div>
+          <div class="b07-sup-id">
+            <div class="b07-sup-h">
+              <h4${isZhFallback ? ' translate="no"' : ''}>${esc(name)}</h4>
+              <button type="button" class="b07-shield-btn" data-b07-shield="${s.id}" aria-label="${txt('资质核验说明', 'Verification details')}">${ic('verified', 'ic ic-16')}</button>
+            </div>
+            <div class="b07-sup-sub-row">
+              <p class="b07-sup-sub">${esc(role)}</p>
+              ${badgeTxt ? DV.ui.tag({ text: badgeTxt, cls: s.badgeCls || 'tag--upd b06-tag-muted' }) : ''}
+            </div>
+          </div>
+          <div class="b07-sup-acts">
+            <button type="button" class="btn btn--s btn--line" data-b07-open="${s.id}" ${isChecking ? 'disabled' : ''}>${txt('企业档案', 'Profile')}</button>
+            ${rightBtnHtml}
+          </div>
+        </div>
+        <div class="b07-sup-mid">
+          <p class="b07-sup-desc">${esc(isEn() ? s.descEn : s.descZh)}</p>
+          <ul class="b07-sup-fits">
+            ${fits.map((f) => `<li class="${f.relax ? 'is-relax' : (f.ok ? '' : 'is-todo')}">${ic(f.ok ? 'check' : 'ask', `ic ic-14${f.ok ? ' is-ok' : ''}`)}<span>${esc(f.t)}</span></li>`).join('')}
+          </ul>
+          ${opts.segCrossNote && isActiveMatch ? `<p class="b07-seg-note">${txt('已发起询价，可在同一会话合并沟通多段。', 'Active request — discuss both regions in one chat.')}</p>` : ''}
+        </div>
+        <div class="b07-sup-foot">
+          <div class="b07-sup-foot-bar">
+            <span>${esc(isEn() ? s.tzEn : s.tzZh)}</span>
+            ${svList.length
+              ? `<button type="button" class="b07-svtoggle" data-b07-sv="${s.id}" aria-expanded="${exp}"><span>${txt(`可直订服务 (${svList.length})`, `Instant-book (${svList.length})`)}</span>${ic('down', 'ic ic-16')}</button>`
+              : `<span>${txt('全定制报价', 'Custom quotes')}</span>`}
+          </div>
+          ${exp && svList.length ? `
+            <div>
+              ${svList.map((sv) => `
+                <button type="button" class="b07-sup-mini" data-b07-jump="${sv.type}:${sv.id}">
+                  <span class="ph"><img src="${sv.img}" alt="${esc(isEn() ? sv.nameEn : sv.nameZh)}"></span>
+                  <div>
+                    <div class="b07-sup-mini-hd">
+                      <strong>${esc(isEn() ? sv.nameEn : sv.nameZh)}</strong>
+                      ${sv.featured ? DV.ui.tag({ text: txt('代表作', 'Featured'), cls: 'tag--upd' }) : ''}
+                    </div>
+                    <span>${esc(isEn() ? sv.subEn : sv.subZh)}</span>
+                  </div>
+                  <span class="num">${fmtCardPrice(sv.price, sv.origCur || 'USD', 'card', isEn() ? sv.sufEn : sv.sufZh)}</span>
+                </button>`).join('')}
+            </div>` : ''}
+        </div>
+      </li>`;
+  }
+
+  function bindSupplierListEvents(root) {
+    $$('[data-b07-sup]', root).forEach((li) => {
+      li.onclick = (e) => {
+        if (e.target.closest('button, a')) return;
+        if (st.b07CheckingSup === li.dataset.b07Sup) return;
+        openDrawer('supplier', li.dataset.b07Sup, null, { returnTo: null });
+      };
+    });
+    $$('[data-b07-open]', root).forEach((b) => {
       b.onclick = (e) => { e.stopPropagation(); openDrawer('supplier', b.dataset.b07Open, null, { returnTo: null }); };
     });
-    $$('[data-b07-sv]', ol).forEach((b) => {
+    $$('[data-b07-shield]', root).forEach((b) => {
+      b.onclick = (e) => { e.stopPropagation(); openShieldPopover(b); };
+    });
+    $$('[data-b07-quote]', root).forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const s = findSupplierById(b.dataset.b07Quote);
+        triggerSupplierQuoteCheck(s, false);
+      };
+    });
+    $$('[data-b07-sv]', root).forEach((b) => {
       b.onclick = (e) => {
         e.stopPropagation();
         const id = b.dataset.b07Sv;
@@ -1346,14 +2025,297 @@
         renderSuppliers();
       };
     });
-    // 外卡折叠项直开无返回键
-    $$('[data-b07-jump]', ol).forEach((b) => {
+    $$('[data-b07-jump]', root).forEach((b) => {
       b.onclick = (e) => {
         e.stopPropagation();
         const [tp, id] = b.dataset.b07Jump.split(':');
         openDrawer(tp === 'route' ? 'route' : 'single', id, null, { returnTo: null });
       };
     });
+  }
+
+  function setSupTabCount(n) {
+    const tabSup = $('.tab[data-to="s-sups"] sup');
+    if (!tabSup) return;
+    tabSup.textContent = n > 0 ? String(n) : '';
+    tabSup.hidden = n <= 0;
+  }
+
+  function triggerPdfExport(opener) {
+    if (isAiBusy()) return;
+    if (window.DVB04 && DVB04.openPdfModal) DVB04.openPdfModal(opener);
+    else toast(txt('已打开导出 PDF', 'PDF export opened'), { info: true });
+  }
+
+  function renderSuppliers() {
+    const sec = $('#s-sups');
+    const ol = $('#s-sups .sups, #s-sups .b07-sups');
+    if (!sec || !ol) return;
+
+    // 精简区块头与底注（无活跃询价/报价时隐藏；有则按 hasQuote 精确命名并直达 quote.html）
+    const headSub = $('.sec-head .sub', sec);
+    if (headSub) headSub.textContent = txt('免费询价', 'Free quotes');
+    const vqBtn = $('#view-quotes-btn', sec);
+    const activeQ = findActiveTripQuote();
+    if (vqBtn) {
+      vqBtn.hidden = !activeQ;
+      if (activeQ) {
+        vqBtn.textContent = activeQ.hasQuote ? txt('查看报价', 'View quote') : txt('查看询价', 'View request');
+        vqBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          location.href = `quote.html#id=${encodeURIComponent(activeQ.id)}`;
+        };
+      }
+    }
+    const footNote = $('.sups-foot', sec);
+
+    let topSlot = $('#b07-top-slot', sec);
+    if (!topSlot) {
+      topSlot = document.createElement('div');
+      topSlot.id = 'b07-top-slot';
+      ol.before(topSlot);
+    }
+    let botSlot = $('#b07-bot-slot', sec);
+    if (!botSlot) {
+      botSlot = document.createElement('div');
+      botSlot.id = 'b07-bot-slot';
+      ol.after(botSlot);
+    }
+
+    const aiLocked = isAiBusy();
+    topSlot.innerHTML = '';
+    botSlot.innerHTML = '';
+    ol.hidden = false;
+
+    // 1) AI 排程中单航道只读锁态（#b07=ailock）
+    if (aiLocked) {
+      topSlot.innerHTML = `
+        <div class="b06-banner">
+          <div class="b06-banner-l"><i class="spin"></i><span>${txt('行程更新中，完成后可操作。', 'Trip updating — available when done.')}</span></div>
+        </div>`;
+    }
+
+    // 2) 真零匹配态（#b07=zero）
+    if (B07 === 'zero') {
+      const snapKey = getAssistSnapshotKey('zero');
+      const sent = st.b07AssistSnapshots.has(snapKey);
+      const capped = st.b07AssistDaily >= 3;
+      ol.hidden = true;
+      ol.innerHTML = '';
+      setSupTabCount(0);
+      if (footNote) footNote.hidden = true;
+      botSlot.innerHTML = `
+        <div class="b07-empty-card">
+          ${DV.ui.emptyCat('search', { size: 'md' })}
+          <h3>${txt('阿里暂无认证服务商', 'No verified suppliers in Ngari yet')}</h3>
+          <p>${txt('可导出行程自订，或由我们人工对接。', 'Export your plan or ask DVGO to match manually.')}</p>
+          <div class="b07-empty-acts">
+            <button type="button" class="btn btn--m btn--line" id="b07-zero-pdf" ${aiLocked ? 'disabled' : ''}>${txt('导出 PDF', 'Export PDF')}</button>
+            <button type="button" class="btn btn--m ${sent || capped ? 'btn--line' : 'btn--brand-soft'}" id="b07-assist-btn" ${sent || capped || aiLocked ? 'disabled' : ''}>${sent ? txt('已提交协助', 'Request sent') : txt('提交平台协助', 'Ask DVGO')}</button>
+          </div>
+          <span class="b07-empty-sla">${capped ? txt('今日协助已达 3 次上限，明日 0 点恢复', 'Daily limit (3) reached — resets at 00:00 UTC+8') : txt('1 个工作日内邮件联系', 'Email reply in 1 business day')}</span>
+        </div>`;
+      $('#b07-zero-pdf', botSlot)?.addEventListener('click', (e) => triggerPdfExport(e.currentTarget));
+      $('#b07-assist-btn', botSlot)?.addEventListener('click', (e) => openPlatformAssistModal('zero', e.currentTarget));
+      return;
+    }
+
+    // 3) 硬条件筛空态（#b07=hard-empty · 18 人大团，严禁出放宽钮）
+    if (B07 === 'hard-empty') {
+      const snapKey = getAssistSnapshotKey('hard-empty');
+      const sent = st.b07AssistSnapshots.has(snapKey);
+      ol.hidden = true;
+      ol.innerHTML = '';
+      setSupTabCount(0);
+      if (footNote) footNote.hidden = true;
+      botSlot.innerHTML = `
+        <div class="b07-empty-card">
+          ${DV.ui.emptyCat('search', { size: 'md' })}
+          <h3>${txt('暂未找到可接 18 人团的服务商', 'No local suppliers for 18 guests')}</h3>
+          <p>${txt('本城服务商团量上限均低于 18 人。', 'Local suppliers cap groups below 18 guests.')}</p>
+          <div class="b07-empty-acts">
+            <button type="button" class="btn btn--m btn--line" id="b07-hard-pdf" ${aiLocked ? 'disabled' : ''}>${txt('导出 PDF', 'Export PDF')}</button>
+            <button type="button" class="btn btn--m ${sent ? 'btn--line' : 'btn--brand-soft'}" id="b07-assist-btn" ${sent || aiLocked ? 'disabled' : ''}>${sent ? txt('已提交协助', 'Request sent') : txt('提交平台协助', 'Ask DVGO')}</button>
+          </div>
+          <span class="b07-empty-sla">${txt('1 个工作日内邮件联系', 'Email reply in 1 business day')}</span>
+        </div>`;
+      $('#b07-hard-pdf', botSlot)?.addEventListener('click', (e) => triggerPdfExport(e.currentTarget));
+      $('#b07-assist-btn', botSlot)?.addEventListener('click', (e) => openPlatformAssistModal('hard-empty', e.currentTarget));
+      return;
+    }
+
+    // 4) 条件筛空一键放宽与还原（#b07=filter-empty）
+    if (B07 === 'filter-empty') {
+      if (!st.b07Relaxed) {
+        const snapKey = getAssistSnapshotKey('filter-empty');
+        const sent = st.b07AssistSnapshots.has(snapKey);
+        ol.hidden = true;
+        ol.innerHTML = '';
+        setSupTabCount(0);
+        if (footNote) footNote.hidden = true;
+        botSlot.innerHTML = `
+          <div class="b07-empty-card">
+            ${DV.ui.emptyCat('search', { size: 'md' })}
+            <h3>${txt('暂未找到确认可配法语导游的服务商', 'No confirmed French guide in Wuyuan')}</h3>
+            <p>${txt('已有服务商覆盖婺源，可放宽语种查看候选。', 'Suppliers cover Wuyuan. Relax French to see 2 options.')}</p>
+            <div class="b07-empty-acts">
+              <button type="button" class="btn btn--m btn--brand-soft" id="b07-relax-btn" ${aiLocked ? 'disabled' : ''}>${txt('放宽语种看 2 家', 'Show 2 without French')}</button>
+              <button type="button" class="btn btn--m btn--line" id="b07-assist-btn" ${sent || aiLocked ? 'disabled' : ''}>${sent ? txt('已提交协助', 'Request sent') : txt('提交平台协助', 'Ask DVGO')}</button>
+            </div>
+          </div>`;
+        $('#b07-relax-btn', botSlot)?.addEventListener('click', () => { st.b07Relaxed = true; renderSuppliers(); });
+        $('#b07-assist-btn', botSlot)?.addEventListener('click', (e) => openPlatformAssistModal('filter-empty', e.currentTarget));
+        return;
+      }
+      const relaxedList = [SUPPLIERS[0], SUPPLIERS[3]].filter((s) => !st.b07RemovedSups.has(s.id));
+      topSlot.innerHTML = `
+        <div class="b06-banner b06-banner--warn">
+          <div class="b06-banner-l">${ic('info', 'ic ic-18')}<span>${txt('已放宽法语导游，需询价确认调配。', 'French guide relaxed — confirm via quote.')}</span></div>
+          <div class="b06-banner-acts"><button type="button" class="btn btn--s btn--line" id="b07-reset-relax" ${aiLocked ? 'disabled' : ''}>${txt('还原', 'Reset')}</button></div>
+        </div>`;
+      $('#b07-reset-relax', topSlot)?.addEventListener('click', () => { st.b07Relaxed = false; renderSuppliers(); });
+      ol.className = 'sups b07-sups';
+      ol.innerHTML = relaxedList.map((s) => renderSupplierCardHtml(s, { activeQ, relaxedTag: true })).join('');
+      bindSupplierListEvents(ol);
+      setSupTabCount(relaxedList.length);
+      if (footNote) { footNote.hidden = false; footNote.textContent = txt('免费询价，接受报价后才付款', 'Free quotes — pay only if you accept'); }
+      return;
+    }
+
+    // 5) 跨省多城自动分段推荐（#b07=segment）
+    if (B07 === 'segment') {
+      const snapKey = getAssistSnapshotKey('segment');
+      const sent = st.b07AssistSnapshots.has(snapKey);
+      topSlot.innerHTML = `
+        <div class="b06-banner">
+          <div class="b06-banner-l">${ic('info', 'ic ic-18')}<span>${txt('无单家覆盖全部省份，已按区域分段推荐。', 'No single supplier covers all provinces. Grouped by region.')}</span></div>
+        </div>`;
+      ol.hidden = true;
+      ol.innerHTML = '';
+      const segs = [
+        { key: 'gd', titleZh: '广东段 · 广州', titleEn: 'Guangdong · Guangzhou', list: SEG_SUPPLIERS.gd },
+        { key: 'gx', titleZh: '广西段 · 桂林', titleEn: 'Guangxi · Guilin', list: SEG_SUPPLIERS.gx },
+      ];
+      const uniqueIds = new Set([...SEG_SUPPLIERS.gd, ...SEG_SUPPLIERS.gx].map((x) => x.id));
+      setSupTabCount(uniqueIds.size);
+      if (footNote) footNote.hidden = true;
+      botSlot.innerHTML = `
+        <div class="b07-seg-stack">
+          ${segs.map((sg) => {
+            const expanded = !!st.b07SegExpanded[sg.key];
+            const shown = expanded ? sg.list : sg.list.slice(0, 2);
+            const rest = sg.list.length - shown.length;
+            return `
+              <div class="b07-seg-group">
+                <div class="b07-seg-head">
+                  <h3>${esc(isEn() ? sg.titleEn : sg.titleZh)}</h3>
+                  <span class="num">${txt(`${sg.list.length} 家认证服务商`, `${sg.list.length} verified`)}</span>
+                </div>
+                <ol class="sups b07-sups">${shown.map((s) => renderSupplierCardHtml(s, { activeQ, segCrossNote: true })).join('')}</ol>
+                ${sg.list.length > 2 ? `<div class="b07-sup-more"><button type="button" class="u" data-b07-segmore="${sg.key}">${expanded ? txt('收起', 'Show less') : txt(`查看本段其余 ${rest} 家`, `Show ${rest} more`)}</button></div>` : ''}
+              </div>`;
+          }).join('')}
+        </div>
+        <div class="b07-cross-foot">
+          <div class="b07-cross-foot-copy">
+            <strong>${txt('希望同一家统筹全程？', 'Want one supplier for both regions?')}</strong>
+            <span>${txt('1 个工作日内邮件联系', 'Email reply in 1 business day')}</span>
+          </div>
+          <div class="b07-cross-foot-acts">
+            <button type="button" class="btn btn--s ${sent ? 'btn--line' : 'btn--brand-soft'}" id="b07-assist-btn" ${sent || aiLocked ? 'disabled' : ''}>${sent ? txt('已提交协助', 'Request sent') : txt('提交平台协助', 'Ask DVGO')}</button>
+          </div>
+        </div>`;
+      bindSupplierListEvents(botSlot);
+      $$('[data-b07-segmore]', botSlot).forEach((b) => {
+        b.onclick = () => { const k = b.dataset.b07Segmore; st.b07SegExpanded[k] = !st.b07SegExpanded[k]; renderSuppliers(); };
+      });
+      $('#b07-assist-btn', botSlot)?.addEventListener('click', (e) => openPlatformAssistModal('segment', e.currentTarget));
+      return;
+    }
+
+    // 6) 本城无人覆盖 · 同省枢纽跨城兜底（#b07=cross-city）
+    if (B07 === 'cross-city') {
+      const snapKey = getAssistSnapshotKey('cross-city');
+      const sent = st.b07AssistSnapshots.has(snapKey);
+      topSlot.innerHTML = `
+        <div class="b06-banner b06-banner--warn">
+          <div class="b06-banner-l">${ic('info', 'ic ic-18')}<span>${txt('瑶里暂无常驻社，以下为同省跨城候选。', 'No local suppliers in Yaoli. Showing same-province options.')}</span></div>
+        </div>`;
+      ol.className = 'sups b07-sups';
+      ol.innerHTML = CROSS_SUPPLIERS.map((s) => renderSupplierCardHtml(s, { activeQ })).join('');
+      bindSupplierListEvents(ol);
+      setSupTabCount(CROSS_SUPPLIERS.length);
+      if (footNote) footNote.hidden = true;
+      botSlot.innerHTML = `
+        <div class="b07-cross-foot">
+          <div class="b07-cross-foot-copy">
+            <strong>${txt('也可以导出行程或由平台人工协助', 'Or export your plan / ask DVGO')}</strong>
+            <span>${txt('1 个工作日内邮件联系', 'Email reply in 1 business day')}</span>
+          </div>
+          <div class="b07-cross-foot-acts">
+            <button type="button" class="btn btn--s btn--line" id="b07-cross-pdf" ${aiLocked ? 'disabled' : ''}>${txt('导出 PDF', 'Export PDF')}</button>
+            <button type="button" class="btn btn--s ${sent ? 'btn--line' : 'btn--brand-soft'}" id="b07-assist-btn" ${sent || aiLocked ? 'disabled' : ''}>${sent ? txt('已提交协助', 'Request sent') : txt('提交平台协助', 'Ask DVGO')}</button>
+          </div>
+        </div>`;
+      $('#b07-cross-pdf', botSlot)?.addEventListener('click', (e) => triggerPdfExport(e.currentTarget));
+      $('#b07-assist-btn', botSlot)?.addEventListener('click', (e) => openPlatformAssistModal('cross-city', e.currentTarget));
+      return;
+    }
+
+    // 7) 刷新超时保旧卡（#b07=timeout）或 资格失效拦截（#b07=invalid）顶条
+    if (B07 === 'timeout' && !st.b07TimeoutFixed) {
+      topSlot.innerHTML = `
+        <div class="b06-banner b06-banner--warn">
+          <div class="b06-banner-l">${ic('alert', 'ic ic-18')}<span>${txt('更新失败，当前显示上一版。', 'Couldn’t refresh — showing previous results.')}</span></div>
+          <div class="b06-banner-acts">
+            <button type="button" class="btn btn--s btn--line${st.b07Retrying ? ' is-loading' : ''}" id="b07-retry-btn" ${st.b07Retrying ? 'disabled' : ''}>${st.b07Retrying ? `<i class="spin"></i>${txt('加载中…', 'Loading…')}` : txt('重试', 'Retry')}</button>
+          </div>
+        </div>`;
+      $('#b07-retry-btn', topSlot)?.addEventListener('click', () => {
+        if (st.b07Retrying) return;
+        st.b07Retrying = true;
+        renderSuppliers();
+        setTimeout(() => {
+          st.b07Retrying = false;
+          st.b07TimeoutFixed = true;
+          renderSuppliers();
+          toast(txt('服务商列表已更新', 'Suppliers updated'));
+        }, 450);
+      });
+    } else if (B07 === 'invalid' && st.b07InvalidSups.size > 0) {
+      topSlot.innerHTML = `
+        <div class="b06-banner b06-banner--warn">
+          <div class="b06-banner-l">${ic('alert', 'ic ic-18')}<span>${txt('该服务商暂不可承接本行程。', 'This supplier can’t take this trip right now.')}</span></div>
+          <div class="b06-banner-acts">
+            <button type="button" class="btn btn--s btn--brand-soft" id="b07-swap-invalid">${txt('换其他服务商', 'See other suppliers')}</button>
+          </div>
+        </div>`;
+      $('#b07-swap-invalid', topSlot)?.addEventListener('click', () => {
+        st.b07InvalidSups.forEach((id) => st.b07RemovedSups.add(id));
+        st.b07InvalidSups.clear();
+        renderSuppliers();
+        toast(txt('已为你顺位补入下一家服务商', 'Next matching supplier added'), { info: true });
+      });
+    }
+
+    // 8) 常规 5 家列表（默认展 3 家，底部「查看其余 2 家」原地展开至 5 家并切「收起」）
+    const pool = SUPPLIERS.filter((s) => !st.b07RemovedSups.has(s.id));
+    const shown = st.b07ShowAll ? pool.slice(0, 10) : pool.slice(0, 3);
+    const restCount = Math.max(0, Math.min(pool.length, 10) - shown.length);
+    ol.className = 'sups b07-sups';
+    ol.innerHTML = shown.map((s) => renderSupplierCardHtml(s, { activeQ })).join('');
+    bindSupplierListEvents(ol);
+    setSupTabCount(pool.length);
+
+    if (pool.length > 3) {
+      botSlot.innerHTML = `<div class="b07-sup-more"><button type="button" class="u" id="b07-show-more">${st.b07ShowAll ? txt('收起', 'Show less') : txt(`查看其余 ${restCount} 家`, `Show ${restCount} more`)}</button></div>`;
+      $('#b07-show-more', botSlot).onclick = () => { st.b07ShowAll = !st.b07ShowAll; renderSuppliers(); };
+    }
+    if (footNote) {
+      footNote.hidden = false;
+      footNote.textContent = txt('免费询价，接受报价后才付款', 'Free quotes — pay only if you accept');
+    }
   }
 
   /* ───────── 8. 右侧纯白无遮罩详情抽屉宿主与全局 1 层返栈 ───────── */
@@ -1377,15 +2339,15 @@
     st.checking = false;
     st.intercept = null;
     const d = $('#b06-drawer');
-    if (d) { d.hidden = true; d.classList.remove('is-expanded'); d.innerHTML = ''; }
+    if (d) { d.hidden = true; d.classList.remove('is-expanded', 'b07-drawer--top'); d.innerHTML = ''; }
   }
 
   function openDrawer(type, id, data = null, opts = {}) {
     $$('.b04-drawer:not(#b06-drawer)').forEach((x) => x.remove());
-    // 跨抽屉全局最多 1 层返回栈：第 2 跳互跳清空旧栈顶防无限套娃
+    // 跨抽屉全局最多 1 层返回栈：第 2 跳互跳清空旧栈顶防无限套娃；从档案返回原商品时 preserveDraft 保留全部已选规格
     const returnTo = opts.returnTo !== undefined ? opts.returnTo : null;
-    st.drawer = { type, id, data, returnTo };
-    if (type === 'route' || type === 'single') resetDraftForItem(type, id);
+    st.drawer = { type, id, data, returnTo, fromModal: !!opts.fromModal, onSelect: opts.onSelect || null };
+    if ((type === 'route' || type === 'single') && !opts.preserveDraft) resetDraftForItem(type, id);
     if (type === 'single' && opts.prefillDateISO && /^\d{4}-\d{2}-\d{2}$/.test(opts.prefillDateISO)) {
       st.sCheckIn = opts.prefillDateISO;
       st.sDateUnpicked = false;
@@ -1394,16 +2356,20 @@
     const d = ensureDrawerEl();
     d.hidden = false;
     d.classList.toggle('is-expanded', st.expanded);
+    d.classList.toggle('b07-drawer--top', !!opts.fromModal);
     renderDrawer();
     const sc = $('.b06-drawer-scroll', d);
     if (sc) sc.scrollTop = 0;
   }
 
   function drawerTopControlsHtml() {
-    const hasBack = !!(st.drawer && st.drawer.returnTo);
+    const ret = st.drawer && st.drawer.returnTo;
+    const hasBack = !!ret;
+    const isItemBack = !!(ret && (ret.type === 'route' || ret.type === 'single'));
+    const backLbl = isItemBack ? txt('返回商品', 'Back to item') : txt('返回', 'Back');
     return `
       <div class="detail-win-acts">
-        ${hasBack ? `<button type="button" class="detail-win-btn" id="b06-d-back" aria-label="${txt('返回', 'Back')}">${ic('back', 'ic ic-18')}</button>` : ''}
+        ${hasBack ? `<button type="button" class="detail-win-btn" id="b06-d-back" aria-label="${backLbl}" title="${backLbl}">${ic('back', 'ic ic-18')}</button>` : ''}
         <button type="button" class="detail-win-btn" id="b06-d-close" aria-label="${txt('关闭', 'Close')}">${ic('x', 'ic ic-18')}</button>
         <button type="button" class="detail-win-btn b06-d-exp${st.expanded ? ' is-on' : ''}" id="b06-d-exp" aria-label="${st.expanded ? txt('收起弹层', 'Collapse') : txt('展开整页', 'Expand')}">${ic(st.expanded ? 'collapse-pane' : 'expand-pane', 'ic ic-18')}</button>
       </div>`;
@@ -1419,7 +2385,8 @@
           if (window.DVB04 && DVB04.openAddDrawer) DVB04.openAddDrawer(target.day || 2, 'items');
           return;
         }
-        openDrawer(target.type, target.id, target.data || null, { returnTo: null });
+        const preserveDraft = target.type === 'route' || target.type === 'single';
+        openDrawer(target.type, target.id, target.data || null, { returnTo: null, preserveDraft });
       };
     }
     const closeBtn = $('#b06-d-close', d);
@@ -2358,87 +3325,240 @@
     if (rt) rt.onclick = () => { st.intercept = null; renderDrawer(); };
   }
 
-  /* ── 抽屉 C：服务商企业档案抽屉（B07 v2.0 · 点本城可直订服务进入整程/单品带 1 层返栈） ── */
+  /* ── 抽屉 C：三入口共用纯白贴边企业档案抽屉（B07 v2.0 · 动态核验 / 7 行细线表 / 公开案例 / 查看原文 / 反馈 / 1 层返栈） ── */
+  function normalizeLiveSupplier(raw, id) {
+    if (!raw) return findSupplierById(id);
+    if (raw.fitsZh) return raw;
+    return {
+      id: raw.id || id,
+      group: 'profile',
+      avatar: '',
+      avZh: raw.avZh || raw.av || '',
+      avEn: raw.av || '',
+      nameZh: raw.nameZh || raw.nameEn || id,
+      nameEn: raw.nameEn || raw.nameZh || id,
+      roleZh: (raw.shortZh || '').split('·').slice(0, 1).join('').trim() + ' · 旅行社',
+      roleEn: (raw.shortEn || '').split('·').slice(0, 1).join('').trim() + ' · Local DMC',
+      metaExtraZh: '', metaExtraEn: '',
+      tzZh: '北京时间 · 自动互译', tzEn: 'UTC+8 · Auto-translate',
+      permits: ['agency'],
+      certZh: '', certEn: '',
+      descZh: raw.bioZh || '', descEn: raw.bioEn || raw.bioZh || '',
+      selfZh: [(raw.baseZh || '').split('·')[0]?.trim() || '中国主要城市'],
+      selfEn: [(raw.baseEn || '').split('·')[0]?.trim() || 'Major China cities'],
+      partnerZh: [], partnerEn: [],
+      bizZh: raw.specZh || '定制私家团', bizEn: raw.specEn || 'Private custom',
+      paxZh: raw.groupZh || '1–16 人', paxEn: raw.groupEn || '1–16 guests',
+      langsZh: '英语 · 中文', langsEn: 'English · Chinese',
+      typesZh: '酒店 · 活动 · 接送 · 用车 · 导游', typesEn: 'Hotels · Activities · Transfers · Cars · Guides',
+      resourcesZh: '', resourcesEn: '',
+      customZh: '可全新定制', customEn: 'Full custom quotes',
+      promiseZh: '免费询价，具体退改以确认报价单为准。',
+      promiseEn: 'Free quotes; policies follow confirmed quote.',
+      cases: [],
+      services: [],
+    };
+  }
+
   function renderSupplierDrawer(d, supId) {
-    const s = SUPPLIERS.find((x) => x.id === supId) || SUPPLIERS[0];
-    const name = isEn() ? s.nameEn : s.nameZh;
+    const s = normalizeLiveSupplier(st.drawer && st.drawer.data, supId);
+    const isZhFallback = isEn() && !s.nameEn;
+    const name = isEn() ? (s.nameEn || s.nameZh) : s.nameZh;
+    const role = isEn() ? s.roleEn : s.roleZh;
+    const extra = isEn() ? s.metaExtraEn : s.metaExtraZh;
+    const tz = isEn() ? s.tzEn : s.tzZh;
+    const fromModal = !!(st.drawer && st.drawer.fromModal);
+    const onSelect = st.drawer && st.drawer.onSelect;
+    const activeQ = findActiveTripQuote();
+    const isActiveMatch = !!(activeQ && activeQ.supId === s.id);
+    const isInvalid = st.b07InvalidSups.has(s.id);
+    const isChecking = st.b07CheckingSup === s.id;
+    const aiLocked = isAiBusy();
+    const fbUsed = st.b07SupFbCounts[s.id] || 0;
+
+    // 自由文本「查看原文 / 查看译文」按区块右上轻切换（仅非中文界面且存在中文原文时展示）
+    const origBtn = (blockKey) => {
+      if (!isEn()) return '';
+      const on = !!st.b07OrigOpen[`${s.id}:${blockKey}`];
+      return `<button type="button" class="b07-orig-btn" data-b07-orig="${esc(`${s.id}:${blockKey}`)}">${on ? txt('查看译文', 'Translation') : txt('查看原文', 'Original')}</button>`;
+    };
+    const showOrig = (blockKey) => isEn() && !!st.b07OrigOpen[`${s.id}:${blockKey}`];
+
+    const bioText = showOrig('bio') ? s.descZh : (isEn() ? s.descEn : s.descZh);
+    const promiseText = showOrig('promise') ? s.promiseZh : (isEn() ? s.promiseEn : s.promiseZh);
+
+    // 动态资质核验条（常亮 DVGO 入驻核验；仅当 permits 含对应项时才动态点亮）
+    const permits = Array.isArray(s.permits) ? s.permits : [];
+    const permitTags = [
+      { ok: true, zh: 'DVGO 入驻核验', en: 'DVGO Verified' },
+      { ok: permits.includes('agency'), zh: '旅行社经营许可', en: 'Travel Agency License' },
+      { ok: permits.includes('outbound'), zh: '出境游资质', en: 'Outbound License' },
+      { ok: permits.includes('dest'), zh: '目的地执照', en: 'Destination License' },
+    ].filter((p) => p.ok);
+
+    // 目的地行（档案组自营+合作 / 兜底组商品汇总）
+    let destHtml = '';
+    if (s.group === 'fallback' && s.fallbackCityZh) {
+      destHtml = esc(isEn() ? s.fallbackCityEn : s.fallbackCityZh);
+    } else {
+      const selfArr = isEn() ? (s.selfEn || []) : (s.selfZh || []);
+      const partArr = isEn() ? (s.partnerEn || []) : (s.partnerZh || []);
+      destHtml = `${selfArr.length ? `${txt('自营：', 'Direct: ')}${esc(selfArr.join(' · '))}` : txt('待确认', 'To confirm')}${partArr.length ? `<span class="b07-dl-sub">${txt('合作：', 'Partner: ')}${esc(partArr.join(' · '))}</span>` : ''}`;
+    }
+
+    const resTxt = isEn() ? (s.resourcesEn || '') : (s.resourcesZh || '');
+    const casesList = Array.isArray(s.cases) ? s.cases.slice(0, 2) : [];
+    const svList = Array.isArray(s.services) ? s.services : [];
+    const avHtml = s.avatar
+      ? `<img src="${s.avatar}" alt="${esc(name)}">`
+      : `<span>${esc(isEn() ? (s.avEn || name.slice(0, 2)) : (s.avZh || name.slice(0, 1)))}</span>`;
+
+    // 吸底唯一主按钮
+    let ctaHtml = '';
+    if (fromModal) {
+      ctaHtml = `<button type="button" class="btn btn--l btn--brand" id="b07-select-ret">${txt('选定并返回', 'Select & return')}</button>`;
+    } else if (isActiveMatch) {
+      const qTxt = activeQ.hasQuote ? txt('查看报价', 'View quote') : txt('查看询价', 'View request');
+      ctaHtml = `<a class="btn btn--l btn--line" href="quote.html#id=${encodeURIComponent(activeQ.id)}">${esc(qTxt)}</a>`;
+    } else if (isInvalid) {
+      ctaHtml = `<button type="button" class="btn btn--l btn--line" disabled>${txt('暂不可询价', 'Unavailable')}</button>`;
+    } else if (isChecking) {
+      ctaHtml = `<button type="button" class="btn btn--l btn--brand is-loading" disabled><i class="spin"></i>${txt('校验中…', 'Checking…')}</button>`;
+    } else {
+      ctaHtml = `<button type="button" class="btn btn--l btn--brand" id="b07-ask-one" ${aiLocked ? 'disabled' : ''}>${txt('向该服务商询价', 'Request quote')}</button>`;
+    }
 
     d.innerHTML = `
       <div class="b06-drawer-top">
         ${drawerTopControlsHtml()}
-        <strong style="font-size:15px;margin-left:8px">${txt('服务商档案', 'Supplier profile')}</strong>
+        <strong style="font-size:15px;margin-left:8px">${txt('企业档案', 'Company profile')}</strong>
       </div>
 
       <div class="b06-drawer-scroll">
         <div class="b06-drawer-wrap">
+          ${isInvalid ? `
+            <div class="b06-banner b06-banner--warn" style="margin-bottom:16px">
+              <div class="b06-banner-l">${ic('alert', 'ic ic-18')}<span>${txt('该服务商暂不可承接本行程。', 'This supplier can’t take this trip right now.')}</span></div>
+              <div class="b06-banner-acts"><button type="button" class="btn btn--s btn--brand-soft" id="b07-d-swap">${txt('换其他服务商', 'See others')}</button></div>
+            </div>` : ''}
           <div class="b07-prof-hero">
-            <div class="b07-prof-av"><img src="${s.avatar}" alt="${esc(name)}"></div>
-            <div>
-              <div class="b07-sup-h"><h2 style="font-size:22px;line-height:28px">${esc(name)}</h2>${ic('verified', 'ic ic-18 is-ok')}</div>
-              <p class="b07-sup-sub" style="margin-top:4px">${esc(isEn() ? `${s.roleEn} · ${s.tzEn}` : `${s.roleZh} · ${s.tzZh}`)}</p>
-              <p class="b07-sup-desc" style="margin-top:8px">${esc(isEn() ? s.descEn : s.descZh)}</p>
+            <div class="b07-prof-av">${avHtml}</div>
+            <div style="min-width:0">
+              <div class="b07-sup-h">
+                <h2 style="font-size:22px;line-height:28px"${isZhFallback ? ' translate="no"' : ''}>${esc(name)}</h2>
+                <button type="button" class="b07-shield-btn" data-b07-dshield aria-label="${txt('资质核验说明', 'Verification details')}">${ic('verified', 'ic ic-18')}</button>
+              </div>
+              <p class="b07-sup-sub" style="margin-top:4px">${esc([role, extra, tz].filter(Boolean).join(' · '))}</p>
+              ${bioText ? `<div class="b07-prof-bio-row"><p class="b07-sup-desc"${showOrig('bio') ? ' translate="no"' : ''}>${esc(bioText)}</p>${origBtn('bio')}</div>` : ''}
             </div>
           </div>
 
-          <div class="b07-prof-creds">
-            <span>${ic('check', 'ic ic-16')}${txt('营业执照已核验', 'Business licence verified')}</span>
-            <span>${ic('check', 'ic ic-16')}${txt('旅游经营许可已核验', 'Tourism permit verified')}</span>
+          <div class="b07-prof-creds-wrap">
+            <div class="b07-prof-creds">
+              ${permitTags.map((p) => `<span>${ic('check', 'ic ic-16')}${esc(isEn() ? p.en : p.zh)}</span>`).join('')}
+            </div>
+            ${s.certZh ? `<p class="b07-prof-cert">${esc(isEn() ? s.certEn : s.certZh)}</p>` : ''}
+            <p class="b07-prof-creds-note">${txt('已核验入驻资质与公开档案，非服务评分。', 'Verified registration and public profile, not a rating.')}</p>
           </div>
 
           <dl class="b07-dl">
-            <div class="b07-dl-row"><dt>${txt('服务目的地', 'Destinations')}</dt><dd>${esc((isEn() ? s.selfEn : s.selfZh).join(' · '))}<span class="b07-dl-sub">${txt('合作协同：', 'Partner: ')}${esc((isEn() ? s.partnerEn : s.partnerZh).join(' · '))}</span></dd></div>
+            <div class="b07-dl-row"><dt>${txt('服务目的地', 'Destinations')}</dt><dd>${destHtml}</dd></div>
             <div class="b07-dl-row"><dt>${txt('业务与客群', 'Segments')}</dt><dd>${esc(isEn() ? s.bizEn : s.bizZh)}</dd></div>
-            <div class="b07-dl-row"><dt>${txt('团量与提前期', 'Group & lead')}</dt><dd>${esc(isEn() ? s.paxEn : s.paxZh)}</dd></div>
+            <div class="b07-dl-row"><dt>${txt('团量与提前期', 'Group & lead')}</dt><dd class="num">${esc(isEn() ? s.paxEn : s.paxZh)}</dd></div>
             <div class="b07-dl-row"><dt>${txt('导游语种', 'Languages')}</dt><dd>${esc(isEn() ? s.langsEn : s.langsZh)}</dd></div>
-            <div class="b07-dl-row"><dt>${txt('服务类型', 'Services')}</dt><dd>${esc(isEn() ? s.typesEn : s.typesZh)}</dd></div>
+            <div class="b07-dl-row"><dt>${txt('服务与资源', 'Services')}</dt><dd>${esc(isEn() ? s.typesEn : s.typesZh)}${resTxt ? `<span class="b07-dl-sub">${esc(resTxt)}</span>` : ''}</dd></div>
             <div class="b07-dl-row"><dt>${txt('可定制程度', 'Customization')}</dt><dd>${esc(isEn() ? s.customEn : s.customZh)}</dd></div>
-            <div class="b07-dl-row"><dt>${txt('服务承诺', 'Communication')}</dt><dd>${esc(isEn() ? s.promiseEn : s.promiseZh)}</dd></div>
+            <div class="b07-dl-row">
+              <dt>${txt('退改与承诺', 'Policies')}</dt>
+              <dd>
+                <span${showOrig('promise') ? ' translate="no"' : ''}>${esc(promiseText)}</span>
+                <div class="b07-dl-foot">
+                  ${origBtn('promise')}
+                  <button type="button" class="u" id="b07-fb-open" ${fbUsed >= 3 ? 'disabled' : ''}>${fbUsed >= 3 ? txt('今日已反馈', 'Feedback sent') : txt('信息有误？反馈', 'Report issue')}</button>
+                </div>
+              </dd>
+            </div>
           </dl>
 
-          ${s.services.length ? `
-            <div style="margin-top:24px">
+          ${casesList.length ? `
+            <section class="b07-cases">
               <div class="b06-sec-head" style="margin-bottom:8px">
-                <h2 style="font-size:16px;line-height:22px">${txt('本城可直订服务', 'Direct-book items here')}</h2>
-                <span>${txt('全款直订 · 24h 内确认', 'Full upfront · 24h confirm')}</span>
+                <h2 style="font-size:16px;line-height:22px">${txt('公开接待案例', 'Public past trips')}</h2>
+                ${origBtn('cases')}
               </div>
-              ${s.services.map((sv) => `
-                <button type="button" class="b07-sup-mini" data-b07-djump="${sv.type}:${sv.id}">
-                  <span class="ph"><img src="${sv.img}" alt=""></span>
-                  <div><strong>${esc(isEn() ? sv.nameEn : sv.nameZh)}</strong><span>${esc(isEn() ? sv.subEn : sv.subZh)}</span></div>
-                  <span class="num">${fmtCardPrice(sv.price, sv.origCur || 'USD', 'card', isEn() ? sv.sufEn : sv.sufZh)}</span>
-                </button>`).join('')}
-            </div>` : ''}
+              <div class="b07-case-list">
+                ${casesList.map((c) => `
+                  <div class="b07-case-row"${showOrig('cases') ? ' translate="no"' : ''}>
+                    <strong>${esc(showOrig('cases') ? c.titleZh : (isEn() ? c.titleEn : c.titleZh))}</strong>
+                    <span class="b07-case-meta">${esc(showOrig('cases') ? c.metaZh : (isEn() ? c.metaEn : c.metaZh))}</span>
+                    <p class="b07-case-hl">${esc(showOrig('cases') ? c.hlZh : (isEn() ? c.hlEn : c.hlZh))}</p>
+                  </div>`).join('')}
+              </div>
+            </section>` : ''}
 
-          <div class="b07-safety">${ic('shield', 'ic ic-18')}<span>${txt('站内沟通与付款可享跨境履约与退款保障。', 'Keep messaging and payments on DVGO for refund protection.')}</span></div>
+          <section style="margin-top:24px;padding-top:20px;border-top:1px solid var(--line)">
+            <div class="b06-sec-head" style="margin-bottom:8px">
+              <h2 style="font-size:16px;line-height:22px">${txt('本城可直订服务', 'Instant-book here')}</h2>
+              ${svList.length ? `<span>${txt('全款直订 · 24h 内确认', 'Upfront · 24h confirm')}</span>` : ''}
+            </div>
+            ${svList.length ? svList.map((sv) => `
+              <button type="button" class="b07-sup-mini" data-b07-djump="${sv.type}:${sv.id}">
+                <span class="ph"><img src="${sv.img}" alt="${esc(isEn() ? sv.nameEn : sv.nameZh)}"></span>
+                <div>
+                  <div class="b07-sup-mini-hd">
+                    <strong>${esc(isEn() ? sv.nameEn : sv.nameZh)}</strong>
+                    ${sv.featured ? DV.ui.tag({ text: txt('代表作', 'Featured'), cls: 'tag--upd' }) : ''}
+                  </div>
+                  <span>${esc(isEn() ? sv.subEn : sv.subZh)}</span>
+                </div>
+                <span class="num">${fmtCardPrice(sv.price, sv.origCur || 'USD', 'card', isEn() ? sv.sufEn : sv.sufZh)}</span>
+              </button>`).join('') : `<p class="sub">${txt('全定制报价，按你的行程核实方案。', 'Custom quotes tailored to your trip.')}</p>`}
+          </section>
+
+          <div class="b07-safety">${ic('shield', 'ic ic-18')}<span>${txt('站内免费沟通与报价，请勿私下转账。', 'Free messaging and quotes on DVGO. Keep payments on-platform.')}</span></div>
         </div>
       </div>
 
       <div class="b06-drawer-bottom-wrap">
         <div class="b06-drawer-bottom">
           <div class="b06-drawer-bottom-l">
-            <strong>${txt('免费询价', 'Free quote request')}</strong>
-            <span class="sub">${txt('站内中英自动互译', 'In-app EN/ZH translation')}</span>
+            <strong>${txt('免费询价 · 自动互译', 'Free quotes · Auto-translate')}</strong>
+            <span class="sub">${txt('接受报价前不扣款', 'Pay only if you accept')}</span>
           </div>
-          <div class="b06-drawer-bottom-acts">
-            <button type="button" class="btn btn--l btn--brand" id="b07-ask-one">${txt('向这家询价', 'Request quote')}</button>
-          </div>
+          <div class="b06-drawer-bottom-acts">${ctaHtml}</div>
         </div>
       </div>`;
 
     bindDrawerChrome(d);
-    // 仅从服务商页签/询价窗直开的档案抽屉首次点进商品时，带 1 层返回栈（若本身从商品跳来，清空防套娃）
+    $('[data-b07-dshield]', d)?.addEventListener('click', (e) => { e.stopPropagation(); openShieldPopover(e.currentTarget); });
+    $$('[data-b07-orig]', d).forEach((b) => {
+      b.onclick = () => {
+        const k = b.dataset.b07Orig;
+        st.b07OrigOpen[k] = !st.b07OrigOpen[k];
+        renderDrawer();
+      };
+    });
+    $('#b07-fb-open', d)?.addEventListener('click', () => openSupplierFeedbackModal(s.id, name));
+    $('#b07-d-swap', d)?.addEventListener('click', () => {
+      st.b07RemovedSups.add(s.id);
+      st.b07InvalidSups.delete(s.id);
+      closeDrawer();
+      renderSuppliers();
+      toast(txt('已为你顺位补入下一家服务商', 'Next matching supplier added'), { info: true });
+    });
+    // 1 层返回栈：从商品跳入档案带返回商品键；在档案再点另一商品清空返栈防套娃
     $$('[data-b07-djump]', d).forEach((b) => {
       b.onclick = () => {
         const [tp, id] = b.dataset.b07Djump.split(':');
-        const nextRet = st.drawer.returnTo ? null : { type: 'supplier', id: s.id };
+        const nextRet = (st.drawer.returnTo || fromModal) ? null : { type: 'supplier', id: s.id };
         openDrawer(tp === 'route' ? 'route' : 'single', id, null, { returnTo: nextRet });
       };
     });
-    $('#b07-ask-one', d).onclick = () => {
+    $('#b07-select-ret', d)?.addEventListener('click', () => {
+      if (typeof onSelect === 'function') onSelect(s.id);
       closeDrawer();
-      if (window.DVB08QuoteFlow && DVB08QuoteFlow.openQuoteDrawer) DVB08QuoteFlow.openQuoteDrawer(s.id, { locked: true });
-      else toast(txt(`已向 ${name} 发送询价`, `Quote sent to ${name}`));
-    };
+    });
+    $('#b07-ask-one', d)?.addEventListener('click', () => triggerSupplierQuoteCheck(s, true));
   }
 
   /* ───────── 9. 历史单品直达老链接纯白居中纯展示页（#b06=legacy · 方案 A 对齐宪法） ───────── */
@@ -2548,7 +3668,15 @@
   window.DVB06 = {
     openRoute: (id = 'huizhou-jdz', data = null, opts = {}) => openDrawer('route', id, data, opts),
     openSingle: (id = 'lakeside', data = null, opts = {}) => openDrawer('single', id, data, opts),
-    openSupplier: (id = 'shanjv', data = null, opts = {}) => openDrawer('supplier', id, data, opts),
+    openSupplier: (id = 'shanjv', dataOrOpts = null, opts = {}) => {
+      const isOpts = !!(dataOrOpts && (dataOrOpts.fromModal || dataOrOpts.onSelect || dataOrOpts.liveData || dataOrOpts.returnTo !== undefined));
+      const finalOpts = isOpts ? dataOrOpts : opts;
+      const finalData = isOpts ? (dataOrOpts.liveData || null) : dataOrOpts;
+      openDrawer('supplier', id, finalData, finalOpts);
+    },
+    openPlatformAssist: (opts = {}) => openPlatformAssistModal(opts),
+    isAssistBlocked: (snapKey) => st.b07AssistSnapshots.has(snapKey) || st.b07AssistDaily >= 3,
+    getAssistDailyCount: () => st.b07AssistDaily,
     getBookableForCanvas,
     jumpToCategory: (cat = 'all', city = 'all') => {
       st.cat = cat;
@@ -2561,43 +3689,290 @@
     refresh: () => { if (shouldMountShelves()) { renderProducts(); renderSuppliers(); } },
   };
 
-  function syncDemoWorkspaceContext() {
-    if (B06 === 'group') {
-      $$('[data-name]').forEach((el) => { el.textContent = txt('婺源 3 日 · 10 人团', '3 days in Wuyuan · 10 guests'); });
-      const mu = $('#chat .msg-user');
-      if (mu) mu.textContent = txt('1月 10 人团队去婺源玩 3 天，希望节奏慢些，逛古村。', '3 days in Wuyuan in January for a 10-person group, slow pace with old villages.');
-      const ml = $('#first .lead');
-      if (ml) ml.innerHTML = `${txt('已为 10 人团排好婺源 3 日行程：两晚连住古城、篁岭梯田，最后一天上午品茶。', 'Your 3-day Wuyuan route for 10 travellers is ready — old-town stay, Huangling terraces, and tea tasting on the last morning.')}<span data-b03-jump="1" hidden></span>`;
-      const sp = $('#segpax');
-      if (sp) sp.textContent = txt('10 位旅客', '10 travellers');
-      const tot = $('#total');
-      if (tot) tot.textContent = txt('大团询价', 'Group quote');
-      const bsub = $('#bsub');
-      if (bsub) bsub.textContent = txt('10 人整趟由服务商按团核价 · 含大巴与团队房', '10 travellers · custom group quote');
-    } else if (B06 === 'multicity') {
-      $$('[data-name]').forEach((el) => { el.textContent = txt('婺源与景德镇 4 日', '4 days in Wuyuan & Jingdezhen'); });
-      const mu = $('#chat .msg-user');
-      if (mu) mu.textContent = txt('1月 2 人去婺源和景德镇玩 4 天，想逛古村和陶瓷窑口。', '4 days in Wuyuan and Jingdezhen for 2 in January — old villages and ceramic kilns.');
-      const ml = $('#first .lead');
-      if (ml) ml.innerHTML = `${txt('已为你排好婺源与景德镇 4 日行程：婺源连住 2 晚、景德镇 1 晚，高铁 35 分钟直达。', 'Your 4-day Wuyuan & Jingdezhen route for 2 is ready — 2 nights in Wuyuan, 1 night in Jingdezhen, linked by a 35-min train.')}<span data-b03-jump="1" hidden></span>`;
-      const spl = $('#segplace');
-      if (spl) spl.textContent = txt('婺源 · 景德镇', 'Wuyuan · Jingdezhen');
-      const sp = $('#segpax');
-      if (sp) sp.textContent = txt('2 位旅客', '2 travellers');
-      const tot = $('#total');
-      if (tot) tot.textContent = 'US$680–820';
-      const bsub = $('#bsub');
-      if (bsub) bsub.textContent = txt('2 人 4 日整趟参考 · 不含往返大交通', 'Estimate for 2 · 4 days · transport not included');
+  let b07CtaObs = null;
+  function syncB07BottomBarLock() {
+    const cta = $('#cta');
+    if (!cta) return;
+    if (B07 === 'ailock') {
+      cta.disabled = true;
+      cta.setAttribute('aria-disabled', 'true');
+      if (!b07CtaObs && window.MutationObserver) {
+        b07CtaObs = new MutationObserver(() => {
+          const c = $('#cta');
+          if (c && !c.disabled) { c.disabled = true; c.setAttribute('aria-disabled', 'true'); }
+        });
+        const acts = $('#acts') || cta;
+        b07CtaObs.observe(acts, { attributes: true, subtree: true, childList: true });
+      }
+      return;
     }
+    if (B07 === 'zero' || B07 === 'hard-empty') {
+      const snapKey = getAssistSnapshotKey(B07);
+      const sent = st.b07AssistSnapshots.has(snapKey);
+      const capped = st.b07AssistDaily >= 3;
+      cta.dataset.b09Act = 'b07-assist';
+      cta.textContent = sent ? txt('已提交协助', 'Request sent') : txt('提交平台协助', 'Ask DVGO');
+      cta.disabled = sent || capped;
+    }
+  }
+
+  function applyB07BudgetOverride({ head, total, sub, rowsHtml = '', hideBar = false }) {
+    const bh = $('#budgethead');
+    if (bh && head) bh.textContent = head;
+    const t2 = $('#total2');
+    if (t2 && total) t2.textContent = total;
+    const bsub2 = $('#budgetsub');
+    if (bsub2 && sub) bsub2.textContent = sub;
+    const bar = $('#bar');
+    if (bar) bar.hidden = !!hideBar;
+    const rows = $('#rows');
+    if (rows && rowsHtml) rows.innerHTML = rowsHtml;
+    const meta = $('#budget-meta');
+    if (meta && hideBar) meta.hidden = true;
+  }
+
+  function applyB07NonWuyuanContext({ title, days, lead, facts, prodEmptyTitle = null, prodEmptySub = null }) {
+    document.title = `${title} · DVGO`;
+    const sd = $('#segdates');
+    if (sd && days) {
+      const startD = DV.toDate(tripStartISO());
+      sd.textContent = isEn() ? DV.range(startD, days - 1) : `${startD.getMonth() + 1}月${startD.getDate()}–${DV.addDays(startD, days - 1).getDate()}日`;
+    }
+    const h1 = $('#s-top h1');
+    if (h1) h1.textContent = title;
+    const hl = $('#s-top .hero-lead');
+    if (hl && lead) hl.textContent = lead;
+    const hf = $('#s-top .hero-facts');
+    if (hf && facts) hf.textContent = facts;
+    if (prodEmptyTitle) {
+      const pkgGrid = $('#pkg-grid');
+      const cards = $('#cards');
+      const catBox = $('#cat-pills');
+      if (pkgGrid) {
+        pkgGrid.className = '';
+        pkgGrid.innerHTML = `<div class="b06-gap"><div class="b06-gap-copy"><strong>${esc(prodEmptyTitle)}</strong><p>${esc(prodEmptySub || '')}</p></div></div>`;
+      }
+      if (cards) { cards.className = ''; cards.innerHTML = ''; }
+      if (catBox) catBox.hidden = true;
+      const pkgFoot = $('#b06-pkg-foot');
+      if (pkgFoot) pkgFoot.innerHTML = '';
+      const tabProdSup = $('.tab[data-to="s-products"] sup');
+      if (tabProdSup) { tabProdSup.textContent = ''; tabProdSup.hidden = true; }
+    }
+  }
+
+  function syncDemoWorkspaceContext() {
+    const bindChatSupJump = () => {
+      $$('[data-b07-goto-sups]').forEach((btn) => {
+        btn.onclick = () => focusSuppliersSection();
+      });
+    };
+    const setTripCtx = (title, userMsg, aiLead, place, paxTxt, totalTxt = null, bsubTxt = null, hideOriginPrompt = false, addSupLink = false) => {
+      $$('[data-name]').forEach((el) => { el.textContent = title; });
+      const mu = $('#chat .msg-user');
+      if (mu && userMsg) mu.textContent = userMsg;
+      const ml = $('#first .lead');
+      if (ml && aiLead) {
+        const jumpHtml = addSupLink
+          ? ` <button type="button" class="b03-entity-btn" data-b07-goto-sups>${txt('查看右侧服务商', 'View matched suppliers')}</button>`
+          : '';
+        ml.innerHTML = `${aiLead}${jumpHtml}<span data-b03-jump="1" hidden></span>`;
+      }
+      const spl = $('#segplace');
+      if (spl && place) spl.textContent = place;
+      const sp = $('#segpax');
+      if (sp && paxTxt) sp.textContent = paxTxt;
+      const tot = $('#total');
+      if (tot && totalTxt) tot.textContent = totalTxt;
+      const bsub = $('#bsub');
+      if (bsub && bsubTxt) bsub.textContent = bsubTxt;
+      if (hideOriginPrompt) {
+        const first = $('#first');
+        if (first) $$('p:not(.lead), .chips', first).forEach((el) => { el.hidden = true; });
+      }
+      bindChatSupJump();
+    };
+    if (B06 === 'group') {
+      setTripCtx(
+        txt('婺源 3 日 · 10 人团', '3 days in Wuyuan · 10 guests'),
+        txt('1月 10 人团队去婺源玩 3 天，希望节奏慢些，逛古村。', '3 days in Wuyuan in January for a 10-person group, slow pace with old villages.'),
+        txt('已为 10 人团排好婺源 3 日行程：两晚连住古城、篁岭梯田，最后一天上午品茶。', 'Your 3-day Wuyuan route for 10 travellers is ready — old-town stay, Huangling terraces, and tea tasting on the last morning.'),
+        null,
+        txt('10 位旅客', '10 travellers'),
+        txt('大团询价', 'Group quote'),
+        txt('10 人整趟由服务商按团核价 · 含大巴与团队房', '10 travellers · custom group quote')
+      );
+    } else if (B06 === 'multicity') {
+      setTripCtx(
+        txt('婺源与景德镇 4 日', '4 days in Wuyuan & Jingdezhen'),
+        txt('1月 2 人去婺源和景德镇玩 4 天，想逛古村和陶瓷窑口。', '4 days in Wuyuan and Jingdezhen for 2 in January — old villages and ceramic kilns.'),
+        txt('已为你排好婺源与景德镇 4 日行程：婺源连住 2 晚、景德镇 1 晚，高铁 35 分钟直达。', 'Your 4-day Wuyuan & Jingdezhen route for 2 is ready — 2 nights in Wuyuan, 1 night in Jingdezhen, linked by a 35-min train.'),
+        txt('婺源 · 景德镇', 'Wuyuan · Jingdezhen'),
+        txt('2 位旅客', '2 travellers'),
+        'US$680–820',
+        txt('2 人 4 日整趟参考 · 不含往返大交通', 'Estimate for 2 · 4 days · transport not included')
+      );
+    } else if (B07 === 'segment') {
+      const tTitle = txt('广州与桂林 6 日', '6 days in Guangzhou & Guilin');
+      setTripCtx(
+        tTitle,
+        txt('2 人先去广州看展 3 天，再乘高铁去桂林玩 3 天。', '3 days in Guangzhou for a fair, then 3 days in Guilin by rail for 2.'),
+        txt('已按广东与广西两段为你匹配当地认证服务商。', 'Matched verified local suppliers by region.'),
+        txt('广州 · 桂林', 'Guangzhou · Guilin'),
+        txt('2 位旅客', '2 travellers'),
+        'US$1,120–1,360',
+        txt('2 人 6 日参考 · 不含往返大交通', 'Estimate for 2 · 6 days · transport not included'),
+        true,
+        true
+      );
+      applyB07NonWuyuanContext({
+        title: tTitle, days: 6,
+        lead: txt('前 3 天广州展馆周边专车与口译，后 3 天高铁赴桂林阳朔慢游山水。', '3 days in Guangzhou for the fair, then 3 days in Guilin & Yangshuo by high-speed rail.'),
+        facts: txt('2 省 2 城 · 5 晚住宿 · 含跨省高铁衔接', '2 provinces · 5 nights · HSR linked'),
+      });
+      applyB07BudgetOverride({
+        head: txt('2 人 6 日参考', 'Estimate for 2 · 6 days'),
+        total: 'US$1,120–1,360',
+        sub: txt('跨省参考估算 · 不含往返国际机票', 'Reference estimate · international flights not included'),
+        rowsHtml: `<li><i></i><b>${txt('住宿', 'Stay')}<span>${txt('5 晚 · 1 间', '5 nights · 1 room')}</span></b><b class="num">US$620</b></li>
+          <li><i></i><b>${txt('活动与体验', 'Activities')}<span>${txt('漓江竹筏与本地导览', 'Li River & local guide')}</span></b><b class="num">US$180</b></li>
+          <li><i></i><b>${txt('城际高铁与当地交通', 'Rail & local transfers')}<span>${txt('广州–桂林高铁 + 市内用车', 'Guangzhou–Guilin HSR + local cars')}</span></b><b class="num">US$320–560</b></li>`,
+      });
+    } else if (B07 === 'filter-empty') {
+      const tTitle = txt('婺源 3 日 · 法语导游', '3 days in Wuyuan · French guide');
+      if (window.DVTRIP && DVTRIP.S) DVTRIP.S.pax = 4;
+      if (window.DVB09 && typeof DVB09.onPaxChanged === 'function') DVB09.onPaxChanged(4, 0);
+      setTripCtx(
+        tTitle,
+        txt('4 人去婺源 3 天，需要法语导游陪同逛古村。', '3 days in Wuyuan for 4 guests with a French-speaking guide.'),
+        txt('婺源暂未找到已公开确认法语导游的服务商，可一键放宽条件查看候选。', 'No Wuyuan supplier has confirmed a French guide yet — relax the filter to see 2 options.'),
+        txt('婺源', 'Wuyuan'),
+        txt('4 位旅客', '4 travellers'),
+        null,
+        null,
+        true,
+        true
+      );
+      document.title = `${tTitle} · DVGO`;
+    } else if (B07 === 'hard-empty') {
+      const tTitle = txt('婺源 3 日 · 18 人团', '3 days in Wuyuan · 18 guests');
+      if (window.DVTRIP && DVTRIP.S) DVTRIP.S.pax = 18;
+      if (window.DVB09 && typeof DVB09.onPaxChanged === 'function') DVB09.onPaxChanged(18, 0);
+      setTripCtx(
+        tTitle,
+        txt('18 人企业团队去婺源 3 天团建，需要统一车导。', '18-person corporate group for 3 days in Wuyuan.'),
+        txt('本城服务商团量上限均低于 18 人，可导出行程或提交平台协助。', 'Local suppliers cap below 18 guests — export your plan or ask DVGO.'),
+        txt('婺源', 'Wuyuan'),
+        txt('18 位旅客', '18 travellers'),
+        txt('大团询价', 'Group quote'),
+        txt('18 人团队按团核价', '18 guests · custom group quote'),
+        true,
+        true
+      );
+      document.title = `${tTitle} · DVGO`;
+      applyB07BudgetOverride({
+        head: txt('18 人大团 · 按团核价', '18 guests · Group quote'),
+        total: txt('大团询价', 'Group quote'),
+        sub: txt('18 人团队由服务商按团核算大巴与团队房', 'Coach and group rooms priced per inquiry'),
+        hideBar: true,
+        rowsHtml: `<li><i></i><b>${txt('18 人整团核算', '18-guest custom quote')}<span>${txt('含大巴、团队房与领队', 'Coach, group rooms & guide')}</span></b><b>${txt('待平台对接', 'Via DVGO')}</b></li>`,
+      });
+    } else if (B07 === 'cross-city') {
+      const tTitle = txt('景德镇瑶里 3 日', '3 days in Yaoli, Jingdezhen');
+      setTripCtx(
+        tTitle,
+        txt('2 人想去景德镇瑶里古镇慢游 3 天。', '3 slow days in Yaoli ancient town for 2.'),
+        txt('瑶里暂无常驻服务商，已为你列出同省跨城候选。', 'No local suppliers in Yaoli yet — same-province options are ready.'),
+        txt('瑶里', 'Yaoli'),
+        txt('2 位旅客', '2 travellers'),
+        'US$460–580',
+        txt('2 人 3 日参考 · 不含往返大交通', 'Estimate for 2 · 3 days · transport not included'),
+        true,
+        true
+      );
+      applyB07NonWuyuanContext({
+        title: tTitle, days: 3,
+        lead: txt('高岭古矿与溪畔古镇两晚慢游，体验宋元古窑遗址与早茶。', 'Two calm nights by Yaoli river town, ancient kiln sites and morning tea.'),
+        facts: txt('景德镇瑶里 · 2 晚民宿 · 节奏舒缓', 'Yaoli · 2 nights · slow pace'),
+        prodEmptyTitle: txt('瑶里暂无可直订在架商品', 'No instant-book items in Yaoli yet'),
+        prodEmptySub: txt('可向下方同省跨城服务商询价核实当地接待。', 'Ask same-province suppliers below to confirm local service.'),
+      });
+      applyB07BudgetOverride({
+        head: txt('2 人 3 日参考', 'Estimate for 2 · 3 days'),
+        total: 'US$460–580',
+        sub: txt('参考估算 · 跨城调车费以报价单为准', 'Reference estimate · dispatch fees confirmed on quote'),
+        rowsHtml: `<li><i></i><b>${txt('住宿', 'Stay')}<span>${txt('2 晚 · 1 间', '2 nights · 1 room')}</span></b><b class="num">US$210</b></li>
+          <li><i></i><b>${txt('活动与体验', 'Activities')}<span>${txt('古窑遗址与古镇漫步', 'Ancient kilns & village walk')}</span></b><b class="num">US$60</b></li>
+          <li><i></i><b>${txt('跨城专车与餐饮参考', 'Transfers & meals est.')}</b><b class="num">US$190–310</b></li>`,
+      });
+    } else if (B07 === 'zero') {
+      const tTitle = txt('西藏阿里 5 日', '5 days in Ngari, Tibet');
+      setTripCtx(
+        tTitle,
+        txt('2 人计划去西藏阿里地区游览 5 天。', '5 days in Ngari, Tibet for 2 travellers.'),
+        txt('阿里暂未接入认证服务商，可导出行程或提交平台协助。', 'No verified suppliers in Ngari yet — export your plan or ask DVGO.'),
+        txt('阿里', 'Ngari'),
+        txt('2 位旅客', '2 travellers'),
+        txt('暂无估算', 'No estimate yet'),
+        txt('阿里 5 日 · 2 人', 'Ngari · 5 days · 2 guests'),
+        true,
+        true
+      );
+      applyB07NonWuyuanContext({
+        title: tTitle, days: 5,
+        lead: txt('高原环线行程草稿已整理，暂未接入认证服务商与直订在架商品。', 'Your Ngari draft is ready. No verified suppliers or instant-book items are listed yet.'),
+        facts: txt('西藏阿里 · 5 天 4 晚 · 2 位旅客', 'Ngari, Tibet · 5 days · 2 travellers'),
+        prodEmptyTitle: txt('阿里暂无可直订商品', 'No instant-book items in Ngari yet'),
+        prodEmptySub: txt('可导出行程自订，或提交平台协助由我们人工对接。', 'Export your plan or ask DVGO to match manually.'),
+      });
+      applyB07BudgetOverride({
+        head: txt('2 人 5 日 · 暂无基准', '2 guests · 5 days'),
+        total: txt('暂无估算', 'No estimate yet'),
+        sub: txt('阿里暂未接入在架价与公开参考基准', 'No listed or reference rates in Ngari yet'),
+        hideBar: true,
+        rowsHtml: `<li><i></i><b>${txt('行程费用待核实', 'Rates to confirm')}<span>${txt('可导出行程自订或提交平台协助', 'Export plan or ask DVGO')}</span></b><b>${txt('待人工对接', 'Ask DVGO')}</b></li>`,
+      });
+    } else if (B07 === 'ailock' || H.get('at') === 's-sups') {
+      const ml = $('#first .lead');
+      if (ml && !$('[data-b07-goto-sups]', ml)) {
+        ml.insertAdjacentHTML('beforeend', ` <button type="button" class="b03-entity-btn" data-b07-goto-sups>${txt('查看右侧服务商', 'View matched suppliers')}</button>`);
+        bindChatSupJump();
+      }
+    }
+    syncB07BottomBarLock();
+  }
+
+  function focusSuppliersSection() {
+    if (DV.isMobile() && window.DVTRIP && DVTRIP.setView) DVTRIP.setView('trip');
+    const sec = $('#s-sups');
+    const sc = $('.trip .scroll');
+    if (sec && sc) {
+      // 精确跳过 .sec 顶部 44px 内边距中的前 24px：完整保留「当地服务商」标题与 20px 呼吸留白，同时保证上一区块 #s-products 100% 移出视口零残影
+      const topInScroll = sec.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+      sc.scrollTop = Math.max(0, Math.round(topInScroll + 24));
+    } else if (sec) {
+      sec.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }
+    const markTab = () => {
+      const supTab = $('.tab[data-to="s-sups"]');
+      if (supTab) $$('.tabs .tab').forEach((t) => t.classList.toggle('is-on', t === supTab));
+    };
+    markTab();
+    requestAnimationFrame(markTab);
   }
 
   setTimeout(() => {
     if (B06 === 'legacy') { openLegacySinglePage('lakeside'); return; }
     if (shouldMountShelves()) {
-      syncDemoWorkspaceContext();
-      setTimeout(syncDemoWorkspaceContext, 620);
       renderProducts();
       renderSuppliers();
+      syncDemoWorkspaceContext();
+      setTimeout(() => {
+        syncDemoWorkspaceContext();
+        if (['segment', 'filter-empty', 'hard-empty', 'cross-city', 'zero', 'timeout', 'invalid', 'ailock', 'drawer'].includes(B07) || H.get('at') === 's-sups') {
+          focusSuppliersSection();
+        }
+      }, 620);
       document.addEventListener('click', (e) => {
         if (e.target.closest('#b03-currency')) {
           setTimeout(() => { renderProducts(); renderSuppliers(); if (st.drawer) renderDrawer(); }, 30);
@@ -2615,10 +3990,52 @@
     else if (B06 === 'feedback') { openDrawer('single', 'lakeside'); setTimeout(() => openFeedbackModal('lakeside', isEn() ? 'Lakeside Courtyard Hotel' : '湖畔庭院酒店'), 120); }
     else if (B06 === 'nopax') openDrawer('route', 'huizhou-jdz');
     else if (['group', 'multicity', 'expired', 'ai-busy'].includes(B06)) $('#s-products')?.scrollIntoView({ behavior: 'instant', block: 'start' });
-    else if (B07 === 'drawer') openDrawer('supplier', 'shanjv');
+    else if (B07 === 'drawer') { focusSuppliersSection(); openDrawer('supplier', 'shanjv'); }
+    else if (['segment', 'filter-empty', 'hard-empty', 'cross-city', 'zero', 'timeout', 'invalid', 'ailock'].includes(B07) || H.get('at') === 's-sups') {
+      focusSuppliersSection();
+    }
   }, 220);
 
+  // 捕获阶段优先拦截：
+  // 1) 从需求级弹窗打开高层级抽屉时，点击左侧 .scrim 仅关抽屉、绝不穿透销毁底层弹窗；
+  // 2) #b07=zero / hard-empty / ailock 状态下拦住底栏 #cta 避免串入婺源询价抽屉
+  document.addEventListener('click', (e) => {
+    if (st.drawer && st.drawer.fromModal) {
+      const scrim = e.target.closest('.scrim');
+      if (scrim && $$('#layers .layer').length <= 1) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeDrawer();
+        return;
+      }
+    }
+    const cta = e.target.closest('#cta');
+    if (cta) {
+      if (B07 === 'ailock' || isAiBusy()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      if (B07 === 'zero' || B07 === 'hard-empty') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!cta.disabled) openPlatformAssistModal(B07, cta);
+        return;
+      }
+    }
+  }, true);
+
+  // 捕获阶段优先拦截 Esc：从需求级弹窗打开的高层级抽屉按 Esc 仅关抽屉、绝不穿透关底层弹窗
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && st.drawer && !DV.layer) closeDrawer();
-  });
+    if (e.key !== 'Escape' || !st.drawer) return;
+    if (st.drawer.fromModal) {
+      const layers = $$('#layers .layer');
+      if (layers.length > 1) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      closeDrawer();
+      return;
+    }
+    if (!DV.layer) closeDrawer();
+  }, true);
 })();
