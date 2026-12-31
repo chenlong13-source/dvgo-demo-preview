@@ -343,8 +343,7 @@
           displayVal: `${fmtAmt(stayUnit, dispCur)} / room·night`,
           details: [
             { left: `<strong>${esc(stayObj.name)}</strong>`, formula: `${pl(nights, 'night')} · standard room`, right: `${fmtAmt(stayUnit, dispCur)} / room·night` }
-          ],
-          footNote: 'Add travellers to calculate room count and total.'
+          ]
         });
       }
       const huUnit = convUnit(20, 'USD', dispCur);
@@ -899,7 +898,7 @@
     }).join('');
 
     const stalePart = STATE.staleDate
-      ? `<span class="b09-foot-stale num"> · <span>Prices recorded ${esc(STATE.staleDate)}</span></span><button type="button" class="u b09-foot-btn" id="b09-stale-refresh"${(STATE.aiBusy || STATE.offline || STATE.refreshingStale) ? ' disabled' : ''}>${STATE.refreshingStale ? 'Refreshing…' : 'Refresh'}</button>`
+      ? `<span class="b09-foot-stale num"><span>Prices recorded ${esc(STATE.staleDate)}</span><button type="button" class="u b09-foot-btn" id="b09-stale-refresh"${(STATE.aiBusy || STATE.offline || STATE.refreshingStale) ? ' disabled' : ''}>${STATE.refreshingStale ? 'Refreshing…' : 'Refresh'}</button></span>`
       : '';
     const footHtml = est.mode === 'group'
       ? ''
@@ -1527,12 +1526,57 @@
     }
   }
 
+  function previewEstimate(overrides = {}) {
+    const prev = {
+      noPax: STATE.noPax,
+      adults: STATE.adults,
+      children: STATE.children,
+      roomsOverride: STATE.roomsOverride
+    };
+    try {
+      if (overrides.adults != null) {
+        const a = Math.max(0, Math.round(+overrides.adults || 0));
+        const c = Math.max(0, Math.round(+overrides.children || 0));
+        if (a < 1) {
+          STATE.noPax = true;
+          STATE.roomsOverride = null;
+        } else {
+          STATE.noPax = false;
+          STATE.adults = a;
+          STATE.children = c;
+          const tot = a + c;
+          const nights = getEffectiveNights();
+          if (overrides.rooms != null && +overrides.rooms > 0 && nights > 0 && tot <= 6) {
+            const clamped = Math.max(1, Math.min(Math.min(tot, 6), Math.round(+overrides.rooms)));
+            STATE.roomsOverride = clamped === calcDefaultRooms() ? null : clamped;
+          } else {
+            STATE.roomsOverride = null;
+          }
+        }
+      } else if (overrides.rooms != null) {
+        const pax = getTotalPax();
+        const nights = getEffectiveNights();
+        if (pax != null && pax <= 6 && nights > 0) {
+          const clamped = Math.max(1, Math.min(Math.min(pax, 6), Math.round(+overrides.rooms || 1)));
+          STATE.roomsOverride = clamped === calcDefaultRooms() ? null : clamped;
+        }
+      }
+      return computeEstimate();
+    } finally {
+      STATE.noPax = prev.noPax;
+      STATE.adults = prev.adults;
+      STATE.children = prev.children;
+      STATE.roomsOverride = prev.roomsOverride;
+    }
+  }
+
   /* ───────── 13. 对外接口（与 trip.js / b03-chat.js / b04-itinerary.js / b06-b07-carriers.js / b08-quote-flow.js / prd59.js 联动） ───────── */
   const API = {
     render: renderAllB09,
     getRooms,
     calcDefaultRooms,
     getEstimate: computeEstimate,
+    previewEstimate,
     getTargetBudget: getTargetBudgetInDispCur,
     convUnit,
     getState: () => STATE,

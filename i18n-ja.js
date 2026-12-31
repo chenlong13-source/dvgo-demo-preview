@@ -584,15 +584,99 @@ const RULES=[
   [/^Stay on trip$/,'旅程に戻る'],[/^Open quote workspace$/,'見積もり画面を開く'],
   [/^Unsupported or >10 MB$/,'非対応形式または10MB超'],
   [/^Remove the unsupported file first\.$/,'非対応のファイルを削除してください。'],
-  [/^Reference summary$/,'参考費用の概要'],[/^View quote$/,'見積もりを見る']
+  [/^Reference summary$/,'参考費用の概要'],[/^View quote$/,'見積もりを見る'],
+  [/^Update$/,'更新'],
+  [/^Jingdezhen Craft & Custom Travel$/,'景徳鎮クラフト＆オーダーメイド旅行'],
+  [/^South Anhui Heritage Travel$/,'皖南・古村カルチャー旅行'],
+  [/^Based in Wuyuan · Local DMC · Tailorable$/,'婺源拠点 · 現地手配会社 · カスタマイズ可'],
+  [/^Based in Jingdezhen · Travel agency · Business & custom$/,'景徳鎮拠点 · 旅行会社 · 法人・オーダーメイド対応'],
+  [/^Based in Huangshan · Local DMC · Partner coverage in Wuyuan$/,'黄山拠点 · 現地手配会社 · 婺源エリア対応'],
+  [/^(.+ · )(\d+) travellers?$/,m=>`${m[1]}${m[2]}名`],
+  [/^(.+ · )Travellers to confirm$/,m=>`${m[1]}人数未確定`],
+  [/^\/ person$/,'/ 名'],[/^\/ room·night$/,'/ 室·泊'],[/^\/ vehicle$/,'/ 台'],[/^\/ car·day$/,'/ 台·日'],[/^\/ vehicle·trip$/,'/ 台·回'],[/^\/ person·day$/,'/ 名·日'],[/^\/ day$/,'/ 日'],[/^\/ night$/,'/ 泊'],
+  [/^Room count$/,'客室数'],[/^Reference estimate$/,'参考目安'],
+  [/^Reference (Q-\d+)$/,m=>`依頼番号 ${m[1]}`],
+  [/^(.+) \(deduct from quote\)$/,m=>`${W(m[1])}（見積もりより差し引き）`],
+  [/^Different pricing units aren’t summed—see unit rates below$/,'単位が異なるため合算していません・各項目の単価をご確認ください'],
+  [/^(\d+) nights? · unit rate$/,m=>`${m[1]}泊 · 参考単価`],
+  [/^(\d+) nights? · standard room$/,m=>`${m[1]}泊 · スタンダードルーム`],
+  [/^(\d+) bookable items?$/,m=>`予約可能 ${m[1]}件`],
+  [/^(\d+) items?$/,m=>`${m[1]}件`],
+  [/^(\d+) days?$/,m=>`${m[1]}日間`],
+  [/^(\d+) trips?$/,m=>`${m[1]}回`],
+  [/^Day (\d+)$/,m=>`${m[1]}日目`],
+  [/^Days (\d+)–(\d+)$/,m=>`${m[1]}〜${m[2]}日目`],
+  [/^Flexible · (\d+) days?$/,m=>`日程未定 · ${m[1]}日間`],
+  [/^((?:US\$|CNY )[\d,]+) \/ room·night$/,m=>`${m[1]} / 室·泊`],
+  [/^((?:US\$|CNY )[\d,–]+) \/ person$/,m=>`${m[1]} / 名`],
+  [/^((?:US\$|CNY )[\d,]+) \/ person·day$/,m=>`${m[1]} / 名·日`],
+  [/^((?:US\$|CNY )[\d,]+) \/ day$/,m=>`${m[1]} / 日`],
+  [/^((?:US\$|CNY )[\d,]+) \/ car·day$/,m=>`${m[1]} / 台·日`],
+  [/^((?:US\$|CNY )[\d,]+) \/ vehicle·trip$/,m=>`${m[1]} / 台·回`],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) nights? × (\d+) rooms?( · .*)?$/,m=>{const suf=m[4]?m[4].replace('Standard base rate','基本参考料金').replace('Paid order price','支払済み料金').replace('Listed rate','掲載料金'):'';return `${m[1]} × ${m[2]}泊 × ${m[3]}室${suf}`}],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) travellers?$/,m=>`${m[1]} × ${m[2]}名`],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) \+ ((?:US\$|CNY )[\d,]+) × (\d+) child$/,m=>`${m[1]} × 大人${m[2]}名 + ${m[3]} × 子供${m[4]}名`],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) days?$/,m=>`${m[1]} × ${m[2]}日間`],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) trips? \(does not replace local rides\)$/,m=>`${m[1]} × ${m[2]}回（当日の現地移動費は別途）`],
+  [/^((?:US\$|CNY )[\d,]+) \/ person·day · −20% on (\d+) mornings? with hotel breakfast · ±15%$/,m=>`${m[1]} / 名·日 · 朝食付${m[2]}日分 20%減 · ±15%`],
+  [/^((?:US\$|CNY )[\d,]+) \/ person·day × (\d+) travellers? · ±15%$/,m=>`${m[1]} / 名·日 × ${m[2]}名 · ±15%`],
+  [/^All (\d+) trip days?$/,m=>`全${m[1]}日間`],
+  [/^((?:US\$|CNY )[\d,]+) \/ day × (\d+) days? \(±15%\)$/,m=>`${m[1]} / 日 × ${m[2]}日（±15%）`],
+  [/^(Days? [\d–, ]+) covered by day car$/,m=>`${W(m[1])}は専用車に含む`],
+  [/^Local dining \(all (\d+) trip days?\)$/,m=>`現地での食事（全${m[1]}日間）`],
+  [/^Local taxis & short transfers$/,'現地タクシー・短距離移動'],
+  [/^No ticket required$/,'入場無料'],
+  [/^Listed adult ticket$/,'掲載大人チケット'],
+  [/^Listed experience$/,'掲載体験プラン'],
+  [/^Open trail · no ticket$/,'自由散策 · 無料'],
+  [/^Public reference · not listed$/,'公開参考価格（未掲載）'],
+  [/^Not found in listed or public sources$/,'掲載・公開価格なし（合計に含まず）'],
+  [/^Standard base rate$/,'基本参考料金'],
+  [/^Child bed policies vary by hotel$/,'お子様の添い寝・追加ベッド規定はホテルに準じます'],
+  [/^Child ticket rates follow listing or venue rules$/,'子供料金は商品ページまたは現地の年齢規定に準じます'],
+  [/^Add travellers to calculate room count and total\.$/,'人数を入力すると室数と合計を算出します。'],
+  [/^Private 7-seat MPV \(8h\)$/,'7人乗り専用車（8時間）'],
+  [/^EN–ZH Interpreter \(8h\)$/,'バイリンガル通訳（8時間）'],
+  [/^Station pickup by the hosts$/,'ホストによる駅送迎'],
+  [/^Likeng Historic Village ticket$/,'李坑古村チケット'],
+  [/^Private tea-making workshop$/,'茶山プライベート製茶体験'],
+  [/^Wuyuan daily meal baseline$/,'婺源の1日あたり食事目安'],
+  [/^Adjusted −20% on mornings with hotel breakfast \(±15%\)$/,'ホテル朝食付の翌朝は20%減（±15%）'],
+  [/^Wuyuan local taxi baseline$/,'婺源の1日あたり移動目安'],
+  [/^Zeroed on days with a full-day car \(±15%\)$/,'専用車手配日は0円（±15%）'],
+  [/^Prices recorded (\d{4}-\d{2}-\d{2})$/,m=>`記録日 ${m[1]}`],
+  [/^Group of (\d+)$/,m=>`${m[1]}名様の団体`],
+  [/^Group of (\d+) · custom quote$/,m=>`${m[1]}名様の団体 · 個別見積もり`],
+  [/^Groups of 7\+ use bus and contract rates rather than retail totals$/,'7名様以上はバス・団体契約料金となるため個人単価は非表示です'],
+  [/^custom quote$/,'個別見積もり'],
+  [/^No dates set$/,'日程未定'],[/^based on standard rates$/,'通常期の基本料金で算出'],
+  [/^Excludes arrival & departure transport$/,'往復の主要交通費を除く'],
+  [/^Includes domestic return transport$/,'国内往復交通目安を含む'],
+  [/^Trip estimate for (\d+)$/,m=>`${m[1]}名様の参考目安`],
+  [/^Business trip estimate for (\d+)$/,m=>`${m[1]}名様の出張参考目安`],
+  [/^About ((?:US\$|CNY )[\d,–]+) over target$/,m=>`目標より約 ${m[1]} 超過`],
+  [/^Up to ((?:US\$|CNY )[\d,]+) over target$/,m=>`上限時に約 ${m[1]} 超過`],
+  [/^Public reference$/,'公開参考価格'],[/^not listed$/,'未掲載']
 ];
 
 const KEEP=/\S+\.(?:pdf|docx|xlsx|jpg|png)|Kiln Lane Studio|\d+\s?MB|\b(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|CNY|EUR|GBP|JPY|GMT|UTC|PDF|DOCX|XLSX|JPG|PNG|Word|Excel|MB|KB|AF116|PVG|Visa|Apple|Google|Facebook|Stripe|English|简体中文|繁體中文|日本語|Français|Kai|Lin|QR|AI|Cookie|EN|ZH|JA|FR)\b|[\w.*-]+@[\w.-]+|(?:US\$|CNY )[\d,.–]+|\bB-\d+|\bQ-\d+|\bDVG-[\w-]+|GMT[+-]\d+|\+?\d+/g;
 const keep=t=>!/[A-Za-z]{2,}/.test(t.replace(KEEP,''));
-const fix=root=>{const gs=root.matches&&root.matches('.cal-grid')?[root]:root.querySelectorAll?root.querySelectorAll('.cal-grid'):[];
-  gs.forEach(g=>{const hs=[...g.children].filter(e=>e.tagName==='SPAN').slice(0,7);const ja='日月火水木金土';hs.forEach((e,i)=>{if(e.textContent!==ja[i])e.textContent=ja[i]})})};
+let W=s=>s;
+function seg(s){if(!s.includes(' · '))return;const parts=s.split(' · ').map(p=>W(p));return parts.every(p=>keep(p))?parts.join(' · '):undefined}
+RULES.push([/ · /,m=>seg(m.input)]);
+const fix=root=>{
+  if(!root||root.nodeType!==1)return;
+  const gs=root.matches&&root.matches('.cal-grid')?[root]:root.querySelectorAll?root.querySelectorAll('.cal-grid'):[];
+  gs.forEach(g=>{const hs=[...g.children].filter(e=>e.tagName==='SPAN').slice(0,7);const ja='日月火水木金土';hs.forEach((e,i)=>{if(e.textContent!==ja[i])e.textContent=ja[i]})});
+  const roomPs=root.matches&&root.matches('#pax-rooms-row p')?[root]:root.querySelectorAll?root.querySelectorAll('#pax-rooms-row p'):[];
+  roomPs.forEach(p=>{const n=p.firstChild;if(n&&n.nodeType===3&&/^(Rooms|客室)$/.test(n.nodeValue.trim()))n.nodeValue='客室数'});
+  const b08Rm=root.matches&&root.matches('#b08-rooms-sec .b08-step-lbl strong')?[root]:root.querySelectorAll?root.querySelectorAll('#b08-rooms-sec .b08-step-lbl strong'):[];
+  b08Rm.forEach(s=>{if(/^(Rooms|客室)$/.test(s.textContent.trim()))s.textContent='客室数'});
+  const stayTags=root.matches&&root.matches('.dc-stay-tag.is-bookable')?[root]:root.querySelectorAll?root.querySelectorAll('.dc-stay-tag.is-bookable'):[];
+  stayTags.forEach(s=>{if(/^(Bookable|予約可能)$/.test(s.textContent.trim()))s.textContent='即時予約可'});
+};
 const ELS=[
   [/^Custom quote list \((\d+)\)$/,(m,w,e)=>{const n=e.querySelector('#custom-cnt');return `個別見積もりリスト（${n?n.outerHTML:m[1]}）`}]
 ];
-window.DVLangReady({dict:D,rules:RULES,els:ELS,keep,fix},'ja');
+window.DVLangReady({dict:D,rules:RULES,els:ELS,keep,fix,bind(w){W=w}},'ja');
 })();

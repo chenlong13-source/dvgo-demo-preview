@@ -157,8 +157,8 @@
       eyebrowZh: '6 天 5 晚 · 庐山 / 景德镇 / 婺源', eyebrowEn: '6 days · 5 nights · Lushan / Jingdezhen / Wuyuan',
       badgeZh: '江西周边参考 · 6 天', badgeEn: 'Near Jiangxi · 6 days', badgeCls: 'tag--upd b06-tag-muted',
       titleZh: '江西庐山与景德镇人文 6 日深度线', titleEn: 'Jiangxi Lushan & Porcelain 6-Day Heritage',
-      specsZh: '定制包团 · 1–20 人 · 按行程核价', specsEn: 'Private group · 1–20 guests · Quoted on request',
-      price: 890, childPrice: 0, singleSupPrice: 0,
+      specsZh: '定制包团 · 1–20 人 · 一团一议', specsEn: 'Private group · 1–20 guests · Quoted on request',
+      price: null, childPrice: 0, singleSupPrice: 0,
       plans: [], deps: [], addons: [],
       subZh: '瓷都商旅定制社', subEn: 'Jingdezhen Craft & Custom Travel',
     },
@@ -204,6 +204,20 @@
       addons: [
         { id: 'audio', zh: '英文语音导览器', en: 'English audio guide', price: 35, mandatory: false },
       ],
+    },
+    {
+      id: 'tea-class', cat: 'activity', catZh: '活动', catEn: 'Activity',
+      cityKey: 'wuyuan', cityZh: '婺源', cityEn: 'Wuyuan',
+      img: 'img/tea.jpg', supId: 'shanjv', origCur: 'CNY', unitPrice: 210,
+      sufZh: ' / 人', sufEn: ' / person',
+      titleZh: '婺源古院手工炒茶体验', titleEn: 'Wuyuan Courtyard Tea Roasting',
+      metaZh: '体验 · 2 小时 · 英语主理人 · 含徽茶品鉴', metaEn: 'Workshop · 2h · English host · Tea tasting',
+      leadDays: 1, unavail: false, entryType: 'eticket',
+      venueZh: '婺源古城东街老茶院', venueEn: 'Old Tea Courtyard, Wuyuan Old Street',
+      tickets: [
+        { id: 'gen', role: 'general', zh: '成人 / 通用体验票', en: 'General workshop ticket', subZh: '含现炒绿茶 50g 带走', subEn: 'Includes 50g hand-roasted tea', price: 210 },
+      ],
+      addons: [],
     },
     {
       id: 'transfer', cat: 'transfer', catZh: '接送', catEn: 'Transfer',
@@ -499,6 +513,73 @@
         { id: 'g-p1', kind: 'poi', group: 'c1', icon: 'terrace', lat: 29.3321, lng: 118.1264, title: en ? 'Huangling Cliff Village' : '篁岭悬崖古村', shortLabel: en ? 'Huangling' : '篁岭', eyebrow: 'Day 1', sub: en ? 'Return cable car incl.' : '含往返缆车', img: 'img/huangling.jpg', actionLabel: en ? 'Jump to Day 1' : '定位到 Day 1', chapter: 1, day: 1 },
         { id: 'g-c2', kind: 'city', group: 'c2', num: 2, lat: 29.2932, lng: 117.2063, title: en ? 'Jingdezhen · 1 night' : '景德镇 · 1 晚', shortLabel: en ? 'Jingdezhen · 1N' : '景德镇 · 1晚', eyebrow: 'Day 3', sub: en ? 'Imperial Kiln & studios' : '御窑博物馆与独立窑口', img: 'img/pool-tea-bowls.jpg', actionLabel: en ? 'Jump to Day 3' : '定位到 Day 3', chapter: 2, day: 3 },
         { id: 'g-c3', kind: 'city', group: 'c3', num: 3, lat: 29.5322, lng: 117.5681, title: en ? 'Yaoli · 1 night' : '瑶里 · 1 晚', shortLabel: en ? 'Yaoli · 1N' : '瑶里 · 1晚', eyebrow: 'Day 4–5', sub: en ? 'Ancient kilns & river town' : '绕南古窑群与溪畔古镇', img: 'img/pool-stone-bridge.jpg', actionLabel: en ? 'Jump to Day 4' : '定位到 Day 4', chapter: 3, day: 4 },
+      ],
+      onSelect: opts.onSelect,
+      onAction: opts.onAction,
+    };
+  }
+
+  // 江西庐山与景德镇人文 6 日深度线（6 天 5 晚 · 庐山 2 晚 + 景德镇 2 晚 + 婺源 1 晚 · 未填具体价格询价制）
+  const JIANGXI6D_CHAPTERS = [
+    {
+      num: 1, cityZh: '庐山 · 山谷避暑与人文', cityEn: 'Lushan · Mountain & Heritage', shortZh: '庐山', shortEn: 'Lushan',
+      nightsZh: 'Day 1–2 · 2 晚', nightsEn: 'Day 1–2 · 2 nights',
+      introZh: '九江站专车上山，连住牯岭镇两晚，慢走美庐与含鄱口。', introEn: 'Private transfer from Jiujiang up to Guling Town for two relaxed mountain nights.',
+      legBefore: { icon: 'car', routeZh: '九江站 → 庐山牯岭镇', routeEn: 'Jiujiang → Lushan Guling', metaZh: '专车接站直达山顶酒店', metaEn: 'Private mountain transfer', durZh: '约 1 小时', durEn: '~1h' },
+      bento: ['img/pool-terrace-gold.jpg', 'img/pool-stone-bridge.jpg'],
+      stay: { img: 'img/pool-room-wood.jpg', eyeZh: '住宿 · 2 晚 · 山顶精品酒店', eyeEn: 'Stay · 2 nights · Mountain boutique', nameZh: '庐山牯岭精品酒店或同级', nameEn: 'Lushan Guling Boutique or similar', metaZh: '含每日双早', metaEn: 'Daily breakfast included' },
+      days: [
+        { day: 1, tagZh: '牯岭', tagEn: 'Guling', labelZh: 'Day 1 · 抵达与牯岭老别墅群', labelEn: 'Day 1 · Arrival & Historic Villas', mealZh: '含晚餐', mealEn: 'Dinner incl.', stops: [{ icon: 'gate', img: 'img/pool-stone-bridge.jpg', nameZh: '美庐与庐山老街导览', nameEn: 'Meilu Villa & Guling Walk', tagZh: '私家导游 · 约 2.5 小时', tagEn: 'Private guide · ~2.5h', descZh: '探访近代山居建筑与民国旧址。', descEn: 'Explore historic mountain villas and quiet lanes.' }] },
+        { day: 2, tagZh: '含鄱口', tagEn: 'Hanpokou', labelZh: 'Day 2 · 含鄱口、花径与锦绣谷', labelEn: 'Day 2 · Hanpokou & Flower Path', mealZh: '含早午餐', mealEn: 'Breakfast & lunch', stops: [{ icon: 'walk', img: 'img/pool-terrace-gold.jpg', nameZh: '锦绣谷轻徒步与三叠泉远眺', nameEn: 'Brocade Valley Easy Walk', tagZh: '专车接驳 · 约 3.5 小时', tagEn: 'Private car · ~3.5h', descZh: '错峰观云海峡谷，节奏舒缓。', descEn: 'Scenic ridge walk at an easy pace.' }] },
+      ],
+    },
+    {
+      num: 2, cityZh: '景德镇 · 千年瓷都', cityEn: 'Jingdezhen · Porcelain Capital', shortZh: '景德镇', shortEn: 'Jingdezhen',
+      nightsZh: 'Day 3–4 · 2 晚', nightsEn: 'Day 3–4 · 2 nights',
+      introZh: '两晚住陶溪川旁，深入御窑博物馆、独立手作窑口与三宝瓷谷。', introEn: 'Two nights by Taoxichuan to explore imperial kilns and independent studios.',
+      legBefore: { icon: 'car', routeZh: '庐山 → 景德镇', routeEn: 'Lushan → Jingdezhen', metaZh: '私家专车直达酒店', metaEn: 'Private transfer', durZh: '约 2 小时', durEn: '~2h' },
+      bento: ['img/pool-tea-bowls.jpg', 'img/pool-brick-roofs.jpg'],
+      stay: { img: 'img/pool-room-bath.jpg', eyeZh: '住宿 · 2 晚 · 四星精品', eyeEn: 'Stay · 2 nights · 4-star boutique', nameZh: '景德镇陶溪川精品酒店或同级', nameEn: 'Taoxichuan Boutique Hotel or similar', metaZh: '含每日双早', metaEn: 'Daily breakfast included' },
+      days: [
+        { day: 3, tagZh: '御窑', tagEn: 'Kiln', labelZh: 'Day 3 · 御窑遗址与拉坯体验', labelEn: 'Day 3 · Imperial Kiln & Pottery', mealZh: '含早晚餐', mealEn: 'Breakfast & dinner', stops: [{ icon: 'ticket', img: 'img/pool-tea-bowls.jpg', nameZh: '御窑博物馆深度导览', nameEn: 'Imperial Kiln Museum Tour', tagZh: '专家讲解 · 约 3 小时', tagEn: 'Specialist guide · ~3h', descZh: '细看明清官窑器物与古窑遗址。', descEn: 'Guided visit through Ming & Qing kiln sites.' }] },
+        { day: 4, tagZh: '三宝', tagEn: 'Sanbao', labelZh: 'Day 4 · 三宝瓷谷与主理人工作室', labelEn: 'Day 4 · Sanbao Ceramic Valley', mealZh: '含早午餐', mealEn: 'Breakfast & lunch', stops: [{ icon: 'tea', img: 'img/pool-brick-roofs.jpg', nameZh: '柴窑探访与釉下彩绘', nameEn: 'Wood-Kiln Visit & Painting', tagZh: '预约制 · 约 3 小时', tagEn: 'By appointment · ~3h', descZh: '预约探访独立陶艺家工作室，体验手绘青花。', descEn: 'Private studio visit and blue-and-white painting.' }] },
+      ],
+    },
+    {
+      num: 3, cityZh: '婺源 · 徽州古村', cityEn: 'Wuyuan · Ancient Villages', shortZh: '婺源', shortEn: 'Wuyuan',
+      nightsZh: 'Day 5–6 · 1 晚', nightsEn: 'Day 5–6 · 1 night',
+      introZh: '高铁 35 分钟入婺源，乘缆车上篁岭，次日晨茶后送站返程。', introEn: '35-min HSR to Wuyuan for Huangling terraces, then station drop-off.',
+      legBefore: { icon: 'train', routeZh: '景德镇北站 → 婺源站', routeEn: 'Jingdezhen → Wuyuan', metaZh: '高铁二等座与两端接送', metaEn: '2nd-class HSR & transfers', durZh: '35 分钟', durEn: '35 min' },
+      bento: ['img/huangling.jpg', 'img/pool-village-reflect2.jpg'],
+      stay: { img: 'img/pool-pond-house.jpg', eyeZh: '住宿 · 1 晚 · 庭院酒店', eyeEn: 'Stay · 1 night · Courtyard stay', nameZh: '婺源湖畔庭院酒店或同级', nameEn: 'Lakeside Courtyard Hotel or similar', metaZh: '含次日双早', metaEn: 'Breakfast included' },
+      days: [
+        { day: 5, tagZh: '篁岭', tagEn: 'Huangling', labelZh: 'Day 5 · 篁岭悬崖古村', labelEn: 'Day 5 · Huangling Cliff Village', mealZh: '含早午餐', mealEn: 'Breakfast & lunch', stops: [{ icon: 'terrace', img: 'img/huangling.jpg', nameZh: '篁岭晒秋古村与梯田', nameEn: 'Huangling Village & Terraces', tagZh: '含往返缆车 · 约 3 小时', tagEn: 'Cable car incl. · ~3h', descZh: '乘缆车俯瞰徽派阶梯古村。', descEn: 'Cable car ride over hillside village terraces.' }] },
+        { day: 6, tagZh: '返程', tagEn: 'Depart', labelZh: 'Day 6 · 古城晨茶与送站', labelEn: 'Day 6 · Morning Tea & Drop-Off', mealZh: '含早餐', mealEn: 'Breakfast incl.', stops: [{ icon: 'walk', img: 'img/pool-tea-set.jpg', nameZh: '婺源早茶与高铁站送站', nameEn: 'Morning Tea & Station Drop-Off', tagZh: '专车送站', tagEn: 'Private drop-off', descZh: '按返程车次从酒店专车送往婺源高铁站。', descEn: 'Private transfer to Wuyuan HSR station.' }] },
+      ],
+    },
+  ];
+
+  function jiangxiMapConfig(opts = {}) {
+    const en = isEn();
+    return {
+      lang: opts.lang,
+      title: en ? 'Lushan, Jingdezhen & Wuyuan 6-day map' : '庐山、景德镇与婺源 6 日地图',
+      subtitle: en ? 'Lushan (2N) → Jingdezhen (2N) → Wuyuan (1N)' : '庐山 2 晚 → 景德镇 2 晚 → 婺源 1 晚 · 6 天 5 晚',
+      detailZoom: 9.2,
+      filters: [
+        { id: 'all', label: en ? 'All 6 days' : '全程 6 天' },
+        { id: 'c1', label: en ? 'Lushan' : '庐山' },
+        { id: 'c2', label: en ? 'Jingdezhen' : '景德镇' },
+        { id: 'c3', label: en ? 'Wuyuan' : '婺源' },
+      ],
+      routes: [
+        { style: 'car', label: en ? 'Car 2h' : '专车 2h', coords: [[29.5630, 115.9928], [29.42, 116.60], [29.2932, 117.2063]] },
+        { style: 'rail', label: en ? 'HSR 35m' : '高铁 35m', coords: [[29.2932, 117.2063], [29.26, 117.56], [29.2484, 117.8614]] },
+      ],
+      points: [
+        { id: 'j-c1', kind: 'city', group: 'c1', num: 1, lat: 29.5630, lng: 115.9928, title: en ? 'Lushan · 2 nights' : '庐山 · 2 晚', shortLabel: en ? 'Lushan · 2N' : '庐山 · 2晚', eyebrow: 'Day 1–2', sub: en ? 'Guling & Hanpokou' : '牯岭老别墅与含鄱口', img: 'img/pool-terrace-gold.jpg', actionLabel: en ? 'Jump to Day 1' : '定位到 Day 1', chapter: 1, day: 1 },
+        { id: 'j-c2', kind: 'city', group: 'c2', num: 2, lat: 29.2932, lng: 117.2063, title: en ? 'Jingdezhen · 2 nights' : '景德镇 · 2 晚', shortLabel: en ? 'Jingdezhen · 2N' : '景德镇 · 2晚', eyebrow: 'Day 3–4', sub: en ? 'Imperial Kiln & Sanbao' : '御窑博物馆与三宝瓷谷', img: 'img/pool-tea-bowls.jpg', actionLabel: en ? 'Jump to Day 3' : '定位到 Day 3', chapter: 2, day: 3 },
+        { id: 'j-c3', kind: 'city', group: 'c3', num: 3, lat: 29.2484, lng: 117.8614, title: en ? 'Wuyuan · 1 night' : '婺源 · 1 晚', shortLabel: en ? 'Wuyuan · 1N' : '婺源 · 1晚', eyebrow: 'Day 5–6', sub: en ? 'Huangling Cliff Village' : '篁岭古村与高铁送站', img: 'img/huangling.jpg', actionLabel: en ? 'Jump to Day 5' : '定位到 Day 5', chapter: 3, day: 5 },
       ],
       onSelect: opts.onSelect,
       onAction: opts.onAction,
@@ -948,11 +1029,15 @@
       pkgGrid.className = 'b06-routes';
       pkgGrid.innerHTML = routesShown.map((r) => {
         const booked = st.bookedRoutes.has(r.id);
+        const hasPrice = typeof r.price === 'number' && r.price > 0;
         const badge = booked ? txt('已预订', 'Booked') : (isEn() ? r.badgeEn : r.badgeZh);
         const badgeCls = booked ? 'tag--upd' : r.badgeCls;
-        const canDirect = r.hasValidDep && !isExpiredMode();
+        const canDirect = r.hasValidDep && hasPrice && !isExpiredMode();
         const btnCls = booked ? 'btn--line' : (canDirect ? 'btn--brand-soft' : 'btn--line');
         const btnTxt = booked ? txt('查看订单', 'View order') : (canDirect ? txt('立即预订', 'Book now') : txt('查看详情', 'View details'));
+        const priceHtml = hasPrice
+          ? fmtCardPrice(r.price, r.origCur, 'card', txt(' 起 / 人', ' / person'))
+          : `<strong class="b06-ponreq">${txt('询价核实', 'Price on request')}</strong>`;
         return `
           <article class="b06-route" data-b06-route="${r.id}">
             <div class="b06-route-ph"><img src="${r.img}" alt="${esc(isEn() ? r.titleEn : r.titleZh)}"></div>
@@ -965,7 +1050,7 @@
               <p class="b06-route-meta">${esc(isEn() ? r.specsEn : r.specsZh)}</p>
               <div class="b06-route-foot">
                 <div class="b06-card-price">
-                  ${fmtCardPrice(r.price, r.origCur, 'card', txt(' 起 / 人', ' / person'))}
+                  ${priceHtml}
                   <span class="b06-route-sub">${esc(isEn() ? r.subEn : r.subZh)}</span>
                 </div>
                 <button type="button" class="btn btn--s ${btnCls}" data-b06-rcta="${r.id}" ${aiLocked && !booked ? 'disabled' : ''}>${esc(btnTxt)}</button>
@@ -1301,6 +1386,11 @@
     const returnTo = opts.returnTo !== undefined ? opts.returnTo : null;
     st.drawer = { type, id, data, returnTo };
     if (type === 'route' || type === 'single') resetDraftForItem(type, id);
+    if (type === 'single' && opts.prefillDateISO && /^\d{4}-\d{2}-\d{2}$/.test(opts.prefillDateISO)) {
+      st.sCheckIn = opts.prefillDateISO;
+      st.sDateUnpicked = false;
+      st.sDateConflict = false;
+    }
     const d = ensureDrawerEl();
     d.hidden = false;
     d.classList.toggle('is-expanded', st.expanded);
@@ -1323,7 +1413,14 @@
     const backBtn = $('#b06-d-back', d);
     if (backBtn && st.drawer && st.drawer.returnTo) {
       const target = st.drawer.returnTo;
-      backBtn.onclick = () => openDrawer(target.type, target.id, target.data || null, { returnTo: null });
+      backBtn.onclick = () => {
+        if (target.type === 'b04-add') {
+          closeDrawer();
+          if (window.DVB04 && DVB04.openAddDrawer) DVB04.openAddDrawer(target.day || 2, 'items');
+          return;
+        }
+        openDrawer(target.type, target.id, target.data || null, { returnTo: null });
+      };
     }
     const closeBtn = $('#b06-d-close', d);
     if (closeBtn) closeBtn.onclick = closeDrawer;
@@ -1424,25 +1521,28 @@
     const isOff = !!(st.intercept && st.intercept.kind === 'offshelf');
     const isReprice = !!(st.intercept && st.intercept.kind === 'reprice');
 
+    const hasPrice = typeof r.price === 'number' && r.price > 0;
+    const canDirectBook = !!(r.hasValidDep && hasPrice);
     const activePlan = (r.plans || []).find((p) => p.id === st.routePlanId) || { delta: 0 };
-    const adultUnit = r.price + (activePlan.delta || 0);
-    const childUnit = r.childPrice > 0 ? r.childPrice + Math.round((activePlan.delta || 0) * 0.6) : 0;
+    const adultUnit = hasPrice ? r.price + (activePlan.delta || 0) : 0;
+    const childUnit = hasPrice && r.childPrice > 0 ? r.childPrice + Math.round((activePlan.delta || 0) * 0.6) : 0;
     const addonsOrig = (r.addons || []).reduce((sum, a) => sum + ((a.mandatory || st.rAddons.has(a.id)) ? a.price : 0), 0);
-    const depPicked = r.hasValidDep && st.depIdx >= 0 && r.deps[st.depIdx] && !r.deps[st.depIdx].full ? r.deps[st.depIdx] : null;
-    const readyToBook = !!(r.hasValidDep && depPicked && st.rAdults >= 1 && !isOff);
+    const depPicked = canDirectBook && st.depIdx >= 0 && r.deps[st.depIdx] && !r.deps[st.depIdx].full ? r.deps[st.depIdx] : null;
+    const readyToBook = !!(canDirectBook && depPicked && st.rAdults >= 1 && !isOff);
     const origTotal = readyToBook
       ? (adultUnit * st.rAdults + childUnit * st.rChildren + (r.singleSupPrice || 0) * st.rSingleSup + addonsOrig)
       : adultUnit;
-    const dispTotal = fmtTotalDisplay(isReprice ? st.intercept.newOrig : origTotal, r.origCur, 'bar');
+    const dispTotal = hasPrice ? fmtTotalDisplay(isReprice ? st.intercept.newOrig : origTotal, r.origCur, 'bar') : { html: '', plain: '', cross: false, origExact: '' };
     const fbCount = st.feedbackCounts[r.id] || 0;
     const isGand = r.id === 'gandongbei-5d';
-    const baseChapters = isGand ? GANDONGBEI_CHAPTERS : ROUTE_CHAPTERS;
+    const isJx6 = r.id === 'jiangxi-6d';
+    const baseChapters = isGand ? GANDONGBEI_CHAPTERS : (isJx6 ? JIANGXI6D_CHAPTERS : ROUTE_CHAPTERS);
     const routeChapters = baseChapters
       .map((ch) => ({ ...ch, days: ch.days.filter((dy) => dy.day <= (r.days || 6)) }))
       .filter((ch) => ch.days.length > 0);
 
     let bottomLeftSub = '';
-    if (!r.hasValidDep) {
+    if (!canDirectBook) {
       bottomLeftSub = txt('实际价格以服务商确认为准', 'Final price confirmed by supplier');
     } else if (!depPicked) {
       bottomLeftSub = txt('请先选择出发班期', 'Select a departure date first');
@@ -1464,7 +1564,7 @@
         <div class="b06-drawer-tabs">
           <button type="button" class="tab is-on" data-b06-to="b06-r-top">${txt('概览', 'Overview')}</button>
           <button type="button" class="tab" data-b06-to="b06-r-it">${txt('每日行程', 'Itinerary')}</button>
-          ${r.hasValidDep ? `<button type="button" class="tab" data-b06-to="b06-r-dep">${txt('班期', 'Dates')}</button>` : ''}
+          ${canDirectBook ? `<button type="button" class="tab" data-b06-to="b06-r-dep">${txt('班期', 'Dates')}</button>` : ''}
           <button type="button" class="tab" data-b06-to="b06-r-pol">${txt('费用与退改', 'Policies')}</button>
         </div>
         <div class="b06-drawer-top-acts">
@@ -1564,7 +1664,7 @@
             </div>
           </section>
 
-          ${r.hasValidDep ? `
+          ${canDirectBook ? `
             <section class="b06-sec" id="b06-r-dep">
               <div class="b06-sec-head">
                 <h2>${txt('班期与人数', 'Dates & travellers')}</h2>
@@ -1632,7 +1732,7 @@
             <section class="b06-sec">
               <div class="b06-sec-head">
                 <h2>${txt('日期与报价', 'Dates & quote')}</h2>
-                <span>${txt('当前暂无可直订班期，可直接向服务商询价', 'No fixed dates listed—ask the supplier directly')}</span>
+                <span>${hasPrice ? txt('当前暂无可直订班期，可直接向服务商询价', 'No fixed dates listed—ask the supplier directly') : txt('本路线按出行日期与人数一团一议，可直接向服务商询价', 'Quoted by date & group size—ask the supplier directly')}</span>
               </div>
             </section>`}
 
@@ -1674,14 +1774,14 @@
         ${isReprice ? renderRepriceBanner(st.intercept) : ''}
         <div class="b06-drawer-bottom">
           <div class="b06-drawer-bottom-l">
-            <span>${readyToBook || isReprice ? dispTotal.html : fmtCardPrice(adultUnit, r.origCur, 'bar', txt(' 起 / 人', ' / person'))}</span>
+            <span>${!hasPrice ? `<strong class="b06-ponreq">${txt('询价核实', 'Price on request')}</strong>` : (readyToBook || isReprice ? dispTotal.html : fmtCardPrice(adultUnit, r.origCur, 'bar', txt(' 起 / 人', ' / person')))}</span>
             <span class="sub">${esc(bottomLeftSub)}</span>
           </div>
           <div class="b06-drawer-bottom-acts">
             ${isReprice ? `
               <button type="button" class="btn btn--m btn--line" id="b06-reprice-no">${txt('暂不预订', 'Not now')}</button>
               <button type="button" class="btn btn--l btn--brand${st.checking ? ' is-loading' : ''}" id="b06-reprice-go" ${st.checking ? 'disabled' : ''}>${st.checking ? `<i class="spin"></i>${txt('校验中…', 'Checking…')}` : txt('按新价继续预订', 'Continue at new price')}</button>
-            ` : (r.hasValidDep ? `
+            ` : (canDirectBook ? `
               <button type="button" class="btn btn--m btn--line" id="b06-r-custom" ${aiLocked || st.checking ? 'disabled' : ''}>${txt('询价', 'Request quote')}</button>
               <button type="button" class="btn btn--l ${booked ? 'btn--brand-soft' : 'btn--brand'}${st.checking ? ' is-loading' : ''}" id="b06-r-book" ${(!readyToBook && !booked) || aiLocked || st.checking ? 'disabled' : ''}>
                 ${st.checking ? `<i class="spin"></i>${txt('校验中…', 'Checking…')}` : (isOff ? txt('已下架', 'Unavailable') : (booked ? txt('查看订单', 'View order') : txt('立即预订', 'Book now')))}
@@ -1714,8 +1814,8 @@
         },
         onAction(pt) { scrollToEl(pt.day ? $(`#b06-rday-${pt.day}`, d) : $(`#b06-rcity-${pt.chapter}`, d)); },
       };
-      const mapCfg = isGand ? gandongbeiMapConfig(mapOpts) : DVMap.huizhouRouteConfig(mapOpts);
-      if (!isGand && mapCfg.filters && mapCfg.filters[0] && r.days) {
+      const mapCfg = isGand ? gandongbeiMapConfig(mapOpts) : (isJx6 ? jiangxiMapConfig(mapOpts) : DVMap.huizhouRouteConfig(mapOpts));
+      if (!isGand && !isJx6 && mapCfg.filters && mapCfg.filters[0] && r.days) {
         mapCfg.filters[0].label = isEn() ? `All ${r.days} days` : `全程 ${r.days} 天`;
       }
       st.routeMapInst = DVMap.mount(mapHost, mapCfg);
@@ -1772,7 +1872,7 @@
         supId: r.supId,
         itemTitle: routeTitle,
         itemMeta: `${depPicked && !isExpiredMode() ? (isEn() ? depPicked.dateEn : depPicked.dateZh) : txt('日期待定', 'Dates flexible')} · ${txt(`${st.rAdults || 2} 人`, `${st.rAdults || 2} guests`)}`,
-        refPriceText: dispTotal.plain,
+        refPriceText: hasPrice ? dispTotal.plain : '',
       });
     }
     const bookBtn = $('#b06-r-book', d);
@@ -2412,10 +2512,44 @@
     return true;
   }
 
+  function getBookableForCanvas(day = 2, opts = {}) {
+    const pax = opts.pax != null ? Number(opts.pax) : tripPax();
+    const bizDay = !!(opts.biz && day <= 2);
+    const multi = isMultiCity();
+    const allowCats = new Set(['activity', 'charter', 'guide', 'interpreter']);
+    return SINGLES.filter((s) => {
+      if (st.removedIds.has(s.id)) return false;
+      if (!multi && s.multiCityOnly) return false;
+      if (!allowCats.has(s.cat)) return false;
+      if (s.unavail) return false; // 画布抽屉专属剔除撞期不可订商品
+      if (bizDay && s.cat === 'guide') return false; // 商务日过滤纯观光导游
+      if (pax > 0) {
+        if (s.cat === 'charter' && !(s.vehicles || []).some((v) => v.maxPax >= pax)) return false;
+        if (s.cat === 'guide' && s.maxPax && s.maxPax < pax) return false;
+      }
+      return true;
+    }).map((s) => {
+      const { val, cross, disp } = unitInDisplay(s.unitPrice, s.origCur);
+      const pre = cross ? txt('约 ', 'Approx. ') : '';
+      return {
+        id: s.id,
+        cat: s.cat,
+        img: s.img,
+        title: isEn() ? s.titleEn : s.titleZh,
+        meta: isEn() ? s.metaEn : s.metaZh,
+        priceText: pre + fmtRaw(val, disp),
+        unitText: String(isEn() ? s.sufEn : s.sufZh).trim(),
+        usdEst: s.origCur === 'USD' ? s.unitPrice : Math.round(s.unitPrice / FX),
+        maxPax: s.cat === 'charter' ? Math.max(...(s.vehicles || []).map((v) => v.maxPax)) : (s.maxPax || 20),
+      };
+    });
+  }
+
   window.DVB06 = {
-    openRoute: (id = 'huizhou-jdz', data = null) => openDrawer('route', id, data),
-    openSingle: (id = 'lakeside', data = null) => openDrawer('single', id, data),
-    openSupplier: (id = 'shanjv', data = null) => openDrawer('supplier', id, data),
+    openRoute: (id = 'huizhou-jdz', data = null, opts = {}) => openDrawer('route', id, data, opts),
+    openSingle: (id = 'lakeside', data = null, opts = {}) => openDrawer('single', id, data, opts),
+    openSupplier: (id = 'shanjv', data = null, opts = {}) => openDrawer('supplier', id, data, opts),
+    getBookableForCanvas,
     jumpToCategory: (cat = 'all', city = 'all') => {
       st.cat = cat;
       if (isMultiCity()) st.city = city;
@@ -2472,6 +2606,7 @@
     }
     if (B06 === 'route-detail') openDrawer('route', 'huizhou-jdz');
     else if (B06 === 'route-nodate') openDrawer('route', 'gandongbei-5d');
+    else if (B06 === 'route-noprice') openDrawer('route', 'jiangxi-6d');
     else if (B06 === 'single-detail') openDrawer('single', 'lakeside');
     else if (B06 === 'conflict') openDrawer('single', 'oldstreet');
     else if (B06 === 'reprice') { openDrawer('single', 'lakeside'); setTimeout(() => { st.intercept = { kind: 'reprice', oldOrig: 1270, newOrig: 1350, origCur: 'CNY' }; renderDrawer(); }, 80); }

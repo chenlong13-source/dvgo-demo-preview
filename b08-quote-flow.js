@@ -88,7 +88,7 @@
 
   function calcDrawerDefaultRooms(a, c) {
     const tot = a + c;
-    if (STATE.nights <= 0 || tot < 1 || tot >= 7) return 0;
+    if (STATE.nights <= 0 || a < 1 || tot >= 7) return 0;
     const raw = STATE.isBiz ? a : Math.ceil(a / 2);
     return Math.max(1, Math.min(Math.min(tot, 6), raw));
   }
@@ -216,13 +216,13 @@
     const snap = readLiveSnapshot();
     const ctx = readB09Context();
     const totPax = STATE.adults + STATE.children;
-    const isGrp = totPax >= 7;
-    const showRooms = STATE.nights > 0 && totPax >= 1 && totPax <= 6;
+    const isGrp = STATE.adults >= 1 && totPax >= 7;
+    const showRooms = STATE.nights > 0 && STATE.adults >= 1 && totPax <= 6;
     const maxRooms = Math.max(1, Math.min(totPax, 6));
     if (showRooms && (STATE.rooms < 1 || STATE.rooms > maxRooms)) {
       STATE.rooms = calcDrawerDefaultRooms(STATE.adults, STATE.children);
     }
-    const paxSub = totPax > 0
+    const paxSub = STATE.adults >= 1
       ? (isZh() ? `${totPax} 人` : (totPax === 1 ? '1 traveller' : `${totPax} travellers`))
       : (isZh() ? '人数待确认' : 'Travellers to confirm');
     const head = DV.ui.drawerHead({
@@ -234,21 +234,32 @@
       expandId: 'b08-td-exp'
     });
 
-    // 4 项参考摘要（克制紧凑，绝不堆逻辑说明书；算价失败标暂不可用且绝不阻断发送）
+    // 4 项参考摘要（同源实时联动预览，绝不回退抓取旧缺人数文案或堆砌逻辑说明书）
     let estDisplay = '';
     let estBoundary = '';
     if (ctx.isFail) {
       estDisplay = 'Estimate unavailable';
+    } else if (STATE.adults < 1) {
+      estDisplay = 'Add travellers to calculate';
     } else if (isGrp) {
       estDisplay = 'Custom group quote';
-    } else if (STATE.needPax && STATE.adults < 1) {
-      estDisplay = 'Add travellers to calculate';
+    } else if (ctx.b09Active && window.DVB09 && DVB09.previewEstimate) {
+      const prev = DVB09.previewEstimate({ adults: STATE.adults, children: STATE.children, rooms: showRooms ? STATE.rooms : 0 });
+      if (prev && prev.mode === 'normal') {
+        estDisplay = prev.totalText;
+        estBoundary = prev.subText || '';
+      } else if (prev && prev.mode === 'group') {
+        estDisplay = 'Custom group quote';
+      } else {
+        estDisplay = 'Estimate unavailable';
+      }
+    } else if (typeof window.DVB03_PREVIEW_ESTIMATE === 'function') {
+      const lp = window.DVB03_PREVIEW_ESTIMATE({ adults: STATE.adults, children: STATE.children, rooms: showRooms ? STATE.rooms : 0 });
+      estDisplay = (lp && lp.totalText) || 'Estimate unavailable';
+      estBoundary = (lp && lp.subText) || '';
     } else if (ctx.est && ctx.est.mode === 'normal') {
       estDisplay = ctx.est.totalText;
       estBoundary = ctx.est.subText || '';
-    } else if (snap.totalTxt) {
-      estDisplay = snap.totalTxt;
-      estBoundary = 'Excludes arrival & departure transport';
     } else {
       estDisplay = 'Estimate unavailable';
     }
@@ -262,7 +273,7 @@
         <div class="b08-td-body">
           ${STATE.needPax ? `
             <section class="b08-sec" id="b08-needpax-sec">
-              <div class="b08-sec-h"><h3>Travellers</h3><span class="sub">Required</span></div>
+              <div class="b08-sec-h"><h3>Travellers</h3></div>
               <div class="b08-step-card">
                 <div class="b08-step-row">
                   <div class="b08-step-lbl"><strong>Adults</strong><span>At least 1</span></div>
@@ -281,7 +292,6 @@
                   </div>
                 </div>
               </div>
-              ${STATE.adults < 1 ? `<p class="sub" id="b08-pax-hint">Add at least 1 adult to send.</p>` : ''}
             </section>
           ` : ''}
 
@@ -424,9 +434,9 @@
   }
 
   function submitSingleQuote(sups) {
-    // 缺人数抽屉补齐人数后，立即同步回写行程人数、房间数与参考估算
+    // 缺人数抽屉补齐人数，或非缺人数抽屉微调房间数：一律先 100% 同源回写行程，再读最新估算入库
     const effTotPax = Math.max(1, STATE.adults + STATE.children);
-    const effRooms = (STATE.nights > 0 && effTotPax <= 6) ? Math.max(1, Math.min(Math.min(effTotPax, 6), STATE.rooms || calcDrawerDefaultRooms(STATE.adults, STATE.children))) : 0;
+    const effRooms = (STATE.nights > 0 && STATE.adults >= 1 && effTotPax <= 6) ? Math.max(1, Math.min(Math.min(effTotPax, 6), STATE.rooms || calcDrawerDefaultRooms(STATE.adults, STATE.children))) : 0;
     if (STATE.needPax && STATE.adults >= 1) {
       if (typeof window.DVB03_ON_PAX === 'function') {
         window.DVB03_ON_PAX(effTotPax, false, { adults: STATE.adults, children: STATE.children, rooms: effRooms });
@@ -434,6 +444,13 @@
         if (window.DVTRIP && DVTRIP.S) DVTRIP.S.pax = effTotPax;
         if (window.DVB09 && DVB09.onPaxChanged) DVB09.onPaxChanged(STATE.adults, STATE.children, effRooms > 0 ? effRooms : null);
         if (window.DVTRIP) { DVTRIP.renderAll(); DVTRIP.renderMoney(true); }
+      }
+    } else if (effRooms > 0) {
+      if (window.DVB03_ACTIVE_TRIP && typeof window.DVB03_SYNC_LIVE === 'function') {
+        if (+window.DVB03_ACTIVE_TRIP.rooms !== effRooms) window.DVB03_SYNC_LIVE({ rooms: effRooms });
+      } else if (window.DVB09 && DVB09.setRooms && DVB09.getRooms && DVB09.getRooms() !== effRooms) {
+        DVB09.setRooms(effRooms);
+        if (window.DVTRIP) { DVTRIP.renderDays(); DVTRIP.renderMoney(true); }
       }
     }
 
@@ -454,7 +471,7 @@
       ['Dates', `${snap.dates || 'Flexible'} · ${snap.dayCount} ${snap.dayCount === 1 ? 'day' : 'days'}`],
       ['Travellers', paxLabel],
       ...(ctx.targetText ? [['Target budget', ctx.targetText]] : []),
-      ...(effRooms > 0 ? [['Rooms', `${effRooms} ${effRooms === 1 ? 'room' : 'rooms'}`]] : []),
+      ...(effRooms > 0 ? [['Room count', `${effRooms} ${effRooms === 1 ? 'room' : 'rooms'}`]] : []),
       ['Reference estimate', estBoundary ? `${estText} · ${estBoundary}` : estText],
       ...(ctx.paidItems.length ? [['Paid bookings', `${ctx.paidItems.join(' · ')} (deduct from quote)`]] : [])
     ];
@@ -527,7 +544,6 @@
     } else {
       location.href = `quote.html#id=${encodeURIComponent(qRef)}`;
     }
-    toast(`Sent to ${sup.name}`);
   }
 
   function computeDiff(oldSnap, curSnap) {

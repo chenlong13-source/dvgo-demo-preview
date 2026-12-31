@@ -421,15 +421,36 @@ function openAddDrawer(day=2,initTab='items'){
           insertStop({name:h.en,desc:h.descEn,img:h.img.replace(/\.(jpg|png|webp)$/i,''),ic:'pin',time:'15:00 – 17:00',kindLabel:h.tagEn||'Activity',price:DV.usd(h.price),priceUnit:'Direct · per person',isBooked:true,leg:'About 15 min transfer'});
         });
       }else{
+        const isZhUi=window.DVLang&&DVLang.lang==='zh';
+        const shared=(window.DVB06&&DVB06.getBookableForCanvas)?DVB06.getBookableForCanvas(day,{pax,biz:B04_STATE.biz}):[];
+        const dayISO=(()=>{
+          const s=window.DVTRIP&&DVTRIP.S&&DVTRIP.S.start;
+          const base=(s instanceof Date&&!Number.isNaN(s.getTime()))?s:DV.addDays(new Date(),18);
+          return DV.toISO(DV.addDays(base,Math.max(0,day-1)));
+        })();
         body.innerHTML=`<div class="b04-swap-list">
-  <div class="b04-swap-item"><div class="ph"><img src="img/tea.jpg" alt="Tea class"></div><div class="b04-swap-info"><strong>Courtyard Tea Roasting Class</strong><p>Activity · 2h · English host · Free cancel 48h ahead</p></div><div class="b04-swap-end"><b class="num">US$29<small>per person</small></b><button type="button" class="btn btn--s btn--brand-soft" data-add-item="tea"${busyDis}>Add to Day ${day}</button></div></div>
-  <div class="b04-swap-item"><div class="ph"><img src="img/lunch.jpg" alt="Cooking class"></div><div class="b04-swap-info"><strong>Huizhou Farmhouse Cooking Class</strong><p>Activity · 2.5h · Market walk and lunch</p></div><div class="b04-swap-end"><b class="num">US$42<small>per person</small></b><button type="button" class="btn btn--s btn--brand-soft" data-add-item="cook"${busyDis}>Add to Day ${day}</button></div></div>
-  ${vehicles.map(v=>`<div class="b04-swap-item"><div class="b04-swap-ic" aria-hidden="true">${ic('i-car','ic ic-24')}</div><div class="b04-swap-info"><strong>${esc(v.label)}</strong><p>${esc(v.sub)}</p></div><div class="b04-swap-end"><b class="num">US$${v.amt}<small>per vehicle</small></b><button type="button" class="btn btn--s btn--brand-soft" data-add-veh="${v.id}"${busyDis}>Add day service</button></div></div>`).join('')}
-  <div class="b04-swap-item"><div class="b04-swap-ic" aria-hidden="true">${ic('i-lang','ic ic-24')}</div><div class="b04-swap-info"><strong>EN–ZH Interpreter (Full day)</strong><p>Bilingual companion for visits or meetings</p></div><div class="b04-swap-end"><b class="num">US$95<small>per day</small></b><button type="button" class="btn btn--s btn--brand-soft" data-add-comp="interpreter"${busyDis}>Add day service</button></div></div>
-  <div class="b04-swap-item"><div class="b04-swap-ic" aria-hidden="true">${ic('i-user','ic ic-24')}</div><div class="b04-swap-info"><strong>English-speaking local guide (Full day)</strong><p>${B04_STATE.biz&&day<=2?'Optional on business days':'Full-day guide for Day '+day}</p></div><div class="b04-swap-end"><b class="num">US$45<small>per day</small></b><button type="button" class="btn btn--s btn--brand-soft" data-add-comp="guide"${busyDis}>Add day service</button></div></div>
+  ${shared.map(it=>`<div class="b04-swap-item is-clickable" data-open-b06="${esc(it.id)}"><div class="ph"><img src="${esc(it.img)}" alt="${esc(it.title)}"></div><div class="b04-swap-info"><strong>${esc(it.title)}</strong><p>${esc(it.meta)}</p></div><div class="b04-swap-end"><b class="num">${esc(it.priceText)}<small>${esc(it.unitText)}</small></b><button type="button" class="btn btn--s btn--brand-soft" data-add-shared="${esc(it.id)}"${busyDis}>${it.cat==='activity'?(isZhUi?`添加到第 ${day} 天`:`Add to Day ${day}`):(isZhUi?'加入当日服务':'Add day service')}</button></div></div>`).join('')}
 </div>`;
-        $('[data-add-item="tea"]',body)?.addEventListener('click',()=>insertStop({name:'Courtyard Tea Roasting Class',desc:'English host · Free cancellation 48h ahead',img:'tea',ic:'tea',time:'15:00 – 17:00',kindLabel:'Activity · 2h',price:'US$29',priceUnit:'Direct · per person',isBooked:true,leg:'400 m · 5 min walk'}));
-        $('[data-add-item="cook"]',body)?.addEventListener('click',()=>insertStop({name:'Huizhou Farmhouse Cooking Class',desc:'Includes morning market walk and lunch',img:'lunch',ic:'fork',time:'11:00 – 13:30',kindLabel:'Activity · 2.5h',price:'US$42',priceUnit:'Direct · per person',isBooked:true,leg:'600 m · 8 min walk'}));
+        $$('[data-open-b06]',body).forEach(row=>{
+          row.onclick=e=>{
+            if(e.target.closest('button'))return;
+            const sid=row.dataset.openB06;
+            if(window.DVB06&&DVB06.openSingle){
+              closeB04Drawer(true);
+              DVB06.openSingle(sid,null,{returnTo:{type:'b04-add',day},prefillDateISO:dayISO});
+            }
+          };
+        });
+        $$('[data-add-shared]',body).forEach(btn=>btn.onclick=e=>{
+          e.stopPropagation();
+          const it=shared.find(x=>x.id===btn.dataset.addShared);if(!it)return;
+          if(it.cat==='activity'){
+            insertStop({name:it.title,desc:it.meta,img:it.img.replace(/^img\//,'').replace(/\.(jpg|png|webp)$/i,''),ic:it.id==='tea-class'?'tea':'ticket',time:'15:00 – 17:00',kindLabel:isZhUi?'活动':'Activity',price:it.priceText,priceUnit:it.unitText,isBooked:true,leg:'400 m · 5 min walk'});
+          }else{
+            const tp=it.cat==='charter'?'car':it.cat;
+            addCompanion({id:'c-'+Date.now(),type:tp,seats:it.maxPax,label:it.title,price:`${it.priceText} ${it.unitText}`});
+          }
+        });
       }
       $$('[data-add-veh]',body).forEach(btn=>btn.onclick=()=>{
         const v=vehicles.find(x=>x.id===btn.dataset.addVeh);if(!v)return;

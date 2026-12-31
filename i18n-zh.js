@@ -2880,7 +2880,12 @@ R.unshift(
  [/^Unsupported or >10 MB$/,'格式或大小超限'],
  [/^Remove the unsupported file first\.$/,'请先移除异常附件。'],
  [/^Reference summary$/,'参考费用摘要'],
- [/^View quote$/,'查看报价']
+ [/^View quote$/,'查看报价'],
+ [/^(\d+) nights? · standard room$/,m=>`${m[1]} 晚 · 标准房`],
+ [/^Room count$/,'房间数'],
+ [/^Reference estimate$/,'参考估算'],
+ [/^Reference (Q-\d+)$/,m=>`询价编号 ${m[1]}`],
+ [/^(.+) \(deduct from quote\)$/,m=>`${W(m[1])}（报价时请核减）`]
 );
 // 一个片段里只剩这些英文时算翻完了（检查用）：品牌、币种代码、时区、文件、订单号、邮箱、卡组织、语言自己的名字
 const KEEP=/\S+\.(?:pdf|docx|xlsx|jpg|png)|\b(DVGO|Terra Tempo|LEYO|leyo|KL|US\$|USD|CNY|EUR|GBP|JPY|GMT|UTC|PDF|DOCX|XLSX|JPG|PNG|Word|Excel|MB|KB|AF116|PVG|T2|Visa|Apple|Google|Facebook|Stripe|English|Français|Kai|Lin|L\.|QR|AI|Cookie|EN|Alt)\b|[\w.*-]+@[\w.-]+|US\$[\d,.–]+|\bB-\d+|\bQ-\d+|\bDVG-[\w-]+|GMT[+-]\d+|\b(?:[A-Z]{1,3}[SD]T|[A-Z]{2,4}T)(?:[+-]\d{1,2}(?::\d{2})?)?\b|⌘|Ctrl/g;   // 时区缩写（PST、CET、AEDT…）原样保留
@@ -2889,9 +2894,18 @@ const keep=t=>!/[A-Za-z]{2,}/.test(t.replace(KEEP,''));
 function seg(s){if(!s.includes(' · '))return;const parts=s.split(' · ').map(p=>{const t=W(p);return t});return parts.every(p=>keep(p))?parts.join(' · '):undefined}
 function only(s){const t=dt(s);return t!==s&&keep(t)?t:undefined}
 R.push([/ · /,m=>seg(m.input)],[/./,m=>only(m.input)]);
-// 日历表头 S M T W T F S → 日 一 二 三 四 五 六（按位置换，T 和 S 各对应两天）
-function fix(root){const grids=root.matches&&root.matches('.cal-grid')?[root]:root.querySelectorAll?root.querySelectorAll('.cal-grid'):[];
-  grids.forEach(g=>{const hs=[...g.children].filter(e=>e.tagName==='SPAN').slice(0,7);const zh='日一二三四五六';hs.forEach((e,i)=>{if(e.textContent!==zh[i])e.textContent=zh[i]})})}
+// 日历表头 S M T W T F S → 日 一 二 三 四 五 六（按位置换，T 和 S 各对应两天）；以及房间数 / 可直订的精确上下文消歧
+function fix(root){
+  if(!root||root.nodeType!==1)return;
+  const grids=root.matches&&root.matches('.cal-grid')?[root]:root.querySelectorAll?root.querySelectorAll('.cal-grid'):[];
+  grids.forEach(g=>{const hs=[...g.children].filter(e=>e.tagName==='SPAN').slice(0,7);const zh='日一二三四五六';hs.forEach((e,i)=>{if(e.textContent!==zh[i])e.textContent=zh[i]})});
+  const roomPs=root.matches&&root.matches('#pax-rooms-row p')?[root]:root.querySelectorAll?root.querySelectorAll('#pax-rooms-row p'):[];
+  roomPs.forEach(p=>{const n=p.firstChild;if(n&&n.nodeType===3&&/^(Rooms|房型)$/.test(n.nodeValue.trim()))n.nodeValue='房间数'});
+  const b08Rm=root.matches&&root.matches('#b08-rooms-sec .b08-step-lbl strong')?[root]:root.querySelectorAll?root.querySelectorAll('#b08-rooms-sec .b08-step-lbl strong'):[];
+  b08Rm.forEach(s=>{if(/^(Rooms|房型)$/.test(s.textContent.trim()))s.textContent='房间数'});
+  const stayTags=root.matches&&root.matches('.dc-stay-tag.is-bookable')?[root]:root.querySelectorAll?root.querySelectorAll('.dc-stay-tag.is-bookable'):[];
+  stayTags.forEach(s=>{if(/^(Bookable|可订体验)$/.test(s.textContent.trim()))s.textContent='可直订'});
+}
 // 整个元素换：一句话被 <span>、<b> 拆开，中文语序不同时（保留原来的子元素，比如金额的 span）
 const ELS=[
  [/^About ((?:US\$|CNY |€|£)[\d,–]+) for (.+)$/,(m,w,e)=>{const n=e.querySelector('.nw,b,.num');return `${pax(m[2])}约 ${n?n.outerHTML:m[1]}`}],

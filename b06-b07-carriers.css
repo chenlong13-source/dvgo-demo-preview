@@ -86,6 +86,7 @@
 .b06-card-price{display:grid;gap:2px;min-width:0;flex:1 1 auto}
 .b06-pnum{display:inline-flex;align-items:baseline;white-space:nowrap}
 .b06-punit{font-size:12px;line-height:16px;color:var(--ink-3);white-space:nowrap}
+.b06-ponreq{font-size:16px;line-height:22px;font-weight:600;color:var(--ink)}
 
 /* 诚实零供给缺口卡（纯阴影无边框 · 1 步拉定制询价） */
 .b06-gap{

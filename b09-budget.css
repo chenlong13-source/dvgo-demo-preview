@@ -268,14 +268,18 @@
 }
 
 .b09-foot-stale {
-  display: inline;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-left: 8px;
+  white-space: nowrap;
 }
 
 .b09-foot-btn {
   font-size: 12px;
   line-height: 18px;
   color: var(--ink-2);
-  margin-left: 4px;
+  margin-left: 0;
 }
 
 .b09-foot-btn:disabled {

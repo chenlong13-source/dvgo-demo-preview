@@ -592,15 +592,98 @@ const RULES=[
   [/^Stay on trip$/,'留在行程頁'],[/^Open quote workspace$/,'進入報價會話'],
   [/^Unsupported or >10 MB$/,'格式或大小超限'],
   [/^Remove the unsupported file first\.$/,'請先移除異常附件。'],
-  [/^Reference summary$/,'參考費用摘要'],[/^View quote$/,'查看報價']
+  [/^Reference summary$/,'參考費用摘要'],[/^View quote$/,'查看報價'],
+  [/^Update$/,'更新'],
+  [/^Jingdezhen Craft & Custom Travel$/,'景德鎮手作與客製旅行'],
+  [/^South Anhui Heritage Travel$/,'皖南古村文化旅行'],
+  [/^Based in Wuyuan · Local DMC · Tailorable$/,'常駐婺源 · 當地地接社 · 可彈性客製'],
+  [/^Based in Jingdezhen · Travel agency · Business & custom$/,'常駐景德鎮 · 旅行社 · 商務與客製'],
+  [/^Based in Huangshan · Local DMC · Partner coverage in Wuyuan$/,'常駐黃山 · 當地地接社 · 覆蓋婺源周邊'],
+  [/^(.+ · )(\d+) travellers?$/,m=>`${m[1]}${m[2]} 位旅客`],
+  [/^(.+ · )Travellers to confirm$/,m=>`${m[1]}人數待確認`],
+  [/^\/ person$/,'/ 人'],[/^\/ room·night$/,'/ 間·晚'],[/^\/ vehicle$/,'/ 車'],[/^\/ car·day$/,'/ 車·天'],[/^\/ vehicle·trip$/,'/ 車·趟'],[/^\/ person·day$/,'/ 人·天'],[/^\/ day$/,'/ 天'],[/^\/ night$/,'/ 晚'],
+  [/^Room count$/,'房間數'],[/^Reference estimate$/,'參考估算'],
+  [/^Reference (Q-\d+)$/,m=>`詢價編號 ${m[1]}`],
+  [/^(.+) \(deduct from quote\)$/,m=>`${W(m[1])}（報價時請核減）`],
+  [/^(\d+) nights? · unit rate$/,m=>`${m[1]} 晚 · 參考單價`],
+  [/^(\d+) nights? · standard room$/,m=>`${m[1]} 晚 · 標準房`],
+  [/^(\d+) bookable items?$/,m=>`${m[1]} 項可訂`],
+  [/^(\d+) items?$/,m=>`${m[1]} 項`],
+  [/^(\d+) days?$/,m=>`${m[1]} 天`],
+  [/^(\d+) trips?$/,m=>`${m[1]} 趟`],
+  [/^Day (\d+)$/,m=>`第 ${m[1]} 天`],
+  [/^Days (\d+)–(\d+)$/,m=>`第 ${m[1]}–${m[2]} 天`],
+  [/^Flexible · (\d+) days?$/,m=>`未選日期 · ${m[1]} 天`],
+  [/^((?:US\$|CNY )[\d,]+) \/ room·night$/,m=>`${m[1]} / 間·晚`],
+  [/^((?:US\$|CNY )[\d,–]+) \/ person$/,m=>`${m[1]} / 人`],
+  [/^((?:US\$|CNY )[\d,]+) \/ person·day$/,m=>`${m[1]} / 人·天`],
+  [/^((?:US\$|CNY )[\d,]+) \/ day$/,m=>`${m[1]} / 天`],
+  [/^((?:US\$|CNY )[\d,]+) \/ car·day$/,m=>`${m[1]} / 車·天`],
+  [/^((?:US\$|CNY )[\d,]+) \/ vehicle·trip$/,m=>`${m[1]} / 車·趟`],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) nights? × (\d+) rooms?( · .*)?$/,m=>{const suf=m[4]?m[4].replace('Standard base rate','基礎參考價').replace('Paid order price','已付訂單鎖價').replace('Listed rate','上架參考價'):'';return `${m[1]} × ${m[2]} 晚 × ${m[3]} 間${suf}`}],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) travellers?$/,m=>`${m[1]} × ${m[2]} 人`],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) \+ ((?:US\$|CNY )[\d,]+) × (\d+) child$/,m=>`${m[1]} × ${m[2]} 成人 + ${m[3]} × ${m[4]} 兒童`],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) days?$/,m=>`${m[1]} × ${m[2]} 天`],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) trips? \(does not replace local rides\)$/,m=>`${m[1]} × ${m[2]} 趟（單趟接送不扣當天搭車）`],
+  [/^((?:US\$|CNY )[\d,]+) \/ person·day · −20% on (\d+) mornings? with hotel breakfast · ±15%$/,m=>`${m[1]} / 人·天 · 含早飯店 ${m[2]} 早扣減 20% · 浮動 ±15%`],
+  [/^((?:US\$|CNY )[\d,]+) \/ person·day × (\d+) travellers? · ±15%$/,m=>`${m[1]} / 人·天 × ${m[2]} 人 · 浮動 ±15%`],
+  [/^All (\d+) trip days?$/,m=>`全行程 ${m[1]} 天`],
+  [/^((?:US\$|CNY )[\d,]+) \/ day × (\d+) days? \(±15%\)$/,m=>`${m[1]} / 天 × ${m[2]} 天（±15%）`],
+  [/^(Days? [\d–, ]+) covered by day car$/,m=>`${W(m[1])}已含當日包車`],
+  [/^Local dining \(all (\d+) trip days?\)$/,m=>`全行程當地餐飲（共 ${m[1]} 天）`],
+  [/^Local taxis & short transfers$/,'當地計程車與短途接駁'],
+  [/^No ticket required$/,'免門票'],
+  [/^Listed adult ticket$/,'上架成人票價'],
+  [/^Listed experience$/,'上架體驗價'],
+  [/^Open trail · no ticket$/,'開放步徑 · 免費'],
+  [/^Public reference · not listed$/,'公開參考價（非上架實價）'],
+  [/^Not found in listed or public sources$/,'未查到上架價或公開參考價，暫不計入總價'],
+  [/^Standard base rate$/,'基礎參考價'],
+  [/^Child bed policies vary by hotel$/,'兒童加床/佔床以飯店規則為準'],
+  [/^Child ticket rates follow listing or venue rules$/,'兒童票以商品頁或現場年齡規則為準'],
+  [/^Add travellers to calculate room count and total\.$/,'補充人數後自動配房並彙總總價。'],
+  [/^Private 7-seat MPV \(8h\)$/,'7 座商務包車（8 小時）'],
+  [/^EN–ZH Interpreter \(8h\)$/,'中英雙語口譯（8 小時）'],
+  [/^Station pickup by the hosts$/,'房東車站接送'],
+  [/^Likeng Historic Village ticket$/,'李坑古村門票'],
+  [/^Private tea-making workshop$/,'茶山私房製茶體驗'],
+  [/^Wuyuan daily meal baseline$/,'婺源當地日均餐標參考'],
+  [/^Adjusted −20% on mornings with hotel breakfast \(±15%\)$/,'飯店含早自次日起扣減 20%（浮動 ±15%）'],
+  [/^Wuyuan local taxi baseline$/,'婺源當地日均計程車參考'],
+  [/^Zeroed on days with a full-day car \(±15%\)$/,'掛當日包車自動歸零（浮動 ±15%）'],
+  [/^Prices recorded (\d{4}-\d{2}-\d{2})$/,m=>`價格記錄於 ${m[1]}`],
+  [/^Group of (\d+)$/,m=>`${m[1]} 人大團`],
+  [/^Group of (\d+) · custom quote$/,m=>`${m[1]} 人大團 · 客製報價`],
+  [/^custom quote$/,'客製報價'],
+  [/^No dates set$/,'未選日期'],[/^based on standard rates$/,'按基礎參考價估算'],
+  [/^Excludes arrival & departure transport$/,'不含往返大交通'],
+  [/^Includes domestic return transport$/,'含往返交通參考'],
+  [/^Trip estimate for (\d+)$/,m=>`${m[1]} 人整趟參考`],
+  [/^Business trip estimate for (\d+)$/,m=>`${m[1]} 人整趟參考 · 商務`],
+  [/^Day trip estimate for (\d+)$/,m=>`${m[1]} 人一日遊參考`],
+  [/^About ((?:US\$|CNY )[\d,–]+) over target$/,m=>`超出目標約 ${m[1]}`],
+  [/^Up to ((?:US\$|CNY )[\d,]+) over target$/,m=>`高估時略超目標約 ${m[1]}`],
+  [/^Public reference$/,'公開參考價'],[/^not listed$/,'非上架實價']
 ];
 
 const KEEP=/\S+\.(?:pdf|docx|xlsx|jpg|png)|Kiln Lane Studio|\d+\s?MB|\b(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|CNY|EUR|GBP|JPY|GMT|UTC|PDF|DOCX|XLSX|JPG|PNG|Word|Excel|MB|KB|AF116|PVG|Visa|Apple|Google|Facebook|Stripe|English|简体中文|繁體中文|日本語|Français|Kai|Lin|QR|AI|Cookie|EN|ZH|JA|FR)\b|[\w.*-]+@[\w.-]+|(?:US\$|CNY )[\d,.–]+|\bB-\d+|\bQ-\d+|\bDVG-[\w-]+|GMT[+-]\d+|\+?\d+/g;
 const keep=t=>!/[A-Za-z]{2,}/.test(t.replace(KEEP,''));
-const fix=root=>{const gs=root.matches&&root.matches('.cal-grid')?[root]:root.querySelectorAll?root.querySelectorAll('.cal-grid'):[];
-  gs.forEach(g=>{const hs=[...g.children].filter(e=>e.tagName==='SPAN').slice(0,7);const zh='日一二三四五六';hs.forEach((e,i)=>{if(e.textContent!==zh[i])e.textContent=zh[i]})})};
+let W=s=>s;
+function seg(s){if(!s.includes(' · '))return;const parts=s.split(' · ').map(p=>W(p));return parts.every(p=>keep(p))?parts.join(' · '):undefined}
+RULES.push([/ · /,m=>seg(m.input)]);
+const fix=root=>{
+  if(!root||root.nodeType!==1)return;
+  const gs=root.matches&&root.matches('.cal-grid')?[root]:root.querySelectorAll?root.querySelectorAll('.cal-grid'):[];
+  gs.forEach(g=>{const hs=[...g.children].filter(e=>e.tagName==='SPAN').slice(0,7);const zh='日一二三四五六';hs.forEach((e,i)=>{if(e.textContent!==zh[i])e.textContent=zh[i]})});
+  const roomPs=root.matches&&root.matches('#pax-rooms-row p')?[root]:root.querySelectorAll?root.querySelectorAll('#pax-rooms-row p'):[];
+  roomPs.forEach(p=>{const n=p.firstChild;if(n&&n.nodeType===3&&/^(Rooms|房型)$/.test(n.nodeValue.trim()))n.nodeValue='房間數'});
+  const b08Rm=root.matches&&root.matches('#b08-rooms-sec .b08-step-lbl strong')?[root]:root.querySelectorAll?root.querySelectorAll('#b08-rooms-sec .b08-step-lbl strong'):[];
+  b08Rm.forEach(s=>{if(/^(Rooms|房型)$/.test(s.textContent.trim()))s.textContent='房間數'});
+  const stayTags=root.matches&&root.matches('.dc-stay-tag.is-bookable')?[root]:root.querySelectorAll?root.querySelectorAll('.dc-stay-tag.is-bookable'):[];
+  stayTags.forEach(s=>{if(/^(Bookable|可預訂)$/.test(s.textContent.trim()))s.textContent='可直訂'});
+};
 const ELS=[
   [/^Custom quote list \((\d+)\)$/,(m,w,e)=>{const n=e.querySelector('#custom-cnt');return `客製詢價清單（${n?n.outerHTML:m[1]}）`}]
 ];
-window.DVLangReady({dict:D,rules:RULES,els:ELS,keep,fix},'zh-Hant');
+window.DVLangReady({dict:D,rules:RULES,els:ELS,keep,fix,bind(w){W=w}},'zh-Hant');
 })();

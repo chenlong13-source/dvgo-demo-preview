@@ -368,7 +368,7 @@ const renderAll=()=>{renderMeta();renderCards();renderDays();renderMoney();rende
 function syncChat(){if(job||S.building)return;const c=!!S.city;if(confirmBox)confirmBox.hidden=c;const hideAsk=c||!!window.DVPRD59_FOLLOW_PAUSED;if($('#citychips')){$('#citychips').hidden=hideAsk;$('#askcity').hidden=hideAsk}}
 
 // ───────── 页签、日期条、手机上的 Chat / Trip ─────────
-let tabLockUntil=0;
+let tabLockUntil=0,suppressScrollCloseUntil=0;
 $$('.tab').forEach(t=>t.onclick=()=>{
   const sec=$('#'+t.dataset.to);if(!sec)return;
   tabLockUntil=Date.now()+650;
@@ -376,7 +376,7 @@ $$('.tab').forEach(t=>t.onclick=()=>{
   const targetTop=Math.max(0,sec.offsetTop-16);
   scroll.scrollTo({top:targetTop,behavior:reduce?'auto':'smooth'});
 });
-scroll.addEventListener('scroll',()=>{closePop();if(Date.now()<tabLockUntil)return;
+scroll.addEventListener('scroll',()=>{if(Date.now()>=suppressScrollCloseUntil)closePop();if(Date.now()<tabLockUntil)return;
   const ids=['s-top','s-days','s-products','s-sups','s-budget'].filter(id=>{const el=$('#'+id);return el&&!el.hidden&&el.offsetHeight>0});
   const atEnd=scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-24;
   let cur=atEnd?(ids[ids.length-1]||'s-top'):'s-top';
@@ -723,14 +723,23 @@ function scrollAnchorAndOpen(anchorEl,openerEl,openFn){
     const sr=scroll?scroll.getBoundingClientRect():{top:0,bottom:innerHeight};
     return ar.top>=sr.top+8&&ar.bottom<=sr.bottom-24;
   };
-  if(isVis()){openFn(trigger);return}
+  if(isVis()){suppressScrollCloseUntil=Date.now()+140;openFn(trigger);return}
   closePop();
+  suppressScrollCloseUntil=Date.now()+1500;
   const beh=reduce?'auto':'smooth';
   if(scroll)scroll.scrollTo({top:0,behavior:beh});
   if(window.scrollY>0)window.scrollTo({top:0,behavior:beh});
-  if(reduce){requestAnimationFrame(()=>openFn(trigger));return}
+  if(reduce){requestAnimationFrame(()=>{suppressScrollCloseUntil=Date.now()+180;openFn(trigger)});return}
   let done=false,stable=0,lastTop=scroll?scroll.scrollTop:window.scrollY;
-  const finish=()=>{if(done)return;done=true;openFn(trigger)};
+  const finish=()=>{
+    if(done)return;done=true;
+    if(!isVis()){
+      if(scroll)scroll.scrollTo({top:0,behavior:'instant'});
+      if(window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
+    }
+    suppressScrollCloseUntil=Date.now()+220;
+    openFn(trigger);
+  };
   const step=()=>{
     if(done)return;
     const curTop=scroll?scroll.scrollTop:window.scrollY;
@@ -742,7 +751,7 @@ function scrollAnchorAndOpen(anchorEl,openerEl,openFn){
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
-  setTimeout(finish,460);
+  setTimeout(finish,950);
 }
 function openDates(opener){
   const triggerEl=(opener&&opener.nodeType===1)?opener:$('#segdates');

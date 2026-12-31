@@ -523,7 +523,11 @@ function hydrateLiveTrip(){
   window.DVB03_ACTIVE_TRIP=rec;
   hideNoise();
 
-  const renderAllLive=()=>{
+  let _inRenderLive=false;
+  const renderAllLive=(skipCurSync=false)=>{
+    if(_inRenderLive)return;
+    _inRenderLive=true;
+    try{
     const startD=DV.toDate(rec.start);
     const daysNum=Math.max(1,rec.days||3);
     const span=Math.max(0,daysNum-1);
@@ -762,16 +766,43 @@ function hydrateLiveTrip(){
       }
     }
     syncLiveContextSections({dest:rec.dest||rec.name,cities:getCityList(rec.cityKeys),purpose:rec.purpose||'leisure',pax:rec.pax,days:daysNum,zh,img:rec.img,noGuide:!!rec.noGuide});
-    if(window.DVB03&&DVB03.syncCurrency)DVB03.syncCurrency();
+    if(!skipCurSync&&window.DVB03&&DVB03.syncCurrency)DVB03.syncCurrency();
+    }finally{_inRenderLive=false}
   };
 
   window.DVB03_SYNC_LIVE=patch=>{
-    if(patch){
+    const hasKeys=patch&&Object.keys(patch).length>0;
+    if(hasKeys){
       rec=DVStore.updateTrip(TID,patch)||{...rec,...patch};
       LIVE_CTX.rec=rec;
       window.DVB03_ACTIVE_TRIP=rec;
     }
-    renderAllLive();
+    renderAllLive(!hasKeys);
+  };
+
+  window.DVB03_PREVIEW_ESTIMATE=(ov={})=>{
+    const a=Math.max(0,Math.round(+(ov.adults!=null?ov.adults:(rec.adults||rec.pax||0))));
+    const c=Math.max(0,Math.round(+(ov.children!=null?ov.children:(rec.children||0))));
+    const tot=a+c;
+    const daysNum=Math.max(1,rec.days||3),nightsCnt=Math.max(0,daysNum-1);
+    if(a<1)return {totalText:'Add travellers to calculate',subText:''};
+    if(tot>=7)return {totalText:'Custom group quote',subText:''};
+    const isBizLive=['biz','expo','bleisure'].includes(rec.purpose);
+    const defR=nightsCnt>0?Math.max(1,Math.min(Math.min(tot,6),isBizLive?a:Math.ceil(a/2))):0;
+    const rooms=nightsCnt>0?Math.max(1,Math.min(Math.min(tot,6),+(ov.rooms||defR))):0;
+    const unitStay=rec.unitStay||118;
+    const allStops=(rec.daysData||[]).flatMap((dd,di)=>(dd.stops||[]).map(s=>({...s,day:di+1})));
+    const actStops=allStops.filter(s=>s.kind!=='hotel'&&s.kind!=='dining'&&s.kind!=='food');
+    const pricedActs=actStops.filter(s=>+s.price>0);
+    const stayTot=nightsCnt>0?unitStay*rooms*nightsCnt:0;
+    const actTot=pricedActs.length?pricedActs.reduce((s,x)=>s+Math.max(1,Math.round(+x.price))*tot,0):Math.round(28*daysNum*tot);
+    const bfastDays=nightsCnt>0?Math.min(nightsCnt,Math.max(0,daysNum-1)):0;
+    const mealBase=18;
+    const mealMid=Math.round(((daysNum-bfastDays)*mealBase+bfastDays*Math.round(mealBase*0.8))*tot);
+    const foodLo=Math.max(1,Math.round(mealMid*0.85)),foodHi=Math.max(foodLo,Math.round(mealMid*1.15));
+    const locMid=Math.round(20*daysNum),locLo=Math.max(1,Math.round(locMid*0.85)),locHi=Math.max(locLo,Math.round(locMid*1.15));
+    const grandLo=stayTot+actTot+foodLo+locLo,grandHi=stayTot+actTot+foodHi+locHi;
+    return {totalText:curRangeStr(grandLo,grandHi),subText:'Excludes arrival & departure transport'};
   };
 
   window.DVB03_SYNC_DATE_RANGE=(newStartDate,newDays)=>{

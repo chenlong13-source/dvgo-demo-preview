@@ -524,7 +524,7 @@ const RULES=[
   [/^On-ground · −20% on breakfast mornings$/,'Sur place · −20 % les matins avec petit-déjeuner'],
   [/^(\d+) items? · (\d+) to quote$/,m=>`${m[1]} prestation${+m[1]>1?'s':''} · ${m[2]} sur devis`],
   [/^(\d+) nights? total$/,m=>`${m[1]} nuit${+m[1]>1?'s':''} au total`],
-  [/^See unit rates in Budget · quotes are free$/,'Tarifs unitaires dans Budget · devis gratuits'],
+  [/^See unit rates in Budget · quotes are free$/,'Tarifs unitaires dans l’onglet Budget · devis gratuits'],
   [/^Estimate unavailable$/,'Estimation indisponible'],
   [/^You can still request quotes for free$/,'Vous pouvez toujours demander des devis gratuits'],
   [/^(\d+) full-trip quotes?(?: \(converted from ([A-Z]{3} [\d,]+)\))?(?: · plus (\d+) partial quotes?)?$/,m=>`${m[1]} devis complet${+m[1]>1?'s':''}${m[2]?` (converti depuis ${m[2]})`:''}${m[3]?` · + ${m[3]} devis partiel${+m[3]>1?'s':''}`:''}`],
@@ -571,14 +571,82 @@ const RULES=[
   [/^Stay on trip$/,'Rester sur le voyage'],[/^Open quote workspace$/,'Ouvrir l’espace devis'],
   [/^Unsupported or >10 MB$/,'Format non pris en charge ou > 10 Mo'],
   [/^Remove the unsupported file first\.$/,'Retirez d’abord le fichier non pris en charge.'],
-  [/^Reference summary$/,'Résumé de référence'],[/^View quote$/,'Voir le devis']
+  [/^Reference summary$/,'Résumé de référence'],[/^View quote$/,'Voir le devis'],
+  [/^Update$/,'Mettre à jour'],
+  [/^(.+ · )(\d+) travellers?$/,m=>`${m[1]}${m[2]} voyageur${+m[2]>1?'s':''}`],
+  [/^(.+ · )Travellers to confirm$/,m=>`${m[1]}Voyageurs à confirmer`],
+  [/^\/ person$/,'/ pers.'],[/^\/ room·night$/,'/ ch.·nuit'],[/^\/ vehicle$/,'/ véhicule'],[/^\/ car·day$/,'/ voiture·j'],[/^\/ vehicle·trip$/,'/ trajet'],[/^\/ person·day$/,'/ pers.·j'],[/^\/ day$/,'/ jour'],[/^\/ night$/,'/ nuit'],
+  [/^Room count$/,'Nombre de chambres'],[/^Reference estimate$/,'Estimation de référence'],
+  [/^Reference (Q-\d+)$/,m=>`Référence ${m[1]}`],
+  [/^(.+) \(deduct from quote\)$/,m=>`${W(m[1])} (à déduire du devis)`],
+  [/^(\d+) nights? · unit rate$/,m=>`${m[1]} nuit${+m[1]>1?'s':''} · tarif unitaire`],
+  [/^(\d+) nights? · standard room$/,m=>`${m[1]} nuit${+m[1]>1?'s':''} · chambre standard`],
+  [/^(\d+) bookable items?$/,m=>`${m[1]} prestation${+m[1]>1?'s':''} réservable${+m[1]>1?'s':''}`],
+  [/^(\d+) items?$/,m=>`${m[1]} prestation${+m[1]>1?'s':''}`],
+  [/^(\d+) days?$/,m=>`${m[1]} jour${+m[1]>1?'s':''}`],
+  [/^(\d+) trips?$/,m=>`${m[1]} trajet${+m[1]>1?'s':''}`],
+  [/^Day (\d+)$/,m=>`Jour ${m[1]}`],
+  [/^Days (\d+)–(\d+)$/,m=>`Jours ${m[1]}–${m[2]}`],
+  [/^Flexible · (\d+) days?$/,m=>`Flexible · ${m[1]} jour${+m[1]>1?'s':''}`],
+  [/^((?:US\$|CNY )[\d,]+) \/ room·night$/,m=>`${m[1]} / ch.·nuit`],
+  [/^((?:US\$|CNY )[\d,–]+) \/ person$/,m=>`${m[1]} / pers.`],
+  [/^((?:US\$|CNY )[\d,]+) \/ person·day$/,m=>`${m[1]} / pers.·j`],
+  [/^((?:US\$|CNY )[\d,]+) \/ day$/,m=>`${m[1]} / jour`],
+  [/^((?:US\$|CNY )[\d,]+) \/ car·day$/,m=>`${m[1]} / voiture·j`],
+  [/^((?:US\$|CNY )[\d,]+) \/ vehicle·trip$/,m=>`${m[1]} / trajet`],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) nights? × (\d+) rooms?( · .*)?$/,m=>{const suf=m[4]?m[4].replace('Standard base rate','Tarif standard').replace('Paid order price','Tarif payé').replace('Listed rate','Tarif affiché'):'';return `${m[1]} × ${m[2]} nuit${+m[2]>1?'s':''} × ${m[3]} ch.${suf}`}],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) travellers?$/,m=>`${m[1]} × ${m[2]} voyageur${+m[2]>1?'s':''}`],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) \+ ((?:US\$|CNY )[\d,]+) × (\d+) child$/,m=>`${m[1]} × ${m[2]} ad. + ${m[3]} × ${m[4]} enf.`],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) days?$/,m=>`${m[1]} × ${m[2]} jour${+m[2]>1?'s':''}`],
+  [/^((?:US\$|CNY )[\d,]+) × (\d+) trips? \(does not replace local rides\)$/,m=>`${m[1]} × ${m[2]} trajet (trajets locaux non déduits)`],
+  [/^((?:US\$|CNY )[\d,]+) \/ person·day · −20% on (\d+) mornings? with hotel breakfast · ±15%$/,m=>`${m[1]} / pers.·j · −20 % sur ${m[2]} matin${+m[2]>1?'s':''} avec petit-déj. · ±15 %`],
+  [/^((?:US\$|CNY )[\d,]+) \/ person·day × (\d+) travellers? · ±15%$/,m=>`${m[1]} / pers.·j × ${m[2]} voyageur${+m[2]>1?'s':''} · ±15 %`],
+  [/^All (\d+) trip days?$/,m=>`Sur ${m[1]} jour${+m[1]>1?'s':''}`],
+  [/^((?:US\$|CNY )[\d,]+) \/ day × (\d+) days? \(±15%\)$/,m=>`${m[1]} / jour × ${m[2]} j (±15 %)`],
+  [/^(Days? [\d–, ]+) covered by day car$/,m=>`${W(m[1])} couverts par la voiture`],
+  [/^Local dining \(all (\d+) trip days?\)$/,m=>`Repas sur place (${m[1]} jour${+m[1]>1?'s':''})`],
+  [/^Local taxis & short transfers$/,'Taxis locaux et courts trajets'],
+  [/^No ticket required$/,'Accès libre'],
+  [/^Listed adult ticket$/,'Billet adulte affiché'],
+  [/^Listed experience$/,'Expérience affichée'],
+  [/^Open trail · no ticket$/,'Sentier libre · gratuit'],
+  [/^Public reference · not listed$/,'Tarif public · non référencé'],
+  [/^Not found in listed or public sources$/,'Aucun tarif trouvé (hors total)'],
+  [/^Standard base rate$/,'Tarif standard'],
+  [/^Child bed policies vary by hotel$/,'Conditions lit enfant selon l’hôtel'],
+  [/^Child ticket rates follow listing or venue rules$/,'Tarif enfant selon le site ou l’activité'],
+  [/^Add travellers to calculate room count and total\.$/,'Ajoutez les voyageurs pour calculer le nombre de chambres et le total.'],
+  [/^Private 7-seat MPV \(8h\)$/,'Van privé 7 places (8 h)'],
+  [/^EN–ZH Interpreter \(8h\)$/,'Interprète EN–ZH (8 h)'],
+  [/^Station pickup by the hosts$/,'Accueil en gare par l’hôte'],
+  [/^Likeng Historic Village ticket$/,'Billet village historique de Likeng'],
+  [/^Private tea-making workshop$/,'Atelier privé de fabrication de thé'],
+  [/^Wuyuan daily meal baseline$/,'Base repas quotidienne à Wuyuan'],
+  [/^Adjusted −20% on mornings with hotel breakfast \(±15%\)$/,'−20 % les matins avec petit-déjeuner (±15 %)'],
+  [/^Wuyuan local taxi baseline$/,'Base trajets locaux à Wuyuan'],
+  [/^Zeroed on days with a full-day car \(±15%\)$/,'Déduit les jours avec voiture privée (±15 %)'],
+  [/^Prices recorded (\d{4}-\d{2}-\d{2})$/,m=>`Tarifs relevés le ${m[1]}`],
+  [/^Group of (\d+)$/,m=>`Groupe de ${m[1]}`],
+  [/^Group of (\d+) · custom quote$/,m=>`Groupe de ${m[1]} · devis sur mesure`],
+  [/^custom quote$/,'devis sur mesure'],
+  [/^No dates set$/,'Dates flexibles'],[/^based on standard rates$/,'selon tarifs standards'],
+  [/^Excludes arrival & departure transport$/,'Hors transport d’arrivée et de départ'],
+  [/^Includes domestic return transport$/,'Transport intérieur aller-retour inclus'],
+  [/^Trip estimate for (\d+)$/,m=>`Estimation pour ${m[1]} voyageur${+m[1]>1?'s':''}`],
+  [/^Business trip estimate for (\d+)$/,m=>`Estimation affaires (${m[1]} pers.)`],
+  [/^About ((?:US\$|CNY )[\d,–]+) over target$/,m=>`Environ ${m[1]} au-dessus de l’objectif`],
+  [/^Up to ((?:US\$|CNY )[\d,]+) over target$/,m=>`Jusqu’à ${m[1]} au-dessus de l’objectif`],
+  [/^Public reference$/,'Tarif public'],[/^not listed$/,'non référencé']
 ];
 
 const keep=t=>/^(DVGO|Terra Tempo|LEYO|leyo|KL|WH|JH|HS|QJ|US\$|USD|EUR|GBP|CNY|Q-\d+|B-\d+|DVG-[A-Z0-9-]+|GMT[+-]\d+|Stripe|Kai Lin|you@example\.com|English|简体中文|繁體中文|日本語|Français|Wuyuan|Jingdezhen|Huizhou|Shandong|Qilu Journeys|Taishan Trails|Coastal China Tours|\+?\d+)$/.test(t);
+let W=s=>s;
+function seg(s){if(!s.includes(' · '))return;const raw=s.split(' · '),parts=raw.map(p=>W(p));return parts.some((p,i)=>p!==raw[i])?parts.join(' · '):undefined}
+RULES.push([/ · /,m=>seg(m.input)]);
 const fix=root=>{const gs=root.matches&&root.matches('.cal-grid')?[root]:root.querySelectorAll?root.querySelectorAll('.cal-grid'):[];
   gs.forEach(g=>{const hs=[...g.children].filter(e=>e.tagName==='SPAN').slice(0,7);const fr='DLMMJVS';hs.forEach((e,i)=>{if(e.textContent!==fr[i])e.textContent=fr[i]})})};
 const ELS=[
   [/^Custom quote list \((\d+)\)$/,(m,w,e)=>{const n=e.querySelector('#custom-cnt');return `Liste de devis sur mesure (${n?n.outerHTML:m[1]})`}]
 ];
-window.DVLangReady({dict:D,rules:RULES,els:ELS,keep,fix},'fr');
+window.DVLangReady({dict:D,rules:RULES,els:ELS,keep,fix,bind(w){W=w}},'fr');
 })();
