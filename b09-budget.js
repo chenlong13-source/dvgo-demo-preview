@@ -1,9 +1,9 @@
-/* B09 v2.0 · 轻量预算、默认配房口径与底栏 6 级互斥
-   严格遵循 PRD-B09 v2.0 & DVGO v4.0 基线：
-   - 100% 后端确定性公式口（零 AI 算钱），跨币种单向先单价取整再汇总零尾差
-   - 预算卡片 100% 纯只读（零编辑弹窗、零已付/订单区、零报价卡、零旺季提示）
-   - 2 条极简默认配房规则 + 未付入住酒店卡就地间数步进器（0.3s 合并防抖 + 全行程同步锁 + 5s 撤销条）
-   - 底栏严格 6 级互斥顺序：AI 排程中 > 已接受整程报价 > 未成单过期（可点「先改日期」）> 有效报价（整程/局部两池）> 待回复 > 常规/加载/失败（失败不锁发询价）
+/* B09 v2.0.1 · 轻量预算、默认配房口径与底栏 6 级单池互斥
+   严格遵循 PRD-B09 v2.0.1 & DVGO v4.0 基线：
+   - 3 层取数优先级（在架含税真价 > 高德 POI 与平台缓存公开联网参考价 > 搜不到标暂无参考价不计入）+ 城市日均餐饮/打车自理估算，100% 后端确定性公式汇总（零 AI 心算/编假价）
+   - 预算卡片 100% 纯只读、彻底剥离已付订单（零编辑弹窗、零已付/订单区、零报价卡、零旺季提示）
+   - 2 条极简默认配房规则（入住酒店卡无手调步进器，实际间数由直订或询价抽屉发前微调确认）
+   - 底栏严格 6 级单池互斥：AI 排程中 > 已接受整程报价 > 未成单过期（可点「先改日期」）> 收到有效报价（一期单池比最低价）> 已发询价待回复（估算随改程刷新）> 常规/加载/失败（失败不锁发询价）
 */
 (function () {
   if (!document.querySelector('#s-budget') || !document.querySelector('#bottom')) return;
@@ -126,10 +126,10 @@
     readonly: false,
     failedDays: [],              // 例如 [3]
     emptyDays: [],               // 例如 [2]
-    toQuoteItems: [],            // 例如 [{ name: 'Likeng Riverside Courtyard', cat: 'stay' }]
-    extraServices: [],           // 由 B04/B06 或演示态挂载的当日随行（含天数区间）
-    mixedPaidStays: null,        // 多城混合已付/未付演示数据
-    quotesState: null,           // null | { mode:'waiting'|'quoted'|'accepted', full:[], partial:[], accepted:null }
+    toQuoteItems: [],            // 搜不到价格不计入总价，例如 [{ name: 'Private tea-making workshop', cat: 'tix' }]
+    publicRefItems: [],          // 高德 POI / 缓存公开联网参考价，例如 [{ cat: 'tix', name: '...', origPrice: 12, origCur: 'USD', perPax: true }]
+    extraServices: [],           // 由 B04 或演示态挂载的当日随行（含天数区间）
+    quotesState: null,           // null | { mode:'waiting'|'quoted'|'accepted', quotes:[], accepted:null }
     expandedRows: new Set(),
     b06AddedIds: new Set(),
     lastTotalText: '',
@@ -138,9 +138,6 @@
 
   /* ───────── 3. 默认配房 2 条极简公式（不放酒店卡手调步进器，真实间数由直订/询价确认） ───────── */
   function getEffectiveNights() {
-    if (STATE.mixedPaidStays) {
-      return STATE.mixedPaidStays.reduce((s, c) => s + c.nights, 0);
-    }
     const T = window.DVTRIP;
     const dCnt = T ? Math.max(1, Math.min(14, +(T.S.days || 3))) : 3;
     return Math.max(0, dCnt - 1);
@@ -148,7 +145,7 @@
 
   function getTotalPax() {
     if (STATE.noPax) return null;
-    if (STATE.scenario && ['business', 'mixed-paid', 'group', 'special', 'overbudget', 'undated'].includes(STATE.scenario)) {
+    if (STATE.scenario && ['business', 'group', 'special', 'overbudget', 'undated'].includes(STATE.scenario)) {
       return STATE.adults + STATE.children;
     }
     const T = window.DVTRIP;
@@ -406,85 +403,49 @@
       };
     }
 
-    /* 常规 1–6 人（含无日期探索态、商务配房、混合已付/未付、待报价、包车扣打车与失败天） */
+    /* 常规 1–6 人（含无日期探索态、商务配房、公开参考价、暂无参考价、包车扣打车与失败天；100% 剥离已付订单） */
     const rows = [];
     let listedTotal = 0;
     let estLo = 0;
     let estHi = 0;
     let toQuoteCount = STATE.toQuoteItems.length;
 
-    // Row 1: Stays（0 晚不展示）
+    // Row 1: Stays（0 晚不展示；100% 按当前规划子项计算）
     if (nights > 0) {
-      if (STATE.mixedPaidStays) {
-        let staySum = 0;
-        const details = [];
-        let shortPaidRooms = 0;
-        const defRooms = calcDefaultRooms();
-        STATE.mixedPaidStays.forEach((c) => {
-          const u = convUnit(c.origUnit, c.origCur || 'USD', dispCur);
-          const rm = c.paid ? c.paidRooms : rooms;
-          const sub = u * c.nights * rm;
-          staySum += sub;
-          if (c.paid && c.paidRooms < defRooms) shortPaidRooms = c.paidRooms;
-          details.push({
-            left: `<strong>${esc(c.city)} · ${esc(c.hotel)}</strong>`,
-            formula: `${fmtAmt(u, dispCur)} × ${pl(c.nights, 'night')} × ${pl(rm, 'room')}${c.paid ? ' · Paid order price' : ' · Listed rate'}`,
-            right: fmtAmt(sub, dispCur)
-          });
-        });
-        listedTotal += staySum;
-        const notes = [];
-        if (shortPaidRooms > 0) {
-          notes.push(`${pl(shortPaidRooms, 'room')} paid—add rooms or request a quote for extra guests`);
+      const staySub = stayUnit * nights * rooms;
+      const stayToQuote = STATE.toQuoteItems.filter((x) => x.cat === 'stay');
+      listedTotal += staySub;
+      const details = [
+        {
+          left: `<strong>${esc(stayObj.name)}</strong>`,
+          formula: `${fmtAmt(stayUnit, dispCur)} × ${pl(nights, 'night')} × ${pl(rooms, 'room')}${STATE.undated ? ' · Standard base rate' : ''}`,
+          right: fmtAmt(staySub, dispCur)
         }
-        if (STATE.children > 0) notes.push('Child bed policies vary by hotel');
-        rows.push({
-          k: 'stay',
-          listed: true,
-          name: 'Stays',
-          note: `${pl(nights, 'night')} total (paid included)`,
-          lo: staySum,
-          hi: staySum,
-          displayVal: fmtAmt(staySum, dispCur),
-          details,
-          footNote: notes.join(' · ')
+      ];
+      stayToQuote.forEach((tq) => {
+        details.push({
+          left: `<strong>${esc(tq.name)}</strong>`,
+          formula: 'Not found in listed or public sources',
+          right: 'No reference price',
+          muted: true
         });
-      } else {
-        const staySub = stayUnit * nights * rooms;
-        const stayToQuote = STATE.toQuoteItems.filter((x) => x.cat === 'stay');
-        listedTotal += staySub;
-        const details = [
-          {
-            left: `<strong>${esc(stayObj.name)}</strong>`,
-            formula: `${fmtAmt(stayUnit, dispCur)} × ${pl(nights, 'night')} × ${pl(rooms, 'room')}${STATE.undated ? ' · Standard base rate' : ''}`,
-            right: fmtAmt(staySub, dispCur)
-          }
-        ];
-        stayToQuote.forEach((tq) => {
-          details.push({
-            left: `<strong>${esc(tq.name)}</strong>`,
-            formula: 'Not listed on DVGO yet',
-            right: 'To quote',
-            muted: true
-          });
-        });
-        const roomNote = stayToQuote.length > 0
-          ? `${pl(nights, 'night')} · ${pl(rooms, 'room')} · ${stayToQuote.length} to quote`
-          : `${pl(nights, 'night')} · ${pl(rooms, 'room')}`;
-        const footParts = [];
-        if (STATE.children > 0) footParts.push('Child bed policies vary by hotel');
-        rows.push({
-          k: 'stay',
-          listed: true,
-          name: 'Stays',
-          note: roomNote,
-          lo: staySub,
-          hi: staySub,
-          displayVal: fmtAmt(staySub, dispCur),
-          details,
-          footNote: footParts.join(' · ')
-        });
-      }
+      });
+      const roomNote = stayToQuote.length > 0
+        ? `${pl(nights, 'night')} · ${pl(rooms, 'room')} · ${stayToQuote.length} unpriced`
+        : `${pl(nights, 'night')} · ${pl(rooms, 'room')}`;
+      const footParts = [];
+      if (STATE.children > 0) footParts.push('Child bed policies vary by hotel');
+      rows.push({
+        k: 'stay',
+        listed: true,
+        name: 'Stays',
+        note: roomNote,
+        lo: staySub,
+        hi: staySub,
+        displayVal: fmtAmt(staySub, dispCur),
+        details,
+        footNote: footParts.join(' · ')
+      });
     }
 
     // Row 2: Tickets & activities
@@ -555,9 +516,25 @@
         addTicket(catItem.name, catItem.origPrice, null);
       }
     });
+    // 公开参考价单点（高德 POI / 平台缓存公开联网参考价 · 标注非在架实价）
+    STATE.publicRefItems.filter((x) => x.cat === 'tix').forEach((pr) => {
+      if (pr.day && STATE.failedDays.includes(pr.day)) return;
+      tixBookableCount++;
+      const u = convUnit(pr.origPrice, pr.origCur || 'USD', dispCur);
+      const qty = pr.perPax === false ? 1 : pax;
+      const sub = u * qty;
+      tixSum += sub;
+      const dayPre = pr.day ? `Day ${pr.day} · ` : '';
+      tixDetails.push({
+        left: `<strong>${esc(pr.name)}</strong>`,
+        formula: `${dayPre}${fmtAmt(u, dispCur)} × ${pl(qty, 'traveller')} · Public reference · not listed`,
+        right: fmtAmt(sub, dispCur),
+        muted: true
+      });
+    });
     const tixToQuote = STATE.toQuoteItems.filter((x) => x.cat === 'tix');
     tixToQuote.forEach((tq) => {
-      tixDetails.push({ left: `<strong>${esc(tq.name)}</strong>`, formula: 'Custom confirmation needed', right: 'To quote', muted: true });
+      tixDetails.push({ left: `<strong>${esc(tq.name)}</strong>`, formula: 'Not found in listed or public sources', right: 'No reference price', muted: true });
     });
 
     listedTotal += tixSum;
@@ -566,7 +543,7 @@
       k: 'tix',
       listed: true,
       name: 'Tickets & activities',
-      note: tixToQuote.length > 0 ? `${tixBaseNote} · ${tixToQuote.length} to quote` : tixBaseNote,
+      note: tixToQuote.length > 0 ? `${tixBaseNote} · ${tixToQuote.length} unpriced` : tixBaseNote,
       lo: tixSum,
       hi: tixSum,
       displayVal: tixSum > 0 ? fmtAmt(tixSum, dispCur) : 'Free',
@@ -738,7 +715,7 @@
       }
     }
     if (toQuoteCount > 0) {
-      subParts.push(`Plus ${pl(toQuoteCount, 'item')} to quote`);
+      subParts.push(`Plus ${pl(toQuoteCount, 'item')} without reference price`);
     }
     if (STATE.failedDays.length > 0) {
       const fd = STATE.failedDays;
@@ -858,7 +835,7 @@
       showBar = false;
     } else if (est.mode === 'nopax') {
       if (headEl) headEl.textContent = 'Travellers not confirmed';
-      heroHtml = 'Add travellers to see total';
+      heroHtml = '<button type="button" class="b09-nopax-link" id="b09-open-pax">Add travellers to see total</button>';
       isTextHero = true;
       subText = 'Different pricing units aren’t summed—see unit rates below';
       showBar = false;
@@ -902,7 +879,7 @@
       : '';
     const footHtml = est.mode === 'group'
       ? ''
-      : `<div class="budget-meta b09-foot" id="budget-meta"><span>Stays and tickets use listed prices; meals and local rides are estimated on-ground. Paid items are excluded when quoting; custom stops aren’t priced.</span>${stalePart}</div>`;
+      : `<div class="budget-meta b09-foot" id="budget-meta"><span>Listed items use live prices; uncatalogued stops use public reference rates when found; meals and rides are estimated on-ground; custom stops aren’t priced.</span>${stalePart}</div>`;
 
     const struckCls = (STATE.expired && !isTextHero && est.mode === 'normal' && !(STATE.quotesState && STATE.quotesState.mode === 'accepted')) ? ' is-struck' : '';
     const fadedCls = STATE.aiBusy ? ' is-faded' : '';
@@ -916,6 +893,11 @@
     `;
 
     // 点击展开由 #s-budget 统一事件委托处理（兼容 B09 / dvgo-live / b03-chat 全部场景，避免重复绑定或失效）
+
+    $('#b09-open-pax', cardEl)?.addEventListener('click', () => {
+      if (STATE.aiBusy) return;
+      $('#segpax')?.click();
+    });
 
     $('#b09-stale-refresh', cardEl)?.addEventListener('click', () => {
       if (STATE.aiBusy || STATE.offline || STATE.refreshingStale) return;
@@ -951,65 +933,22 @@
       };
     }
     if (q.mode === 'quoted') {
-      const fullList = (q.full || []).filter((x) => !x.expired);
-      const partList = (q.partial || []).filter((x) => !x.expired);
-      const pickMin = (arr) => {
+      const list = (q.quotes || q.full || []).filter((x) => !x.expired);
+      if (list.length > 0) {
         let best = null;
-        arr.forEach((x) => {
+        list.forEach((x) => {
           const val = convUnit(x.amount, x.cur, dispCur);
           if (!best || val < best.val) best = { val, orig: x, foreign: x.cur !== dispCur };
         });
-        return best;
-      };
-      if (q.acceptedPartial) {
-        if (fullList.length > 0) {
-          const minF = pickMin(fullList);
-          const convPart = minF.foreign ? ` (converted from ${fmtForeign(minF.orig.amount, minF.orig.cur)})` : '';
-          return {
-            level: 4,
-            priceText: minF.foreign ? `From approx. ${fmtAmt(minF.val, dispCur)}` : `From ${fmtAmt(minF.val, dispCur)}`,
-            subText: `${pl(fullList.length, 'full-trip quote')}${convPart}${partList.length ? ` · plus ${pl(partList.length, 'partial quote')}` : ''}`,
-            btnText: 'View quotes',
-            btnCls: 'btn--brand',
-            act: 'quotes',
-            href: fullList.length === 1 ? 'quote.html#id=Q-530914' : 'bookings.html'
-          };
-        }
-        const apVal = convUnit(q.acceptedPartial.amount, q.acceptedPartial.cur, dispCur);
+        const convPart = best.foreign ? ` (converted from ${fmtForeign(best.orig.amount, best.orig.cur)})` : '';
         return {
           level: 4,
-          priceText: null,
-          subText: `Selected partial plan ${fmtAmt(apVal, dispCur)}`,
-          btnText: 'Request quotes',
-          btnCls: 'btn--brand',
-          act: 'request'
-        };
-      }
-      if (fullList.length > 0) {
-        const minF = pickMin(fullList);
-        const convPart = minF.foreign ? ` (converted from ${fmtForeign(minF.orig.amount, minF.orig.cur)})` : '';
-        return {
-          level: 4,
-          priceText: minF.foreign ? `From approx. ${fmtAmt(minF.val, dispCur)}` : `From ${fmtAmt(minF.val, dispCur)}`,
-          subText: `${pl(fullList.length, 'full-trip quote')}${convPart}${partList.length ? ` · plus ${pl(partList.length, 'partial quote')}` : ''}`,
+          priceText: best.foreign ? `From approx. ${fmtAmt(best.val, dispCur)}` : `From ${fmtAmt(best.val, dispCur)}`,
+          subText: `${pl(list.length, 'quote')}${convPart}`,
           btnText: 'View quotes',
           btnCls: 'btn--brand',
           act: 'quotes',
-          href: (fullList.length + partList.length) === 1 ? 'quote.html#id=Q-530914' : 'bookings.html'
-        };
-      }
-      if (partList.length > 0) {
-        const minP = pickMin(partList);
-        const minStr = `${minP.foreign ? 'approx. ' : ''}${fmtAmt(minP.val, dispCur)}`;
-        const convPart = minP.foreign ? ` (converted from ${fmtForeign(minP.orig.amount, minP.orig.cur)})` : '';
-        return {
-          level: 4,
-          priceText: null,
-          subText: `${pl(partList.length, 'partial quote')} from ${minStr}${convPart}`,
-          btnText: 'View quotes',
-          btnCls: 'btn--brand',
-          act: 'quotes',
-          href: partList.length === 1 ? 'quote.html#id=Q-530914' : 'bookings.html'
+          href: list.length === 1 ? 'quote.html#id=Q-530914' : 'bookings.html'
         };
       }
     }
@@ -1363,14 +1302,16 @@
       const u0 = $('#chat .msg-user');
       if (u0) u0.textContent = '3 days in Wuyuan for 2 adults and 1 child. Add a 7-seat car and interpreter for Days 2–3, Day 1 station pickup, plus a private tea-making workshop.';
       const ld = $('#first .lead');
-      if (ld) ld.textContent = 'Added a 7-seat car and bilingual interpreter on Days 2–3 (local taxis for those two days are zeroed automatically) and Day 1 pickup. The private tea-making workshop is marked to quote.';
+      if (ld) ld.textContent = 'Added a 7-seat car and bilingual interpreter on Days 2–3 (local taxis for those two days are zeroed automatically) and Day 1 pickup. Likeng uses public reference rates, and the private tea workshop shows no reference price.';
       hideIcebreaker();
       STATE.extraServices = [
         { type: 'car', name: 'Private 7-seat MPV (8h)', origPrice: 120, origCur: 'USD', days: [2, 3], unit: 'day', cancelsTaxi: true },
         { type: 'interpreter', name: 'EN–ZH Interpreter (8h)', origPrice: 95, origCur: 'USD', days: [2, 3], unit: 'day', cancelsTaxi: false },
         { type: 'transfer', name: 'Station pickup by the hosts', origPrice: 28, origCur: 'USD', days: [1], unit: 'trip', cancelsTaxi: false }
       ];
+      STATE.publicRefItems = [{ cat: 'tix', name: 'Likeng Historic Village ticket', origPrice: 12, origCur: 'USD', perPax: true, day: 2 }];
       STATE.toQuoteItems = [{ cat: 'tix', name: 'Private tea-making workshop' }];
+      STATE.expandedRows.add('tix');
       STATE.expandedRows.add('svc');
       STATE.expandedRows.add('local');
       renderAllB09(false);
@@ -1400,22 +1341,6 @@
       return;
     }
 
-    if (sc === 'mixed-paid') {
-      STATE.purpose = 'Business';
-      STATE.adults = 3;
-      STATE.children = 0;
-      if (T) { T.S.pax = 3; T.renderMeta(); }
-      hideIcebreaker();
-      STATE.mixedPaidStays = [
-        { city: 'Wuyuan', hotel: 'Lakeside Guesthouse', origUnit: 86, origCur: 'USD', nights: 2, paid: true, paidRooms: 1 },
-        { city: 'Jingdezhen', hotel: 'Kiln Lane Guesthouse', origUnit: 96, origCur: 'USD', nights: 2, paid: false, paidRooms: 0 }
-      ];
-      STATE.expandedRows.add('stay');
-      renderAllB09(false);
-      scrollBudget();
-      return;
-    }
-
     if (sc === 'quotes') {
       STATE.adults = 2;
       if (T) { T.S.pax = 2; T.renderMeta(); }
@@ -1438,12 +1363,9 @@
       setTimeout(syncQuotedSups, 120);
       STATE.quotesState = {
         mode: 'quoted',
-        full: [
+        quotes: [
           { id: 'Q-530914', sup: 'Wuyuan Hillside Travel', amount: 420, cur: 'EUR' },
           { id: 'Q-530918', sup: 'Jiangxi Heritage Tours', amount: 490, cur: 'USD' }
-        ],
-        partial: [
-          { id: 'Q-530922', sup: 'Huizhou Slow Journeys', amount: 160, cur: 'USD' }
         ]
       };
       renderAllB09(false);
@@ -1453,7 +1375,7 @@
 
     if (sc === 'waiting') {
       hideIcebreaker();
-      STATE.quotesState = { mode: 'waiting', full: [], partial: [] };
+      STATE.quotesState = { mode: 'waiting', quotes: [] };
       renderAllB09(false);
       scrollBudget();
       return;

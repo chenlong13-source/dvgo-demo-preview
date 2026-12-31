@@ -32,6 +32,24 @@
   text-wrap: balance;
 }
 
+.b09-nopax-link {
+  display: inline;
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 1.5px solid var(--line-2);
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-2) var(--ease-std), color var(--dur-2) var(--ease-std);
+}
+
+.b09-nopax-link:hover {
+  border-bottom-color: var(--brand);
+  color: var(--ink);
+}
+
 #s-budget .budget .total.is-faded {
   color: var(--ink-3);
 }

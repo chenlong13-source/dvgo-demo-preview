@@ -534,6 +534,13 @@ const RULES=[
   [/^Adults$/,'Adultes'],[/^At least 1$/,'Au moins 1'],
   [/^Children$/,'Enfants'],[/^Ages 0–17$/,'0 à 17 ans'],
   [/^(\d+) guests · group quote mode$/,m=>`${m[1]} voyageurs · devis groupe`],
+  [/^(\d+) quotes?(?: \(converted from ([A-Z]{3} [\d,]+)\))?$/,m=>`${m[1]} devis${m[2]?` (converti depuis ${m[2]})`:''}`],
+  [/^Listed items use live prices; uncatalogued stops use public reference rates when found; meals and rides are estimated on-ground; custom stops aren’t priced\.$/,'Les prestations en ligne utilisent les tarifs affichés ; les étapes non référencées utilisent des tarifs publics lorsqu’ils existent ; repas et trajets locaux estimés sur place ; étapes ajoutées manuellement non chiffrées.'],
+  [/^Plus (\d+) items? without reference price$/,m=>`+ ${m[1]} prestation${+m[1]>1?'s':''} sans tarif de référence`],
+  [/^No reference price$/,'Sans tarif de référence'],
+  [/^(\d+) items? · (\d+) unpriced$/,m=>`${m[1]} prestation${+m[1]>1?'s':''} · ${m[2]} sans tarif`],
+  [/^Enter a destination above to match verified local suppliers\.$/,'Indiquez d’abord une destination pour afficher les partenaires locaux vérifiés.'],
+  [/^Enter destination first$/,'Indiquez la destination'],
   [/^Retry$/,'Réessayer'],[/^Reload$/,'Recharger'],[/^Refresh$/,'Actualiser'],[/^Refreshing…$/,'Actualisation…']
 ];
 

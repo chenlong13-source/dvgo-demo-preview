@@ -547,6 +547,13 @@ const RULES=[
   [/^Adults$/,'大人'],[/^At least 1$/,'1名以上'],
   [/^Children$/,'お子様'],[/^Ages 0–17$/,'0〜17歳'],
   [/^(\d+) guests · group quote mode$/,m=>`${m[1]}名様・団体見積もりモード`],
+  [/^(\d+) quotes?(?: \(converted from ([A-Z]{3} [\d,]+)\))?$/,m=>`見積もり ${m[1]}件${m[2]?`（${m[2]}より換算）`:''}`],
+  [/^Listed items use live prices; uncatalogued stops use public reference rates when found; meals and rides are estimated on-ground; custom stops aren’t priced\.$/,'掲載商品は実売価格、未掲載スポットは公開参考価格（取得不可時は除外）、食事と現地移動は目安です。手動追加項目は含みません。'],
+  [/^Plus (\d+) items? without reference price$/,m=>`参考価格未取得 ${m[1]}件`],
+  [/^No reference price$/,'参考価格なし'],
+  [/^(\d+) items? · (\d+) unpriced$/,m=>`${m[1]}件 · 参考価格なし ${m[2]}件`],
+  [/^Enter a destination above to match verified local suppliers\.$/,'先に目的地を入力すると、現地の認定サプライヤーが表示されます。'],
+  [/^Enter destination first$/,'先に目的地を入力'],
   [/^Retry$/,'再読み込み'],[/^Reload$/,'再読み込み'],[/^Refresh$/,'更新'],[/^Refreshing…$/,'更新中…']
 ];
 

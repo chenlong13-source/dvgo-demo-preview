@@ -556,6 +556,13 @@ const RULES=[
   [/^Adults$/,'成人'],[/^At least 1$/,'至少 1 人'],
   [/^Children$/,'兒童'],[/^Ages 0–17$/,'0–17 歲'],
   [/^(\d+) guests · group quote mode$/,m=>`${m[1]} 人 · 大團客製模式`],
+  [/^(\d+) quotes?(?: \(converted from ([A-Z]{3} [\d,]+)\))?$/,m=>`已收 ${m[1]} 份報價${m[2]?`（按 ${m[2]} 換算）`:''}`],
+  [/^Listed items use live prices; uncatalogued stops use public reference rates when found; meals and rides are estimated on-ground; custom stops aren’t priced\.$/,'上架項按標價算，未上架項查公開參考價（查無則不計），餐飲搭車現場自理；自訂安排未計入。'],
+  [/^Plus (\d+) items? without reference price$/,m=>`另含 ${m[1]} 項暫無參考價`],
+  [/^No reference price$/,'暫無參考價'],
+  [/^(\d+) items? · (\d+) unpriced$/,m=>`${m[1]} 項 · ${m[2]} 項暫無參考價`],
+  [/^Enter a destination above to match verified local suppliers\.$/,'請先填寫目的城市，系統將為你匹配當地認證服務商。'],
+  [/^Enter destination first$/,'請先填寫目的地'],
   [/^Retry$/,'重新載入'],[/^Reload$/,'重新載入'],[/^Refresh$/,'重新整理'],[/^Refreshing…$/,'整理中…']
 ];
 

@@ -763,15 +763,23 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
   const t2=(zhStr,enStr)=>isZh?zhStr:enStr;
   const mode=opts.mode||'over14';
   const rawCity=String(opts.cityLabel||'').trim();
-  const matchedCls=rawCity&&window.DVIntent&&DVIntent.classify?DVIntent.classify(rawCity):null;
-  const cityKeys=(matchedCls&&matchedCls.cities||[]).map(c=>c.key);
-  const scored=CUSTOM_SUPPLIERS.map((s,idx)=>{
-    const hits=cityKeys.filter(k=>s.regions.includes(k)).length;
-    return {s,score:hits*10+(CUSTOM_SUPPLIERS.length-idx)};
-  }).sort((a,b)=>b.score-a.score).map(x=>x.s);
-  const suppliers=opts.zeroMatch?[]:scored;
   const MAX_PICK=3;
   const DEFAULT_SHOW=3;
+  const matchSuppliersByCity=(cityText)=>{
+    const clean=String(cityText||'').trim();
+    if(!clean)return { hasCity:false, matchedCls:null, list:[] };
+    if(opts.zeroMatch)return { hasCity:true, matchedCls:null, list:[] };
+    const cls=window.DVIntent&&DVIntent.classify?DVIntent.classify(clean):null;
+    const cKeys=(cls&&cls.cities||[]).map(c=>c.key);
+    const list=CUSTOM_SUPPLIERS.map((s,idx)=>{
+      const hits=cKeys.filter(k=>s.regions.includes(k)).length;
+      return {s,score:hits*10+(CUSTOM_SUPPLIERS.length-idx)};
+    }).sort((a,b)=>b.score-a.score).map(x=>x.s);
+    return { hasCity:true, matchedCls:cls, list };
+  };
+  let curMatch=matchSuppliersByCity(rawCity);
+  let suppliers=curMatch.list;
+  let matchedCls=curMatch.matchedCls;
   const selected=new Set(suppliers.slice(0,Math.min(2,suppliers.length)).map(s=>s.id));
   let showAll=false;
 
@@ -794,7 +802,7 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
     const chkHtml=(DV.ui&&DV.ui.checkbox)
       ?DV.ui.checkbox({value:s.id,checked:on,label:name})
       :`<span class="chk"><input type="checkbox" value="${esc(s.id)}"${on?' checked':''}><span class="chk-box" aria-hidden="true">${ic('i-chk-off','ic chk-off')}${ic('i-chk-on','ic chk-on')}</span></span>`;
-    return `<label class="pickrow b03-cq-row${on?' is-on':''}" data-cq-row="${esc(s.id)}"${idx>=DEFAULT_SHOW?' hidden':''}>
+    return `<label class="pickrow b03-cq-row${on?' is-on':''}" data-cq-row="${esc(s.id)}"${idx>=DEFAULT_SHOW&&!showAll?' hidden':''}>
       ${chkHtml}
       <span class="av" translate="no">${esc(t2(s.avZh||s.av,s.av))}</span>
       <span class="b03-cq-row-main">
@@ -804,20 +812,28 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
     </label>`;
   };
 
-  const supsBlock=suppliers.length?`
-    <div class="b03-cq-sups">
+  const renderSupsInner=()=>{
+    if(!curMatch.hasCity){
+      return `<div class="b03-cq-zero" id="b03-cq-need-dest">
+        <p>Enter a destination above to match verified local suppliers.</p>
+      </div>`;
+    }
+    if(!suppliers.length){
+      return `<div class="b03-cq-zero">
+        <p>No verified local suppliers cover this destination yet. Submit your brief and our team will follow up by email within 1 business day.</p>
+        <button type="button" class="btn btn--m btn--brand-soft" id="b03-cq-assist">Submit platform assistance</button>
+      </div>`;
+    }
+    return `<div class="b03-cq-sups">
       <div class="b03-cq-sups-hd">
         <strong>Select local suppliers</strong>
         <span class="b03-cond-badge is-done" id="b03-cq-cnt">${selected.size} / ${MAX_PICK} selected</span>
       </div>
       <p class="b03-cq-sups-sub" id="b03-cq-sub">Matched ${suppliers.length} verified local suppliers · pick up to ${MAX_PICK}</p>
       <div class="pick-list b03-cq-list" id="b03-cq-list">${suppliers.map(supRowHtml).join('')}</div>
-      ${suppliers.length>DEFAULT_SHOW?`<div class="b03-cq-more-wrap"><button type="button" class="b03-cq-more-link" id="b03-cq-more" aria-expanded="false">Show all ${suppliers.length} matching suppliers</button></div>`:''}
-    </div>`:`
-    <div class="b03-cq-zero">
-      <p>No verified local suppliers cover this destination yet. Submit your brief and our team will follow up by email within 1 business day.</p>
-      <button type="button" class="btn btn--m btn--brand-soft" id="b03-cq-assist">Submit platform assistance</button>
+      ${suppliers.length>DEFAULT_SHOW?`<div class="b03-cq-more-wrap"><button type="button" class="b03-cq-more-link" id="b03-cq-more" aria-expanded="${showAll}">${showAll?'Show top 3':`Show all ${suppliers.length} matching suppliers`}</button></div>`:''}
     </div>`;
+  };
 
   const el=DV.openLayer({
     kind:'modal',
@@ -851,10 +867,10 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
           </div>
         </div>
         <p class="b03-cq-err" id="b03-cq-err" role="alert" hidden>Enter destination, length or dates, and travellers to send.</p>
-        ${supsBlock}
+        <div id="b03-cq-sups-slot">${renderSupsInner()}</div>
       </div>
-      ${suppliers.length?`<div class="b03-cq-foot"><p class="b03-cq-sla">Quotes are free — pay only if you accept · Replies in 1–2 business days</p>
-      <button type="button" class="btn btn--l btn--brand btn--block" id="b03-cq-send">Send request (${selected.size})</button></div>`:''}`
+      <div class="b03-cq-foot" id="b03-cq-foot"${curMatch.hasCity&&!suppliers.length?' hidden':''}><p class="b03-cq-sla">Quotes are free — pay only if you accept · Replies in 1–2 business days</p>
+      <button type="button" class="btn btn--l btn--brand btn--block" id="b03-cq-send">Send request (${selected.size})</button></div>`
   });
 
   const destIn=$('#b03-cq-dest',el);
@@ -862,12 +878,13 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
   const paxIn=$('#b03-cq-pax',el);
   const noteIn=$('#b03-cq-note',el);
   const errEl=$('#b03-cq-err',el);
-  const cntEl=$('#b03-cq-cnt',el);
-  const moreBtn=$('#b03-cq-more',el);
+  const supsSlot=$('#b03-cq-sups-slot',el);
+  const footEl=$('#b03-cq-foot',el);
   const sendBtn=$('#b03-cq-send',el);
 
   const syncModal=()=>{
     const n=selected.size;
+    const cntEl=$('#b03-cq-cnt',el);
     $$('[data-cq-row]',el).forEach((row)=>{
       const sid=row.dataset.cqRow;
       const inp=$('input[type="checkbox"]',row);
@@ -882,112 +899,149 @@ window.DV_OPEN_CUSTOM_QUOTE=function(opts={}){
       cntEl.classList.toggle('is-done',n>0);
       cntEl.textContent=tr(`${n} / ${MAX_PICK} selected`);
     }
-    const okReq=Boolean((destIn?.value||'').trim()&&(whenIn?.value||'').trim()&&(paxIn?.value||'').trim());
+    const destVal=(destIn?.value||'').trim();
+    const okReq=Boolean(destVal&&(whenIn?.value||'').trim()&&(paxIn?.value||'').trim());
     if(errEl&&okReq)errEl.hidden=true;
     [destIn,whenIn,paxIn].forEach(i=>{if(i&&(i.value||'').trim())i.classList.remove('is-err')});
+    if(footEl)footEl.hidden=curMatch.hasCity&&!suppliers.length;
     if(sendBtn){
-      sendBtn.disabled=!(n>=1&&okReq);
-      sendBtn.textContent=n>0?tr(`Send request (${n})`):tr('Select at least 1 supplier');
+      sendBtn.disabled=!(curMatch.hasCity&&n>=1&&okReq);
+      sendBtn.textContent=!destVal
+        ?tr('Enter destination first')
+        :n>0?tr(`Send request (${n})`):tr('Select at least 1 supplier');
     }
   };
 
-  [destIn,whenIn,paxIn].filter(Boolean).forEach(i=>i.addEventListener('input',syncModal));
-
-  $$('[data-cq-row]',el).forEach((row)=>{
-    const sid=row.dataset.cqRow;
-    const inp=$('input[type="checkbox"]',row);
-    if(!inp)return;
-    inp.addEventListener('change',()=>{
-      if(inp.checked){
-        if(selected.size>=MAX_PICK){
-          inp.checked=false;
-          if(window.DVToast)DVToast(tr('Up to 3 suppliers per request — uncheck one to swap.'),{info:true});
-          return;
-        }
-        selected.add(sid);
-      }else{
-        selected.delete(sid);
-      }
-      syncModal();
-    });
-  });
-
-  if(moreBtn){
-    moreBtn.onclick=()=>{
-      showAll=!showAll;
-      $$('[data-cq-row]',el).forEach((row,idx)=>{
-        if(idx>=DEFAULT_SHOW)row.hidden=!showAll;
-      });
-      moreBtn.setAttribute('aria-expanded',String(showAll));
-      moreBtn.textContent=showAll?tr('Show top 3'):tr(`Show all ${suppliers.length} matching suppliers`);
-    };
-  }
-
-  $$('[data-cq-prof]',el).forEach((btn)=>{
-    btn.addEventListener('click',(e)=>{
-      e.preventDefault();
-      e.stopPropagation();
-      const sid=btn.dataset.cqProf;
-      const s=suppliers.find(x=>x.id===sid);
-      if(!s)return;
-      const sName=t2(s.nameZh,s.nameEn);
-      const isPicked=selected.has(sid);
-      const backHtml=(DV.ui&&DV.ui.modalBack)?DV.ui.modalBack({label:'Back'}):`<button type="button" class="layer-back" data-close aria-label="Back">${ic('i-back','ic ic-18')}</button>`;
-      const pe=DV.openLayer({
-        kind:'modal',
-        nested:true,
-        label:sName,
-        opener:btn,
-        html:`${backHtml}${DV.X||''}
-          <h3 class="b03-cq-prof-h">${esc(sName)}</h3>
-          <p class="sub b03-cq-prof-h">${esc(t2('DVGO 已核验营业执照与旅行社资质 · 北京时间 (UTC+8)','Licence verified by DVGO · Beijing Time (UTC+8)'))}</p>
-          <div class="b03-cq-prof-meta">
-            <div class="b03-cq-prof-row"><span>${esc(t2('驻地与覆盖','Base & coverage'))}</span><strong>${esc(t2(s.baseZh,s.baseEn))}</strong></div>
-            <div class="b03-cq-prof-row"><span>${esc(t2('擅长业务','Specialties'))}</span><strong>${esc(t2(s.specZh,s.specEn))}</strong></div>
-            <div class="b03-cq-prof-row"><span>${esc(t2('可接人数','Group size'))}</span><strong>${esc(t2(s.groupZh,s.groupEn))}</strong></div>
-          </div>
-          <p class="b03-cq-prof-bio">${esc(t2(s.bioZh,s.bioEn))}</p>
-          <div class="layer-foot">
-            <button type="button" class="btn btn--m btn--line" data-cq-back>Back</button>
-            <button type="button" class="btn btn--m ${isPicked?'btn--line':'btn--brand'}" id="b03-cq-prof-tog">${isPicked?tr('Remove from request'):tr('Add to request')}</button>
-          </div>`
-      });
-      const goBack=()=>DV.closeLayer();
-      $('.layer-back',pe)?.addEventListener('click',goBack);
-      $('[data-cq-back]',pe)?.addEventListener('click',goBack);
-      $('#b03-cq-prof-tog',pe)?.addEventListener('click',()=>{
-        if(selected.has(sid)){
-          selected.delete(sid);
-          syncModal();
-          DV.closeLayer();
-        }else{
+  const bindSupsEvents=()=>{
+    $$('[data-cq-row]',el).forEach((row)=>{
+      const sid=row.dataset.cqRow;
+      const inp=$('input[type="checkbox"]',row);
+      if(!inp)return;
+      inp.addEventListener('change',()=>{
+        if(inp.checked){
           if(selected.size>=MAX_PICK){
+            inp.checked=false;
             if(window.DVToast)DVToast(tr('Up to 3 suppliers per request — uncheck one to swap.'),{info:true});
             return;
           }
           selected.add(sid);
-          syncModal();
-          DV.closeLayer();
+        }else{
+          selected.delete(sid);
         }
+        syncModal();
       });
     });
-  });
 
-  const assistBtn=$('#b03-cq-assist',el);
-  if(assistBtn){
-    assistBtn.onclick=()=>{
-      const dest=(destIn?.value||'').trim();
-      const when=(whenIn?.value||'').trim();
-      const pax=(paxIn?.value||'').trim();
-      if(!dest||!when||!pax){
-        if(errEl)errEl.hidden=false;
-        [destIn,whenIn,paxIn].forEach(i=>{if(i&&!(i.value||'').trim())i.classList.add('is-err')});
-        return;
-      }
-      DV.closeLayer();
-      if(window.DVToast)DVToast(tr('Received — we’ll follow up by email within 1 business day.'));
-    };
+    const moreBtn=$('#b03-cq-more',el);
+    if(moreBtn){
+      moreBtn.onclick=()=>{
+        showAll=!showAll;
+        $$('[data-cq-row]',el).forEach((row,idx)=>{
+          if(idx>=DEFAULT_SHOW)row.hidden=!showAll;
+        });
+        moreBtn.setAttribute('aria-expanded',String(showAll));
+        moreBtn.textContent=showAll?tr('Show top 3'):tr(`Show all ${suppliers.length} matching suppliers`);
+      };
+    }
+
+    $$('[data-cq-prof]',el).forEach((btn)=>{
+      btn.addEventListener('click',(e)=>{
+        e.preventDefault();
+        e.stopPropagation();
+        const sid=btn.dataset.cqProf;
+        const s=suppliers.find(x=>x.id===sid);
+        if(!s)return;
+        const sName=t2(s.nameZh,s.nameEn);
+        const isPicked=selected.has(sid);
+        const backHtml=(DV.ui&&DV.ui.modalBack)?DV.ui.modalBack({label:'Back'}):`<button type="button" class="layer-back" data-close aria-label="Back">${ic('i-back','ic ic-18')}</button>`;
+        const pe=DV.openLayer({
+          kind:'modal',
+          nested:true,
+          label:sName,
+          opener:btn,
+          html:`${backHtml}${DV.X||''}
+            <h3 class="b03-cq-prof-h">${esc(sName)}</h3>
+            <p class="sub b03-cq-prof-h">${esc(t2('DVGO 已核验营业执照与旅行社资质 · 北京时间 (UTC+8)','Licence verified by DVGO · Beijing Time (UTC+8)'))}</p>
+            <div class="b03-cq-prof-meta">
+              <div class="b03-cq-prof-row"><span>${esc(t2('驻地与覆盖','Base & coverage'))}</span><strong>${esc(t2(s.baseZh,s.baseEn))}</strong></div>
+              <div class="b03-cq-prof-row"><span>${esc(t2('擅长业务','Specialties'))}</span><strong>${esc(t2(s.specZh,s.specEn))}</strong></div>
+              <div class="b03-cq-prof-row"><span>${esc(t2('可接人数','Group size'))}</span><strong>${esc(t2(s.groupZh,s.groupEn))}</strong></div>
+            </div>
+            <p class="b03-cq-prof-bio">${esc(t2(s.bioZh,s.bioEn))}</p>
+            <div class="layer-foot">
+              <button type="button" class="btn btn--m btn--line" data-cq-back>Back</button>
+              <button type="button" class="btn btn--m ${isPicked?'btn--line':'btn--brand'}" id="b03-cq-prof-tog">${isPicked?tr('Remove from request'):tr('Add to request')}</button>
+            </div>`
+        });
+        const goBack=()=>DV.closeLayer();
+        $('.layer-back',pe)?.addEventListener('click',goBack);
+        $('[data-cq-back]',pe)?.addEventListener('click',goBack);
+        $('#b03-cq-prof-tog',pe)?.addEventListener('click',()=>{
+          if(selected.has(sid)){
+            selected.delete(sid);
+            syncModal();
+            DV.closeLayer();
+          }else{
+            if(selected.size>=MAX_PICK){
+              if(window.DVToast)DVToast(tr('Up to 3 suppliers per request — uncheck one to swap.'),{info:true});
+              return;
+            }
+            selected.add(sid);
+            syncModal();
+            DV.closeLayer();
+          }
+        });
+      });
+    });
+
+    const assistBtn=$('#b03-cq-assist',el);
+    if(assistBtn){
+      assistBtn.onclick=()=>{
+        const dest=(destIn?.value||'').trim();
+        const when=(whenIn?.value||'').trim();
+        const pax=(paxIn?.value||'').trim();
+        if(!dest||!when||!pax){
+          if(errEl)errEl.hidden=false;
+          [destIn,whenIn,paxIn].forEach(i=>{if(i&&!(i.value||'').trim())i.classList.add('is-err')});
+          return;
+        }
+        DV.closeLayer();
+        if(window.DVToast)DVToast(tr('Received — we’ll follow up by email within 1 business day.'));
+      };
+    }
+  };
+
+  let destTimer=0;
+  const refreshSuppliersForDest=()=>{
+    const prevHad=curMatch.hasCity;
+    curMatch=matchSuppliersByCity(destIn?.value||'');
+    suppliers=curMatch.list;
+    matchedCls=curMatch.matchedCls;
+    if(!curMatch.hasCity){
+      selected.clear();
+      showAll=false;
+    }else if(!prevHad&&suppliers.length){
+      selected.clear();
+      suppliers.slice(0,Math.min(2,suppliers.length)).forEach(s=>selected.add(s.id));
+    }
+    if(supsSlot){
+      supsSlot.innerHTML=renderSupsInner();
+      bindSupsEvents();
+      if(window.DVLang&&typeof DVLang.apply==='function')DVLang.apply(supsSlot);
+    }
+    syncModal();
+  };
+
+  if(destIn){
+    destIn.addEventListener('input',()=>{
+      clearTimeout(destTimer);
+      destTimer=setTimeout(refreshSuppliersForDest,120);
+      syncModal();
+    });
   }
+  [whenIn,paxIn].filter(Boolean).forEach(i=>i.addEventListener('input',syncModal));
+  bindSupsEvents();
+  if(!rawCity&&destIn)setTimeout(()=>destIn.focus(),40);
 
   if(sendBtn){
     sendBtn.onclick=()=>{
